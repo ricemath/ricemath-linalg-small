@@ -43,6 +43,7 @@ impl fmt::Display for Error {
                 found,
             } => write!(f, "{name}: length {found}, expected {expected}"),
             Self::Overflow { function } => write!(f, "{function}: the value does not fit"),
+            Self::Singular => f.write_str("a: the matrix is singular"),
             Self::Write => f.write_str("the writer reported an error"),
         }
     }

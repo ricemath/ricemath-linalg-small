@@ -6,5 +6,6 @@
 
 pub mod determinant;
 mod error;
+pub mod solve;
 
 pub use error::Error;

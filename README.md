@@ -17,6 +17,7 @@ assert_eq!(determinant(&[3, 8, 4, 6], 2, &mut work), Ok(-14));
 ## Functions
 
 - `determinant::determinant`
+- `solve::solve`, `solve::adjugate`
 
 ## Limits
 
