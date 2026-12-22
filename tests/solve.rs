@@ -102,28 +102,28 @@ fn properties_for_sizes_up_to_seven() {
 
 /// True when the result is a length error for the argument `name`.
 #[cfg(test)]
-fn length<T>(r: Result<T, Error>, name: &str) -> bool {
-    matches!(r, Err(Error::Length { name: n, .. }) if n == name)
+fn length<T>(r: &Result<T, Error>, name: &str) -> bool {
+    matches!(*r, Err(Error::Length { name: n, .. }) if n == name)
 }
 
 #[test]
 fn input_rules() {
     let (mut w, mut o) = ([0; 6], [0; 2]);
-    assert!(length(solve(&[1, 2, 3], 2, &[1, 1], &mut w, &mut o), "a"));
-    assert!(length(solve(&[1, 0, 0, 1], 2, &[1], &mut w, &mut o), "b"));
+    assert!(length(&solve(&[1, 2, 3], 2, &[1, 1], &mut w, &mut o), "a"));
+    assert!(length(&solve(&[1, 0, 0, 1], 2, &[1], &mut w, &mut o), "b"));
     assert!(length(
-        solve(&[1, 0, 0, 1], 2, &[1, 1], &mut w[..5], &mut o),
+        &solve(&[1, 0, 0, 1], 2, &[1, 1], &mut w[..5], &mut o),
         "work"
     ));
     assert!(length(
-        solve(&[1, 0, 0, 1], 2, &[1, 1], &mut w, &mut o[..1]),
+        &solve(&[1, 0, 0, 1], 2, &[1, 1], &mut w, &mut o[..1]),
         "out"
     ));
     assert_eq!(solve(&[], 0, &[], &mut [], &mut []), Ok(1));
     let mut adj = [0; 4];
-    assert!(length(adjugate(&[1, 2, 3], 2, &mut w, &mut adj), "a"));
-    assert!(length(adjugate(&[1; 4], 2, &mut w[..3], &mut adj), "work"));
-    assert!(length(adjugate(&[1; 4], 2, &mut w, &mut adj[..3]), "out"));
+    assert!(length(&adjugate(&[1, 2, 3], 2, &mut w, &mut adj), "a"));
+    assert!(length(&adjugate(&[1; 4], 2, &mut w[..3], &mut adj), "work"));
+    assert!(length(&adjugate(&[1; 4], 2, &mut w, &mut adj[..3]), "out"));
     assert_eq!(adjugate(&[], 0, &mut [], &mut []), Ok(()));
 }
 
