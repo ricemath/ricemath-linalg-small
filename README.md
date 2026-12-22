@@ -31,3 +31,7 @@ MIT OR Apache-2.0. See `PROVENANCE.md` for the sources.
 
 The C99 library is in `capi/`. See [the C API](docs/c-api.md) for all six exports,
 buffer sizes, errors and a complete build and link example.
+
+The JavaScript and TypeScript package is in `wasm/js/`, as `@ricemath/linalg-small`.
+See [the package guide](wasm/js/README.md) for setup, all six functions and errors.
+The gate builds the wasm file and replays the fixtures under Node.

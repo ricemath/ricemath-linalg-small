@@ -40,6 +40,13 @@ elif have gcc; then
   if have clang-tidy; then clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet $C_FILES -- -std=c99 $C_INC; fi
   if have cppcheck; then cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet $C_INC $C_FILES; fi
 fi
+step "wasm package build, types and Node fixtures"
+cargo build --offline --locked $J --release -p ricemath-linalg-small-wasm --target wasm32-unknown-unknown
+cp target/wasm32-unknown-unknown/release/ricemath_linalg_small_wasm.wasm wasm/js/linalg_small.wasm
+tsc -p tools/lint/tsconfig.lint.json
+tsc --noEmit --strict --allowJs --checkJs --target es2022 --module nodenext --moduleResolution nodenext wasm/tests/types.ts
+node --test wasm/tests/*.mjs
+
 step "JavaScript lint v1"
 JS_FILES=$(find wasm js tools \( -name '*.js' -o -name '*.mjs' \) 2>/dev/null | sort || true)
 if [ -z "$JS_FILES" ]; then echo "SKIPPED: no JavaScript files"; fi
