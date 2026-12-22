@@ -128,7 +128,7 @@ class PackageTests(unittest.TestCase):
     def test_four_threads(self) -> None:
         """Given four callers, each can replay the fixtures with private buffers."""
         with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-            for result in pool.map(lambda _: self.test_fixtures(), range(4)):
+            for result in pool.map(lambda _: PackageTests().test_fixtures(), range(4)):
                 assert result is None
 
 
