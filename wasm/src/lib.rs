@@ -196,3 +196,26 @@ pub extern "C" fn raw_message(index: usize) -> u32 {
         )
     })
 }
+
+/// Count retained buffer capacity. Zero after reset, including after an error.
+///
+/// ```
+/// use ricemath_linalg_small_wasm::{raw_push, raw_reset, raw_retained};
+/// raw_reset();
+/// assert_eq!(raw_push(1, false), 0);
+/// assert!(raw_retained() > 0);
+/// raw_reset();
+/// assert_eq!(raw_retained(), 0);
+/// ```
+#[unsafe(no_mangle)]
+pub extern "C" fn raw_retained() -> usize {
+    STATE.with(|cell| {
+        let state = cell.borrow();
+        state
+            .a
+            .capacity()
+            .saturating_add(state.b.capacity())
+            .saturating_add(state.out.capacity())
+            .saturating_add(state.message.capacity())
+    })
+}

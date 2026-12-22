@@ -10,7 +10,7 @@ export class LinalgError extends Error {
   reason: string;
 }
 /** Load the packaged wasm bytes or a compiled module before calling a function. */
-export function init(source: BufferSource | WebAssembly.Module): Promise<void>;
+export function init(source: BufferSource | WebAssembly.Module | WebAssembly.Instance): Promise<void>;
 /** Exact determinant. Throws LinalgError on invalid input or overflow. */
 export function determinant(a: IntegerArray, n: number): bigint;
 /** Exact solution. Throws LinalgError on invalid input, overflow or singularity. */

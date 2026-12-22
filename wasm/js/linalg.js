@@ -20,10 +20,11 @@ export class LinalgError extends Error {
 let boundary;
 
 /** Load wasm bytes or a compiled module. Call once before using the functions.
- * @param {BufferSource | WebAssembly.Module} source @returns {Promise<void>} */
+ * @param {BufferSource | WebAssembly.Module | WebAssembly.Instance} source @returns {Promise<void>} */
 export async function init(source) {
-  const result = await WebAssembly.instantiate(source, {});
-  const instance = result instanceof WebAssembly.Instance ? result : result.instance;
+  const instance = source instanceof WebAssembly.Instance ? source
+    : source instanceof WebAssembly.Module ? await WebAssembly.instantiate(source, {})
+    : (await WebAssembly.instantiate(source, {})).instance;
   const exports = instance.exports;
   for (const name of ['raw_reset', 'raw_push', 'raw_run', 'raw_len', 'raw_word', 'raw_message']) {
     if (typeof exports[name] !== 'function') throw new LinalgError('InvalidInput', 'source', `missing wasm export ${name}`);
