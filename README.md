@@ -35,3 +35,7 @@ buffer sizes, errors and a complete build and link example.
 The JavaScript and TypeScript package is in `wasm/js/`, as `@ricemath/linalg-small`.
 See [the package guide](wasm/js/README.md) for setup, all six functions and errors.
 The gate builds the wasm file and replays the fixtures under Node.
+
+The Python package is in `python/`, as `pyrmathlinalgsmall`.
+See [the Python guide](python/README.md) for all six functions and errors.
+The gate builds an offline wheel and replays the fixtures from that wheel.
