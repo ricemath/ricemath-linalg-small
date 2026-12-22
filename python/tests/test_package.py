@@ -5,13 +5,24 @@ import doctest
 import inspect
 import re
 import unittest
+from collections.abc import Callable
 from fractions import Fraction
 from pathlib import Path
+from typing import get_type_hints
 
 import pyrmathlinalgsmall as api
-import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def rejection(call: Callable[[], object]) -> api.LinalgError:
+    """Capture a structured exception without an external test dependency."""
+    try:
+        call()
+    except api.LinalgError as error:
+        return error
+    message = "The call did not reject invalid input"
+    raise AssertionError(message)
 
 
 class PackageTests(unittest.TestCase):
@@ -23,6 +34,13 @@ class PackageTests(unittest.TestCase):
             for name in re.findall(r"pub fn (\w+)\(", source.read_text()):
                 function = getattr(api, name)
                 assert function.__doc__
+                assert get_type_hints(function)
+                rust = re.search(r"pub fn " + name + r"\((.*?)\) ->", source.read_text(), re.DOTALL)
+                assert rust is not None
+                names = re.findall(r"(\w+):", rust.group(1))
+                assert list(inspect.signature(function).parameters) == [
+                    value for value in names if value not in {"work", "out"}
+                ]
                 signature = inspect.signature(function)
                 assert signature.return_annotation is not inspect.Signature.empty
                 for argument in signature.parameters.values():
@@ -48,9 +66,13 @@ class PackageTests(unittest.TestCase):
             call = getattr(api, function)
             with self.subTest(function=function, arguments=arguments):
                 if error:
-                    with pytest.raises(api.LinalgError) as caught:
-                        call(*args)
-                    assert caught.value.kind == ("overflow" if error == "overflow" else "input")
+                    caught = rejection(lambda: call(*args))
+                    assert caught.kind == ("overflow" if error == "overflow" else "input")
+                    if error == "overflow":
+                        assert (caught.name, caught.reason) == (function, "the value does not fit")
+                        assert isinstance(caught, OverflowError)
+                    else:
+                        assert (caught.name, caught.reason) == ("a", "the matrix is singular")
                     continue
                 actual = call(*args)
                 if function in {"determinant", "rank"}:
@@ -72,14 +94,35 @@ class PackageTests(unittest.TestCase):
             (lambda: api.determinant([1 << 63], 1), "overflow", "a", "entry does not fit i64"),
         ]
         for call, kind, name, reason in cases:
-            with self.subTest(kind=kind, name=name), pytest.raises(api.LinalgError) as caught:
-                call()
-            assert (caught.value.kind, caught.value.name, caught.value.reason) == (
+            with self.subTest(kind=kind, name=name):
+                caught = rejection(call)
+            assert (caught.kind, caught.name, caught.reason) == (
                 kind,
                 name,
                 reason,
             )
-            assert isinstance(caught.value, OverflowError if kind == "overflow" else ValueError)
+            assert isinstance(caught, OverflowError if kind == "overflow" else ValueError)
+
+    def test_empty_shapes(self) -> None:
+        """Given zero dimensions, Python preserves each Rust empty result."""
+        assert api.determinant([], n=0) == 1
+        assert api.solve([], n=0, b=[]) == []
+        assert api.adjugate([], n=0) == []
+        assert api.characteristic_polynomial([], n=0) == [1]
+        for rows, columns in ((0, 0), (0, 3), (3, 0)):
+            assert api.rank([], rows=rows, columns=columns) == 0
+            assert api.rref([], rows=rows, columns=columns) == []
+
+    def test_integer_bounds(self) -> None:
+        """Given signed 64-bit limits, Python passes entries without truncation."""
+        for value in (-(1 << 63), (1 << 63) - 1):
+            assert api.determinant([value], n=1) == value
+        for value in (-(1 << 63) - 1, 1 << 63):
+            error = rejection(lambda: api.determinant([value], n=1))
+            assert error.kind == "overflow"
+            assert error.name == "a"
+        assert rejection(lambda: api.solve([1], n=1, b=[])).name == "b"
+        assert rejection(lambda: api.determinant([], n=1 << 128)).kind == "overflow"
 
     def test_four_threads(self) -> None:
         """Given four callers, each can replay the fixtures with private buffers."""

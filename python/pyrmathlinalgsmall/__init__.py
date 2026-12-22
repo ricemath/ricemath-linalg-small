@@ -5,17 +5,12 @@ intermediate values. Invalid inputs raise LinalgError; range errors raise
 LinalgOverflowError. No caller buffers or runtime dependencies are required.
 """
 
-from __future__ import annotations
-
 import ctypes as ct
+from collections.abc import Sequence
 from fractions import Fraction
-from typing import TYPE_CHECKING
 
 from . import _native as native
 from ._native import LinalgError, LinalgOverflowError
-
-if TYPE_CHECKING:
-    from collections.abc import Sequence
 
 __all__ = [
     "LinalgError",

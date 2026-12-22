@@ -47,7 +47,7 @@ def _library() -> Path:
     # The executable is resolved above; all arguments are fixed and no shell is used.
     subprocess.run(
         [
-            "cargo",
+            Path(cargo).resolve(),
             "build",
             "--offline",
             "--locked",
@@ -59,7 +59,6 @@ def _library() -> Path:
             "--target-dir",
             "target",
         ],
-        executable=cargo,
         cwd=ROOT,
         check=True,
     )
