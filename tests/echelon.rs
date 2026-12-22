@@ -24,7 +24,7 @@ fn rank_replays_the_fixtures() {
         let rows = row.args[0].parse().unwrap();
         let columns = row.args[1].parse().unwrap();
         let a: Vec<i64> = common::list(row.args[2]);
-        assert!(row.error.is_empty());
+        assert_eq!(row.error, "");
         assert_eq!(
             rank(&a, rows, columns, &mut vec![0; a.len()]),
             Ok(row.value.parse().unwrap()),
@@ -42,7 +42,7 @@ fn rref_replays_the_fixtures() {
         let columns = row.args[1].parse().unwrap();
         let a: Vec<i64> = common::list(row.args[2]);
         let mut out = vec![ratio("0"); a.len()];
-        assert!(row.error.is_empty());
+        assert_eq!(row.error, "");
         let expected: Vec<Ratio> = row.value.split(',').map(ratio).collect();
         assert_eq!(
             rref(&a, rows, columns, &mut out),
@@ -105,9 +105,7 @@ fn rectangular_properties_and_idempotence() {
                     })
                     .collect();
                 if sample % 3 == 0 {
-                    for c in 0..columns {
-                        a[c] = 0;
-                    }
+                    a[..columns].fill(0);
                 }
                 if sample % 3 == 1 && rows > 1 {
                     for c in 0..columns {
