@@ -1,7 +1,6 @@
 """Generate the C99 header from the Rust boundary declarations."""
 
 import re
-import subprocess
 import sys
 from pathlib import Path
 
@@ -60,12 +59,7 @@ def main() -> None:
         expected = document.split("```text\n", 1)[1].split("```", 1)[0]
         if example != (ROOT / "capi/tests/smoke.c").read_text(encoding="utf-8"):
             sys.exit("C example differs from smoke.c")
-        result = subprocess.run(
-            ["target/release/capi-smoke"],
-            cwd=ROOT,
-            capture_output=True, text=True, check=True,
-        )
-        if result.stdout != expected:
+        if sys.stdin.read() != expected:
             sys.exit("C example output differs")
     elif not sys.argv[1:]:
         path.write_text(generated, encoding="utf-8")
