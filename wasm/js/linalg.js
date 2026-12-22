@@ -78,7 +78,7 @@ function compute(op, a, rows, columns, b = []) {
       for (let i = 0; i < wasm.raw_len(1); i++) message += String.fromCharCode(wasm.raw_message(i));
       const split = message.indexOf(':');
       const argument = code === 3 || split < 0 ? 'a' : message.slice(0, split);
-      const reason = split < 0 ? message : message.slice(split + 1).trim();
+      const reason = code === 3 || split < 0 ? message : message.slice(split + 1).trim();
       throw new LinalgError(['', 'InvalidInput', 'Length', 'Overflow', 'Singular', 'Write'][code] ?? 'InvalidInput', argument, reason);
     }
     return Array.from({ length: wasm.raw_len(0) }, (_, i) =>
