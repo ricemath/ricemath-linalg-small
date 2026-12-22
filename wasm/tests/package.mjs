@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import * as api from '../js/index.js';
+import * as api from '../js/linalg.js';
 
 const bytes = await readFile(new URL('../js/linalg_small.wasm', import.meta.url));
 await api.init(bytes);

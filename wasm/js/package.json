@@ -6,9 +6,9 @@
   "license": "MIT OR Apache-2.0",
   "types": "./index.d.ts",
   "exports": {
-    ".": { "types": "./index.d.ts", "import": "./index.js" },
+    ".": { "types": "./index.d.ts", "import": "./linalg.js" },
     "./linalg_small.wasm": "./linalg_small.wasm"
   },
-  "files": ["index.js", "index.d.ts", "linalg_small.wasm", "README.md", "LICENSE-MIT", "LICENSE-APACHE"],
+  "files": ["linalg.js", "index.d.ts", "linalg_small.wasm", "README.md", "LICENSE-MIT", "LICENSE-APACHE"],
   "engines": { "node": ">=18" }
 }

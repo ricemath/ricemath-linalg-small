@@ -28,7 +28,7 @@ export async function init(source) {
   for (const name of ['raw_reset', 'raw_push', 'raw_run', 'raw_len', 'raw_word', 'raw_message']) {
     if (typeof exports[name] !== 'function') throw new LinalgError('InvalidInput', 'source', `missing wasm export ${name}`);
   }
-  boundary = /** @type {unknown} */ (exports);
+  boundary = /** @type {Boundary} */ (/** @type {unknown} */ (exports));
 }
 
 /** @param {number} value @param {string} name */
