@@ -1,6 +1,7 @@
 """Generate the C99 header from the Rust boundary declarations."""
 
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -26,7 +27,7 @@ def header() -> str:
              "#ifndef RICEMATH_LINALG_SMALL_H", "#define RICEMATH_LINALG_SMALL_H",
              "#include <stddef.h>", "#include <stdint.h>",
              "#ifdef __cplusplus", 'extern "C" {', "#endif"]
-    for name, body in re.findall(r"pub struct (\w+) \{(.*?)\n\}", source, re.S):
+    for name, body in re.findall(r"pub struct (\w+) \{(.*?)\n\}", source, re.DOTALL):
         lines.append("typedef struct {")
         for field, kind in re.findall(r"pub (\w+): ([^,]+),", body):
             array = re.fullmatch(r"\[(\w+); (\d+)\]", kind)
@@ -35,7 +36,7 @@ def header() -> str:
             lines.append(f"    {declaration};")
         lines.append(f"}} {c_type(name)};")
     for name, args in re.findall(r'pub unsafe extern "C" fn (rm_linalgsmall_\w+)\((.*?)\) -> i32',
-                                 source, re.S):
+                                 source, re.DOTALL):
         params = []
         for arg in args.split(","):
             if arg.strip():
@@ -53,10 +54,23 @@ def main() -> None:
     if sys.argv[1:] == ["--check"]:
         if path.read_text(encoding="utf-8") != generated:
             sys.exit("C header differs: run python3 tools/gen_capi.py")
+    elif sys.argv[1:] == ["--check-example"]:
+        document = (ROOT / "docs/c-api.md").read_text(encoding="utf-8")
+        example = document.split("```c\n", 1)[1].split("```", 1)[0]
+        expected = document.split("```text\n", 1)[1].split("```", 1)[0]
+        if example != (ROOT / "capi/tests/smoke.c").read_text(encoding="utf-8"):
+            sys.exit("C example differs from smoke.c")
+        result = subprocess.run(
+            ["target/release/capi-smoke"],
+            cwd=ROOT,
+            capture_output=True, text=True, check=True,
+        )
+        if result.stdout != expected:
+            sys.exit("C example output differs")
     elif not sys.argv[1:]:
         path.write_text(generated, encoding="utf-8")
     else:
-        sys.exit("usage: gen_capi.py [--check]")
+        sys.exit("usage: gen_capi.py [--check|--check-example]")
 
 
 if __name__ == "__main__":

@@ -385,6 +385,17 @@ unsafe fn execute(q: Request, detail: *mut Detail) -> i32 {
 /// Errors return status 1 through 5 and leave result buffers unchanged.
 /// The C smoke test exercises this entry point; see `docs/c-api.md`.
 ///
+/// # Examples
+/// ```
+/// use core::ptr;
+/// use ricemath_linalg_small_capi::*;
+/// let a = Matrix { data: ptr::null(), len: 1, rows: 1, columns: 1 };
+/// let work = Buffer { data: ptr::null_mut(), len: 0 };
+/// // SAFETY: The null matrix is rejected before any pointer is accessed.
+/// let status = unsafe { rm_linalgsmall_determinant(a, work, ptr::null_mut(), ptr::null_mut()) };
+/// assert_eq!(status, 4);
+/// ```
+///
 /// # Safety
 /// Nonempty buffers must be live for their declared extent. All buffers and
 /// scalar outputs, including detail, must be disjoint. Outputs must be writable.
@@ -405,6 +416,17 @@ pub unsafe extern "C" fn rm_linalgsmall_determinant(
 /// Compute `solve` with the same rule as the Rust function.
 /// Errors return status 1 through 5 and leave result buffers unchanged.
 /// The C smoke test exercises this entry point; see `docs/c-api.md`.
+///
+/// # Examples
+/// ```
+/// use core::ptr;
+/// use ricemath_linalg_small_capi::*;
+/// let a = Matrix { data: ptr::null(), len: 1, rows: 1, columns: 1 };
+/// let work = Buffer { data: ptr::null_mut(), len: 0 };
+/// // SAFETY: The null matrix is rejected before any pointer is accessed.
+/// let status = unsafe { rm_linalgsmall_solve(a, Input { data: ptr::null(), len: 0 }, work, Integers { data: ptr::null_mut(), len: 0 }, ptr::null_mut(), ptr::null_mut()) };
+/// assert_eq!(status, 4);
+/// ```
 ///
 /// # Safety
 /// Nonempty buffers must be live for their declared extent. All buffers and
@@ -431,6 +453,17 @@ pub unsafe extern "C" fn rm_linalgsmall_solve(
 /// Errors return status 1 through 5 and leave result buffers unchanged.
 /// The C smoke test exercises this entry point; see `docs/c-api.md`.
 ///
+/// # Examples
+/// ```
+/// use core::ptr;
+/// use ricemath_linalg_small_capi::*;
+/// let a = Matrix { data: ptr::null(), len: 1, rows: 1, columns: 1 };
+/// let work = Buffer { data: ptr::null_mut(), len: 0 };
+/// // SAFETY: The null matrix is rejected before any pointer is accessed.
+/// let status = unsafe { rm_linalgsmall_adjugate(a, work, Integers { data: ptr::null_mut(), len: 0 }, ptr::null_mut()) };
+/// assert_eq!(status, 4);
+/// ```
+///
 /// # Safety
 /// Nonempty buffers must be live for their declared extent. All buffers and
 /// scalar outputs, including detail, must be disjoint. Outputs must be writable.
@@ -452,6 +485,17 @@ pub unsafe extern "C" fn rm_linalgsmall_adjugate(
 /// Errors return status 1 through 5 and leave result buffers unchanged.
 /// The C smoke test exercises this entry point; see `docs/c-api.md`.
 ///
+/// # Examples
+/// ```
+/// use core::ptr;
+/// use ricemath_linalg_small_capi::*;
+/// let a = Matrix { data: ptr::null(), len: 1, rows: 1, columns: 1 };
+/// let work = Buffer { data: ptr::null_mut(), len: 0 };
+/// // SAFETY: The null matrix is rejected before any pointer is accessed.
+/// let status = unsafe { rm_linalgsmall_rank(a, work, ptr::null_mut(), ptr::null_mut()) };
+/// assert_eq!(status, 4);
+/// ```
+///
 /// # Safety
 /// Nonempty buffers must be live for their declared extent. All buffers and
 /// scalar outputs, including detail, must be disjoint. Outputs must be writable.
@@ -472,6 +516,17 @@ pub unsafe extern "C" fn rm_linalgsmall_rank(
 /// Compute `rref` with the same rule as the Rust function.
 /// Errors return status 1 through 5 and leave result buffers unchanged.
 /// The C smoke test exercises this entry point; see `docs/c-api.md`.
+///
+/// # Examples
+/// ```
+/// use core::ptr;
+/// use ricemath_linalg_small_capi::*;
+/// let a = Matrix { data: ptr::null(), len: 1, rows: 1, columns: 1 };
+/// let work = Buffer { data: ptr::null_mut(), len: 0 };
+/// // SAFETY: The null matrix is rejected before any pointer is accessed.
+/// let status = unsafe { rm_linalgsmall_rref(a, work, Rationals { data: ptr::null_mut(), len: 0 }, ptr::null_mut(), ptr::null_mut()) };
+/// assert_eq!(status, 4);
+/// ```
 ///
 /// # Safety
 /// Nonempty buffers must be live for their declared extent. All buffers and
@@ -495,6 +550,17 @@ pub unsafe extern "C" fn rm_linalgsmall_rref(
 /// Compute `characteristic_polynomial` with the same rule as the Rust function.
 /// Errors return status 1 through 5 and leave result buffers unchanged.
 /// The C smoke test exercises this entry point; see `docs/c-api.md`.
+///
+/// # Examples
+/// ```
+/// use core::ptr;
+/// use ricemath_linalg_small_capi::*;
+/// let a = Matrix { data: ptr::null(), len: 1, rows: 1, columns: 1 };
+/// let work = Buffer { data: ptr::null_mut(), len: 0 };
+/// // SAFETY: The null matrix is rejected before any pointer is accessed.
+/// let status = unsafe { rm_linalgsmall_characteristic_polynomial(a, work, Integers { data: ptr::null_mut(), len: 0 }, ptr::null_mut()) };
+/// assert_eq!(status, 4);
+/// ```
 ///
 /// # Safety
 /// Nonempty buffers must be live for their declared extent. All buffers and

@@ -48,7 +48,8 @@ fn determinant_replays_fixtures() {
         let work = scratch(&mut bytes);
         let mut scalar = Integer::from(97);
         // SAFETY: All buffers are live, correctly sized and disjoint.
-        let status = unsafe { rm_linalgsmall_determinant(a, work, &raw mut scalar, ptr::null_mut()) };
+        let status =
+            unsafe { rm_linalgsmall_determinant(a, work, &raw mut scalar, ptr::null_mut()) };
         if row.error == "overflow" {
             assert_eq!(status, 3);
             assert_eq!(scalar, Integer::from(97));
@@ -77,7 +78,14 @@ fn solve_replays_fixtures() {
         };
         // SAFETY: All buffers are live, correctly sized and disjoint.
         let status = unsafe {
-            rm_linalgsmall_solve(a, b, work, output(&mut out), &raw mut scalar, ptr::null_mut())
+            rm_linalgsmall_solve(
+                a,
+                b,
+                work,
+                output(&mut out),
+                &raw mut scalar,
+                ptr::null_mut(),
+            )
         };
         if row.error == "singular" {
             assert_eq!(status, 1);
@@ -149,7 +157,8 @@ fn rref_replays_fixtures() {
             len: out.len(),
         };
         // SAFETY: All buffers are live, correctly sized and disjoint.
-        let status = unsafe { rm_linalgsmall_rref(a, work, dest, &raw mut scalar, ptr::null_mut()) };
+        let status =
+            unsafe { rm_linalgsmall_rref(a, work, dest, &raw mut scalar, ptr::null_mut()) };
         assert_eq!(status, 0);
         let expected: Vec<_> = row
             .value
@@ -233,8 +242,9 @@ fn null_length_shape_and_overflow_preserve_outputs() {
         columns: 1,
     };
     // SAFETY: The intentionally null input is rejected before access; other buffers are disjoint.
-    let status =
-        unsafe { rm_linalgsmall_determinant(bad, scratch(&mut bytes), &raw mut result, &raw mut detail) };
+    let status = unsafe {
+        rm_linalgsmall_determinant(bad, scratch(&mut bytes), &raw mut result, &raw mut detail)
+    };
     assert_eq!(status, 4);
     assert_eq!(detail.kind, 4);
     assert_eq!(&detail.argument[..2], b"a\0");
@@ -246,8 +256,9 @@ fn null_length_shape_and_overflow_preserve_outputs() {
         matrix(&[], usize::MAX, usize::MAX),
     ] {
         // SAFETY: The live input and output are disjoint. Invalid shapes are rejected.
-        let status =
-            unsafe { rm_linalgsmall_determinant(a, scratch(&mut bytes), &raw mut result, &raw mut detail) };
+        let status = unsafe {
+            rm_linalgsmall_determinant(a, scratch(&mut bytes), &raw mut result, &raw mut detail)
+        };
         assert_ne!(status, 0);
         assert_eq!(status, detail.kind);
         assert_eq!(result, Integer::from(93));
@@ -280,8 +291,9 @@ fn late_overflow_preserves_each_output() {
     assert_eq!(detail.kind, 3);
     assert!(out.iter().all(|x| *x == Integer::from(19)));
     // SAFETY: All regions are live and disjoint.
-    let status =
-        unsafe { rm_linalgsmall_determinant(a, scratch(&mut bytes), &raw mut scalar, &raw mut detail) };
+    let status = unsafe {
+        rm_linalgsmall_determinant(a, scratch(&mut bytes), &raw mut scalar, &raw mut detail)
+    };
     assert_eq!(status, 3);
     assert_eq!(scalar, Integer::from(23));
     assert_eq!(&detail.argument[..12], b"determinant\0");
