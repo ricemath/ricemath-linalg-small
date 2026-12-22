@@ -298,3 +298,190 @@ fn late_overflow_preserves_each_output() {
     assert_eq!(scalar, Integer::from(23));
     assert_eq!(&detail.argument[..12], b"determinant\0");
 }
+
+#[test]
+fn each_export_rejects_null_input_and_preserves_results() {
+    let a = Matrix {
+        data: ptr::null(),
+        len: 1,
+        rows: 1,
+        columns: 1,
+    };
+    let b = Input {
+        data: ptr::null(),
+        len: 0,
+    };
+    let mut bytes = [0; 256];
+    let mut scalar = Integer::from(71);
+    let mut pivots = 73;
+    let mut out = [Integer::from(79); 2];
+    let mut fractions = [rational("83"); 1];
+    let dest = Rationals {
+        data: fractions.as_mut_ptr(),
+        len: fractions.len(),
+    };
+    let mut detail = Detail {
+        kind: 0,
+        argument: [0; 32],
+        reason: [0; 96],
+    };
+    // SAFETY: Null input is rejected; all other regions are live and disjoint.
+    let codes = unsafe {
+        [
+            rm_linalgsmall_determinant(a, scratch(&mut bytes), &raw mut scalar, &raw mut detail),
+            rm_linalgsmall_solve(
+                a,
+                b,
+                scratch(&mut bytes),
+                output(&mut out),
+                &raw mut scalar,
+                &raw mut detail,
+            ),
+            rm_linalgsmall_adjugate(a, scratch(&mut bytes), output(&mut out), &raw mut detail),
+            rm_linalgsmall_rank(a, scratch(&mut bytes), &raw mut pivots, &raw mut detail),
+            rm_linalgsmall_rref(
+                a,
+                scratch(&mut bytes),
+                dest,
+                &raw mut pivots,
+                &raw mut detail,
+            ),
+            rm_linalgsmall_characteristic_polynomial(
+                a,
+                scratch(&mut bytes),
+                output(&mut out),
+                &raw mut detail,
+            ),
+        ]
+    };
+    assert_eq!(codes, [4; 6]);
+    assert_eq!(detail.kind, 4);
+    assert_eq!(&detail.argument[..2], b"a\0");
+    assert_eq!(scalar, Integer::from(71));
+    assert_eq!(pivots, 73);
+    assert_eq!(out, [Integer::from(79); 2]);
+    assert_eq!(fractions, [rational("83"); 1]);
+}
+
+#[test]
+fn rejected_lengths_report_the_argument() {
+    let data = [5];
+    let a = matrix(&data, 1, 1);
+    let mut bytes = [0; 256];
+    let mut out = [Integer::from(29); 2];
+    let mut scalar = Integer::from(31);
+    let b = Input {
+        data: ptr::null(),
+        len: 0,
+    };
+    let mut detail = Detail {
+        kind: 0,
+        argument: [0; 32],
+        reason: [0; 96],
+    };
+    // SAFETY: Buffers are disjoint and live. A short b is rejected before it is accessed.
+    let status = unsafe {
+        rm_linalgsmall_solve(
+            a,
+            b,
+            scratch(&mut bytes),
+            output(&mut out),
+            &raw mut scalar,
+            &raw mut detail,
+        )
+    };
+    assert_eq!(status, 2);
+    assert_eq!(&detail.argument[..2], b"b\0");
+    let short = Integers {
+        data: out.as_mut_ptr(),
+        len: 0,
+    };
+    // SAFETY: All declared regions are live and disjoint; out is too short.
+    let status = unsafe { rm_linalgsmall_adjugate(a, scratch(&mut bytes), short, &raw mut detail) };
+    assert_eq!(status, 2);
+    assert_eq!(&detail.argument[..4], b"out\0");
+    // SAFETY: All regions are live and disjoint; scratch is too short.
+    let status = unsafe {
+        rm_linalgsmall_characteristic_polynomial(
+            a,
+            scratch(&mut bytes[..1]),
+            output(&mut out),
+            &raw mut detail,
+        )
+    };
+    assert_eq!(status, 2);
+    assert_eq!(&detail.argument[..5], b"work\0");
+    assert_eq!(out, [Integer::from(29); 2]);
+    assert_eq!(scalar, Integer::from(31));
+}
+
+#[test]
+fn empty_inputs_and_unaligned_scratch_are_supported() {
+    let a = Matrix {
+        data: ptr::null(),
+        len: 0,
+        rows: 0,
+        columns: 0,
+    };
+    let mut result = Integer::default();
+    let mut pivots = usize::MAX;
+    let work = Buffer {
+        data: ptr::null_mut(),
+        len: 0,
+    };
+    // SAFETY: Empty buffers are allowed to be null; scalar outputs are live and disjoint.
+    assert_eq!(
+        unsafe { rm_linalgsmall_determinant(a, work, &raw mut result, ptr::null_mut()) },
+        0
+    );
+    assert_eq!(result, Integer::from(1));
+    // SAFETY: Empty buffers are allowed to be null; scalar outputs are live and disjoint.
+    assert_eq!(
+        unsafe { rm_linalgsmall_rank(a, work, &raw mut pivots, ptr::null_mut()) },
+        0
+    );
+    assert_eq!(pivots, 0);
+    let values = [11];
+    let a = matrix(&values, 1, 1);
+    let mut bytes = [0; 48];
+    for offset in 0..16 {
+        // SAFETY: Every offset leaves at least 31 scratch bytes, with live disjoint output.
+        assert_eq!(
+            unsafe {
+                rm_linalgsmall_determinant(
+                    a,
+                    scratch(&mut bytes[offset..]),
+                    &raw mut result,
+                    ptr::null_mut(),
+                )
+            },
+            0
+        );
+        assert_eq!(result, Integer::from(11));
+    }
+}
+
+#[test]
+fn integer_words_cover_extremes() {
+    assert_eq!(
+        Integer::from(i128::MIN),
+        Integer {
+            low: 0,
+            high: i64::MIN
+        }
+    );
+    assert_eq!(
+        Integer::from(i128::MAX),
+        Integer {
+            low: u64::MAX,
+            high: i64::MAX
+        }
+    );
+    assert_eq!(
+        Integer::from(-1),
+        Integer {
+            low: u64::MAX,
+            high: -1
+        }
+    );
+}
