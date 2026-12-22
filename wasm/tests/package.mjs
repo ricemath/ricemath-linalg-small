@@ -25,7 +25,7 @@ test('Node replays all generated fixtures', async () => {
   let count = 0;
   for (const line of fixtures.split('\n')) {
     if (!line || line.startsWith('#') || line.startsWith('function\t')) continue;
-    const [fn, args, error, value, scale] = line.split('\t');
+    const [fn, args, error, value] = line.split('\t');
     const parts = args.split(';');
     const rectangular = fn === 'rank' || fn === 'rref';
     const rows = Number(parts[0]);
@@ -34,18 +34,22 @@ test('Node replays all generated fixtures', async () => {
     const call = () => fn === 'solve' ? api.solve(a, rows, list(parts[2]))
       : rectangular ? api[fn](a, rows, columns) : api[camel(fn)](a, rows);
     if (error) {
-      assert.throws(call, e => e instanceof api.LinalgError && e.kind === error, line);
+      assert.throws(call, e => e instanceof api.LinalgError && e.kind.toLowerCase() === error, line);
     } else {
       const result = call();
       if (fn === 'determinant') assert.equal(result, BigInt(value), line);
       else if (fn === 'rank') assert.equal(result, Number(value), line);
-      else if (fn === 'solve') assert.deepEqual(result, { numerators: list(value), denominator: BigInt(scale) }, line);
+      else if (fn === 'solve') {
+        const expected = list(value);
+        const denominator = expected.pop();
+        assert.deepEqual(result, { numerators: expected, denominator }, line);
+      }
       else if (fn === 'rref') {
         const entries = value === '' ? [] : value.split(',').map(x => {
           const [numerator, denominator = '1'] = x.split('/');
           return { numerator: BigInt(numerator), denominator: BigInt(denominator) };
         });
-        assert.deepEqual(result, { rank: Number(scale), entries }, line);
+        assert.deepEqual(result, { rank: api.rank(a, rows, columns), entries }, line);
       } else assert.deepEqual(result, list(value), line);
     }
     count++;

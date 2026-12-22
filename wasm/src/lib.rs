@@ -1,7 +1,10 @@
 //! Named wasm exports for the JavaScript wrapper. No pointers cross this boundary.
 use core::cell::RefCell;
 use ricemath_linalg_small::{
-    Error, Ratio, determinant::determinant, polynomial::characteristic_polynomial, rank, rref,
+    Error, Ratio,
+    determinant::determinant,
+    polynomial::characteristic_polynomial,
+    rank, rref,
     solve::{adjugate, solve},
 };
 
@@ -15,7 +18,10 @@ struct State {
 thread_local! {
     static STATE: RefCell<State> = RefCell::new(State::default());
 }
-const SIZE: Error = Error::InvalidInput { name: "a", reason: "size exceeds wasm memory" };
+const SIZE: Error = Error::InvalidInput {
+    name: "a",
+    reason: "size exceeds wasm memory",
+};
 
 /// Allocate a zeroed buffer, or report a size error.
 fn buffer<T: Clone>(len: usize, value: T) -> Result<Vec<T>, Error> {
@@ -30,21 +36,46 @@ impl State {
     fn run(&mut self, op: u32, rows: usize, columns: usize) -> Result<(), Error> {
         let size = rows.checked_mul(columns).ok_or(SIZE)?;
         if self.a.len() != size {
-            return Err(Error::Length { name: "a", expected: size, found: self.a.len() });
+            return Err(Error::Length {
+                name: "a",
+                expected: size,
+                found: self.a.len(),
+            });
         }
         if op == 5 {
-            let mut out = buffer(size, Ratio { numerator: 0, denominator: 1 })?;
+            let mut out = buffer(
+                size,
+                Ratio {
+                    numerator: 0,
+                    denominator: 1,
+                },
+            )?;
             let pivots = rref(&self.a, rows, columns, &mut out)?;
-            self.out = buffer(size.checked_mul(2).and_then(|n| n.checked_add(1)).ok_or(SIZE)?, 0)?;
-            if let Some(first) = self.out.first_mut() { *first = i128::try_from(pivots).map_err(|_| SIZE)?; }
-            for (to, ratio) in self.out.iter_mut().skip(1).zip(out.iter().flat_map(|r| [r.numerator, r.denominator])) { *to = ratio; }
+            self.out = buffer(
+                size.checked_mul(2)
+                    .and_then(|n| n.checked_add(1))
+                    .ok_or(SIZE)?,
+                0,
+            )?;
+            if let Some(first) = self.out.first_mut() {
+                *first = i128::try_from(pivots).map_err(|_| SIZE)?;
+            }
+            for (to, ratio) in self
+                .out
+                .iter_mut()
+                .skip(1)
+                .zip(out.iter().flat_map(|r| [r.numerator, r.denominator]))
+            {
+                *to = ratio;
+            }
             return Ok(());
         }
         let work_len = match op {
             1 => rows.checked_add(1).and_then(|n| rows.checked_mul(n)),
             3 => size.checked_mul(2),
             _ => Some(size),
-        }.ok_or(SIZE)?;
+        }
+        .ok_or(SIZE)?;
         let mut work = buffer(work_len, 0_i128)?;
         match op {
             0 => self.out = vec![determinant(&self.a, rows, &mut work)?],
@@ -52,7 +83,9 @@ impl State {
                 let mut out = buffer(rows, 0_i128)?;
                 let denominator = solve(&self.a, rows, &self.b, &mut work, &mut out)?;
                 self.out = buffer(rows.checked_add(1).ok_or(SIZE)?, denominator)?;
-                for (to, from) in self.out.iter_mut().skip(1).zip(out) { *to = from; }
+                for (to, from) in self.out.iter_mut().skip(1).zip(out) {
+                    *to = from;
+                }
             }
             2 => {
                 self.out = buffer(size, 0_i128)?;
@@ -62,8 +95,17 @@ impl State {
                 self.out = buffer(rows.checked_add(1).ok_or(SIZE)?, 0_i128)?;
                 characteristic_polynomial(&self.a, rows, &mut work, &mut self.out)?;
             }
-            4 => self.out = vec![i128::try_from(rank(&self.a, rows, columns, &mut work)?).map_err(|_| SIZE)?],
-            _ => return Err(Error::InvalidInput { name: "operation", reason: "unknown operation" }),
+            4 => {
+                self.out = vec![
+                    i128::try_from(rank(&self.a, rows, columns, &mut work)?).map_err(|_| SIZE)?,
+                ]
+            }
+            _ => {
+                return Err(Error::InvalidInput {
+                    name: "operation",
+                    reason: "unknown operation",
+                });
+            }
         }
         Ok(())
     }
@@ -81,7 +123,9 @@ pub extern "C" fn raw_push(value: i64, right: bool) -> u32 {
     STATE.with(|cell| {
         let mut state = cell.borrow_mut();
         let target = if right { &mut state.b } else { &mut state.a };
-        if target.try_reserve(1).is_err() { return 1; }
+        if target.try_reserve(1).is_err() {
+            return 1;
+        }
         target.push(value);
         0
     })
@@ -111,7 +155,14 @@ pub extern "C" fn raw_run(op: u32, rows: usize, columns: usize) -> u32 {
 /// Read the output length, or the error message byte length.
 #[unsafe(no_mangle)]
 pub extern "C" fn raw_len(message: bool) -> usize {
-    STATE.with(|cell| { let state = cell.borrow(); if message { state.message.len() } else { state.out.len() } })
+    STATE.with(|cell| {
+        let state = cell.borrow();
+        if message {
+            state.message.len()
+        } else {
+            state.out.len()
+        }
+    })
 }
 
 /// Read a signed 64-bit half of a result. An out-of-range index returns zero.
@@ -121,7 +172,12 @@ pub extern "C" fn raw_word(index: usize, high: bool) -> i64 {
         let state = cell.borrow();
         let bytes = state.out.get(index).copied().unwrap_or(0).to_le_bytes();
         let mut word = [0; 8];
-        for (to, from) in word.iter_mut().zip(bytes.iter().skip(if high { 8 } else { 0 })) { *to = *from; }
+        for (to, from) in word
+            .iter_mut()
+            .zip(bytes.iter().skip(if high { 8 } else { 0 }))
+        {
+            *to = *from;
+        }
         i64::from_le_bytes(word)
     })
 }
@@ -129,5 +185,14 @@ pub extern "C" fn raw_word(index: usize, high: bool) -> i64 {
 /// Read one error message byte. An out-of-range index returns zero.
 #[unsafe(no_mangle)]
 pub extern "C" fn raw_message(index: usize) -> u32 {
-    STATE.with(|cell| u32::from(cell.borrow().message.as_bytes().get(index).copied().unwrap_or(0)))
+    STATE.with(|cell| {
+        u32::from(
+            cell.borrow()
+                .message
+                .as_bytes()
+                .get(index)
+                .copied()
+                .unwrap_or(0),
+        )
+    })
 }

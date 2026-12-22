@@ -12,3 +12,10 @@ version = "0.0.0"
 dependencies = [
  "ricemath-linalg-small",
 ]
+
+[[package]]
+name = "ricemath-linalg-small-wasm"
+version = "0.0.0"
+dependencies = [
+ "ricemath-linalg-small",
+]
