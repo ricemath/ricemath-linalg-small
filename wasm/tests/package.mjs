@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { test } from 'node:test';
 import * as api from '../js/linalg.js';
 
@@ -12,8 +12,8 @@ const list = value => value === '' ? [] : value.split(',').map(BigInt);
 
 test('every public Rust function has a JavaScript function and a type', async () => {
   const types = await readFile(new URL('../js/index.d.ts', import.meta.url), 'utf8');
-  for (const module of ['determinant', 'solve', 'echelon', 'polynomial']) {
-    const source = await readFile(new URL(`../../src/${module}.rs`, import.meta.url), 'utf8');
+  for (const file of (await readdir(new URL('../../src/', import.meta.url))).filter(name => name.endsWith('.rs'))) {
+    const source = await readFile(new URL(`../../src/${file}`, import.meta.url), 'utf8');
     for (const match of source.matchAll(/^pub fn (\w+)\(/gm)) {
       const name = camel(match[1]);
       assert.equal(typeof api[name], 'function', name);

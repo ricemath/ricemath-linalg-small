@@ -112,12 +112,25 @@ impl State {
 }
 
 /// Release all retained buffers. The wrapper calls this in `finally`.
+///
+/// ```
+/// use ricemath_linalg_small_wasm::{raw_reset, raw_len};
+/// raw_reset();
+/// assert_eq!(raw_len(false), 0);
+/// ```
 #[unsafe(no_mangle)]
 pub extern "C" fn raw_reset() {
     STATE.with(|cell| *cell.borrow_mut() = State::default());
 }
 
 /// Append one exact signed 64-bit input. Return zero, or 1 on capacity failure.
+///
+/// ```
+/// use ricemath_linalg_small_wasm::{raw_reset, raw_push};
+/// raw_reset();
+/// assert_eq!(raw_push(7, false), 0);
+/// raw_reset();
+/// ```
 #[unsafe(no_mangle)]
 pub extern "C" fn raw_push(value: i64, right: bool) -> u32 {
     STATE.with(|cell| {
@@ -131,7 +144,16 @@ pub extern "C" fn raw_push(value: i64, right: bool) -> u32 {
     })
 }
 
-/// Run operation 0..5. Return an error kind, or zero on success.
+/// Run operation 0..5: determinant, solve, adjugate, polynomial, rank and rref.
+/// Errors return 1 for input, 2 for length, 3 for overflow, 4 for singularity or 5 for a writer.
+/// The message can be read with `raw_message`. Call `raw_reset` after reading the result or error.
+///
+/// ```
+/// use ricemath_linalg_small_wasm::{raw_reset, raw_run};
+/// raw_reset();
+/// assert_eq!(raw_run(0, 0, 0), 0);
+/// raw_reset();
+/// ```
 #[unsafe(no_mangle)]
 pub extern "C" fn raw_run(op: u32, rows: usize, columns: usize) -> u32 {
     STATE.with(|cell| {
@@ -153,6 +175,14 @@ pub extern "C" fn raw_run(op: u32, rows: usize, columns: usize) -> u32 {
 }
 
 /// Read the output length, or the error message byte length.
+///
+/// ```
+/// use ricemath_linalg_small_wasm::{raw_reset, raw_run, raw_len};
+/// raw_reset();
+/// assert_eq!(raw_run(0, 1, 1), 2);
+/// assert!(raw_len(true) > 0);
+/// raw_reset();
+/// ```
 #[unsafe(no_mangle)]
 pub extern "C" fn raw_len(message: bool) -> usize {
     STATE.with(|cell| {
@@ -166,6 +196,15 @@ pub extern "C" fn raw_len(message: bool) -> usize {
 }
 
 /// Read a signed 64-bit half of a result. An out-of-range index returns zero.
+///
+/// ```
+/// use ricemath_linalg_small_wasm::{raw_reset, raw_run, raw_word};
+/// raw_reset();
+/// assert_eq!(raw_run(0, 0, 0), 0);
+/// assert_eq!(raw_word(0, false), 1);
+/// assert_eq!(raw_word(0, true), 0);
+/// raw_reset();
+/// ```
 #[unsafe(no_mangle)]
 pub extern "C" fn raw_word(index: usize, high: bool) -> i64 {
     STATE.with(|cell| {
@@ -183,6 +222,14 @@ pub extern "C" fn raw_word(index: usize, high: bool) -> i64 {
 }
 
 /// Read one error message byte. An out-of-range index returns zero.
+///
+/// ```
+/// use ricemath_linalg_small_wasm::{raw_reset, raw_run, raw_message};
+/// raw_reset();
+/// assert_eq!(raw_run(0, 1, 1), 2);
+/// assert_eq!(raw_message(0), u32::from(b'a'));
+/// raw_reset();
+/// ```
 #[unsafe(no_mangle)]
 pub extern "C" fn raw_message(index: usize) -> u32 {
     STATE.with(|cell| {

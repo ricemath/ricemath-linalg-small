@@ -28,7 +28,7 @@ console.log(determinant([3, 8, 4, 6], 2));
 In a browser, serve the package files and import `init` and `determinant`
 from `linalg.js`. Load the bytes with
 `await init(await (await fetch('./linalg_small.wasm')).arrayBuffer())`.
-A compiled `WebAssembly.Module` also works with `init`.
+A compiled `WebAssembly.Module` or a `WebAssembly.Instance` also works with `init`.
 Call `init` before any calculation. Calculations are synchronous.
 Calling `init` again replaces the module for later calls.
 

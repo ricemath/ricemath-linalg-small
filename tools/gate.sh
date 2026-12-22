@@ -44,6 +44,7 @@ step "wasm package build, types and Node fixtures"
 cargo build --offline --locked $J --release -p ricemath-linalg-small-wasm --target wasm32-unknown-unknown
 cp target/wasm32-unknown-unknown/release/ricemath_linalg_small_wasm.wasm wasm/js/linalg_small.wasm
 tsc -p tools/lint/tsconfig.lint.json
+tsc --noEmit --strict --allowJs --checkJs --target es2022 --module nodenext --moduleResolution nodenext wasm/tests/types.ts
 node --test wasm/tests/*.mjs
 
 step "JavaScript lint v1"
