@@ -12,3 +12,7 @@
 
 - Add the wasm package with all six functions, exact bigint results and TypeScript types.
 - Check its build, types, errors and generated fixtures in the gate.
+
+- Add `pyrmathlinalgsmall` with six typed ctypes functions and exact Python values.
+- Bundle the C library and both licences in an offline platform wheel.
+- Replay fixtures, test error fields and run four Python callers in the gate.

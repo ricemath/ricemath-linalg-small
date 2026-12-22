@@ -52,8 +52,14 @@ JS_FILES=$(find wasm js tools \( -name '*.js' -o -name '*.mjs' \) 2>/dev/null | 
 if [ -z "$JS_FILES" ]; then echo "SKIPPED: no JavaScript files"; fi
 for f in $JS_FILES; do if have node; then node --check "$f"; fi; done
 if [ -n "$(find wasm/js -name '*.js' 2>/dev/null || true)" ] && have tsc; then tsc -p tools/lint/tsconfig.lint.json; fi
+step "Python wheel and fixture replay"
+python3 -I python/build_backend.py target/python-wheel
+python3 -I python/tests/check_wheel.py
+
 step "Python lint v1"
 if have ruff; then ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort); fi
+if have ruff; then ruff check --config tools/lint/ruff.toml python; fi
+if have mypy; then mypy --strict --python-version 3.10 python/pyrmathlinalgsmall python/build_backend.py; fi
 step "shell lint v1"
 for f in $(find tools -name '*.sh' | sort); do bash -n "$f"; done
 
