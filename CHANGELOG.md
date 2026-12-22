@@ -9,3 +9,6 @@
 
 - Add the C99 library with six exports, a generated header and caller-owned buffers.
 - Test the exports with fixtures, four threads and the complete C example.
+
+- Add the wasm package with all six functions, exact bigint results and TypeScript types.
+- Check its build, types, errors and generated fixtures in the gate.

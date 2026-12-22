@@ -98,7 +98,7 @@ impl State {
             4 => {
                 self.out = vec![
                     i128::try_from(rank(&self.a, rows, columns, &mut work)?).map_err(|_| SIZE)?,
-                ]
+                ];
             }
             _ => {
                 return Err(Error::InvalidInput {
