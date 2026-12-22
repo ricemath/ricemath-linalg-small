@@ -7,6 +7,7 @@ import re
 import unittest
 from collections.abc import Callable
 from fractions import Fraction
+from functools import partial
 from pathlib import Path
 from typing import get_type_hints
 
@@ -66,7 +67,7 @@ class PackageTests(unittest.TestCase):
             call = getattr(api, function)
             with self.subTest(function=function, arguments=arguments):
                 if error:
-                    caught = rejection(lambda: call(*args))
+                    caught = rejection(partial(call, *args))
                     assert caught.kind == ("overflow" if error == "overflow" else "input")
                     if error == "overflow":
                         assert (caught.name, caught.reason) == (function, "the value does not fit")
@@ -118,7 +119,7 @@ class PackageTests(unittest.TestCase):
         for value in (-(1 << 63), (1 << 63) - 1):
             assert api.determinant([value], n=1) == value
         for value in (-(1 << 63) - 1, 1 << 63):
-            error = rejection(lambda: api.determinant([value], n=1))
+            error = rejection(partial(api.determinant, [value], n=1))
             assert error.kind == "overflow"
             assert error.name == "a"
         assert rejection(lambda: api.solve([1], n=1, b=[])).name == "b"

@@ -6,7 +6,8 @@ There are no runtime dependencies. Nothing is published.
 
 ## Install
 
-Build a wheel from the full repository. Cargo and its targets must be available.
+Build a wheel from the full repository on Linux or macOS.
+Cargo and its targets must be available.
 The build uses no network and needs no Python build packages.
 
 ```sh

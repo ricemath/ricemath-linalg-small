@@ -11,7 +11,6 @@ import csv
 import hashlib
 import io
 import re
-import shutil
 import subprocess
 import sys
 import sysconfig
@@ -40,14 +39,11 @@ def _version() -> str:
 
 def _library() -> Path:
     """Build the native library offline with Cargo."""
-    cargo = shutil.which("cargo")
-    if cargo is None:
-        message = "Cargo is required to build from source"
-        raise RuntimeError(message)
-    # The executable is resolved above; all arguments are fixed and no shell is used.
+    # Fixed arguments use the Unix environment launcher without a shell.
     subprocess.run(
         [
-            Path(cargo).resolve(),
+            "/usr/bin/env",
+            "cargo",
             "build",
             "--offline",
             "--locked",
