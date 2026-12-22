@@ -5,7 +5,9 @@
 #![forbid(unsafe_code)]
 
 pub mod determinant;
+pub mod echelon;
 mod error;
 pub mod solve;
 
+pub use echelon::{Ratio, rank, rref};
 pub use error::Error;
