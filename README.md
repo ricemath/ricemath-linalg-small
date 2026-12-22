@@ -28,3 +28,6 @@ The Hermite and Smith normal forms and the integer kernel are public in `ricemat
 ## Licence
 
 MIT OR Apache-2.0. See `PROVENANCE.md` for the sources.
+
+The C99 library is in `capi/`. See [the C API](docs/c-api.md) for all six exports,
+buffer sizes, errors and a complete build and link example.
