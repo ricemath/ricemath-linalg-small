@@ -66,7 +66,7 @@ class PackageTests(unittest.TestCase):
         """Given rejected input, errors retain kind, name, and reason."""
         cases = [
             (lambda: api.determinant([], 1), "length", "a", "wrong length"),
-            (lambda: api.determinant([], 0), "input", "n", "must be above 0"),
+            (lambda: api.determinant([], -1), "input", "n", "must be a nonnegative integer"),
             (lambda: api.solve([0], 1, [1]), "input", "a", "the matrix is singular"),
             (lambda: api.determinant([1 << 63], 1), "overflow", "a", "entry does not fit i64"),
         ]
