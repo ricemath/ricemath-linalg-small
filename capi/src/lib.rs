@@ -122,11 +122,11 @@ fn validate<T>(data: *const T, len: usize, name: &'static str) -> Result<(), Fau
     if data.is_null() {
         return Err(Fault(4, name, "null pointer"));
     }
-    if (data as usize) % mem::align_of::<T>() != 0 {
+    if !data.is_aligned() {
         return Err(Fault(1, name, "misaligned pointer"));
     }
     let size = len
-        .checked_mul(mem::size_of::<T>())
+        .checked_mul(size_of::<T>())
         .ok_or(Fault(3, name, "size overflow"))?;
     if size > isize::MAX as usize || (data as usize).checked_add(size).is_none() {
         return Err(Fault(3, name, "size overflow"));
@@ -147,9 +147,9 @@ unsafe fn storage<'a, T: Copy>(
     count: usize,
     zero: T,
 ) -> Result<&'a mut [T], Fault> {
-    let offset = buffer.data.align_offset(mem::align_of::<T>());
+    let offset = buffer.data.align_offset(align_of::<T>());
     let bytes = count
-        .checked_mul(mem::size_of::<T>())
+        .checked_mul(size_of::<T>())
         .and_then(|n| n.checked_add(offset))
         .ok_or(Fault(3, "work", "size overflow"))?;
     if bytes > buffer.len {
@@ -163,7 +163,7 @@ unsafe fn storage<'a, T: Copy>(
     for i in 0..count {
         // SAFETY: Each entry is inside the checked, aligned allocation and is written before use.
         unsafe {
-            data.add(i).write(zero);
+            data.wrapping_add(i).write(zero);
         }
     }
     // SAFETY: All entries are initialized; the caller guarantees exclusive scratch access.
@@ -178,6 +178,7 @@ enum Operation {
     Rref,
     Polynomial,
 }
+#[derive(Clone, Copy)]
 struct Request {
     a: Matrix,
     b: Input,
@@ -235,6 +236,40 @@ fn check(q: &Request) -> Result<(), Fault> {
     }
     Ok(())
 }
+/// Stage the rational matrix before writing the result.
+unsafe fn compute_rref(q: Request, a: &[i64]) -> Result<(), Fault> {
+    let n = q.a.rows;
+    if q.ratios.len < a.len() {
+        return Err(Fault(2, "out", "wrong length"));
+    }
+    // SAFETY: The caller provides exclusive scratch memory, validated by check.
+    let stage = unsafe {
+        storage(
+            q.work,
+            a.len(),
+            Ratio {
+                numerator: 0,
+                denominator: 1,
+            },
+        )
+    }?;
+    let value = rref(a, n, q.a.columns, stage)?;
+    for (i, x) in stage.iter().enumerate() {
+        let value = Rational {
+            numerator: x.numerator.into(),
+            denominator: x.denominator.into(),
+        };
+        // SAFETY: The output has enough entries and is disjoint from scratch and inputs.
+        unsafe {
+            q.ratios.data.wrapping_add(i).write(value);
+        }
+    }
+    // SAFETY: check validated the scalar output, which the caller guarantees is writable.
+    unsafe {
+        q.pivots.write(value);
+    }
+    Ok(())
+}
 /// Compute in scratch, then commit the outputs only on success.
 unsafe fn compute(q: Request) -> Result<(), Fault> {
     check(&q)?;
@@ -242,36 +277,8 @@ unsafe fn compute(q: Request) -> Result<(), Fault> {
     let a = unsafe { input(q.a.data, q.a.len) };
     let n = q.a.rows;
     if matches!(q.op, Operation::Rref) {
-        if q.ratios.len < a.len() {
-            return Err(Fault(2, "out", "wrong length"));
-        }
-        // SAFETY: The caller provides exclusive scratch memory, validated by check.
-        let stage = unsafe {
-            storage(
-                q.work,
-                a.len(),
-                Ratio {
-                    numerator: 0,
-                    denominator: 1,
-                },
-            )
-        }?;
-        let value = rref(a, n, q.a.columns, stage)?;
-        for (i, x) in stage.iter().enumerate() {
-            let value = Rational {
-                numerator: x.numerator.into(),
-                denominator: x.denominator.into(),
-            };
-            // SAFETY: The output has enough entries and is disjoint from scratch and inputs.
-            unsafe {
-                q.ratios.data.add(i).write(value);
-            }
-        }
-        // SAFETY: check validated the scalar output, which the caller guarantees is writable.
-        unsafe {
-            q.pivots.write(value);
-        }
-        return Ok(());
+        // SAFETY: check validated the request and the caller provides disjoint buffers.
+        return unsafe { compute_rref(q, a) };
     }
     let needed = match q.op {
         Operation::Solve => n,
@@ -322,7 +329,7 @@ unsafe fn compute(q: Request) -> Result<(), Fault> {
     for (i, &x) in stage.iter().enumerate() {
         // SAFETY: The checked output capacity covers stage and is disjoint from scratch.
         unsafe {
-            q.out.data.add(i).write(x.into());
+            q.out.data.wrapping_add(i).write(x.into());
         }
     }
     if let Some(value) = scalar {
@@ -350,10 +357,8 @@ fn describe(fault: Fault) -> Detail {
 }
 /// Catch an internal unwind and report status without thread-local state.
 unsafe fn execute(q: Request, detail: *mut Detail) -> i32 {
-    if !detail.is_null() {
-        if let Err(fault) = validate(detail, 1, "detail") {
-            return fault.0;
-        }
+    if let Err(fault) = validate(detail, usize::from(!detail.is_null()), "detail") {
+        return fault.0;
     }
     let result = std::panic::catch_unwind(|| {
         // SAFETY: The exported function passes through its caller's buffer contract.
