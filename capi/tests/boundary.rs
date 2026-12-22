@@ -325,10 +325,13 @@ fn each_export_rejects_null_input_and_preserves_results() {
         argument: [0; 32],
         reason: [0; 96],
     };
-    // SAFETY: Null input is rejected; all other regions are live and disjoint.
-    let codes = unsafe {
-        [
-            rm_linalgsmall_determinant(a, scratch(&mut bytes), &raw mut scalar, &raw mut detail),
+    let codes = [
+        // SAFETY: Null input is rejected; other regions are live and disjoint.
+        unsafe {
+            rm_linalgsmall_determinant(a, scratch(&mut bytes), &raw mut scalar, &raw mut detail)
+        },
+        // SAFETY: Null input is rejected; other regions are live and disjoint.
+        unsafe {
             rm_linalgsmall_solve(
                 a,
                 b,
@@ -336,24 +339,34 @@ fn each_export_rejects_null_input_and_preserves_results() {
                 output(&mut out),
                 &raw mut scalar,
                 &raw mut detail,
-            ),
-            rm_linalgsmall_adjugate(a, scratch(&mut bytes), output(&mut out), &raw mut detail),
-            rm_linalgsmall_rank(a, scratch(&mut bytes), &raw mut pivots, &raw mut detail),
+            )
+        },
+        // SAFETY: Null input is rejected; other regions are live and disjoint.
+        unsafe {
+            rm_linalgsmall_adjugate(a, scratch(&mut bytes), output(&mut out), &raw mut detail)
+        },
+        // SAFETY: Null input is rejected; other regions are live and disjoint.
+        unsafe { rm_linalgsmall_rank(a, scratch(&mut bytes), &raw mut pivots, &raw mut detail) },
+        // SAFETY: Null input is rejected; other regions are live and disjoint.
+        unsafe {
             rm_linalgsmall_rref(
                 a,
                 scratch(&mut bytes),
                 dest,
                 &raw mut pivots,
                 &raw mut detail,
-            ),
+            )
+        },
+        // SAFETY: Null input is rejected; other regions are live and disjoint.
+        unsafe {
             rm_linalgsmall_characteristic_polynomial(
                 a,
                 scratch(&mut bytes),
                 output(&mut out),
                 &raw mut detail,
-            ),
-        ]
-    };
+            )
+        },
+    ];
     assert_eq!(codes, [4; 6]);
     assert_eq!(detail.kind, 4);
     assert_eq!(&detail.argument[..2], b"a\0");
@@ -431,12 +444,14 @@ fn empty_inputs_and_unaligned_scratch_are_supported() {
     };
     // SAFETY: Empty buffers are allowed to be null; scalar outputs are live and disjoint.
     assert_eq!(
+        // SAFETY: Empty buffers are null; the scalar output is live and disjoint.
         unsafe { rm_linalgsmall_determinant(a, work, &raw mut result, ptr::null_mut()) },
         0
     );
     assert_eq!(result, Integer::from(1));
     // SAFETY: Empty buffers are allowed to be null; scalar outputs are live and disjoint.
     assert_eq!(
+        // SAFETY: Empty buffers are null; the scalar output is live and disjoint.
         unsafe { rm_linalgsmall_rank(a, work, &raw mut pivots, ptr::null_mut()) },
         0
     );
@@ -447,6 +462,7 @@ fn empty_inputs_and_unaligned_scratch_are_supported() {
     for offset in 0..16 {
         // SAFETY: Every offset leaves at least 31 scratch bytes, with live disjoint output.
         assert_eq!(
+            // SAFETY: Each offset leaves enough scratch with a live, disjoint result.
             unsafe {
                 rm_linalgsmall_determinant(
                     a,
