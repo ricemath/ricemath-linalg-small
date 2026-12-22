@@ -110,9 +110,9 @@ def _load() -> ct.CDLL:
         "characteristic_polynomial": [Matrix, Buffer, Integers, detail],
     }
     for name, arguments in signatures.items():
-        function = getattr(library, "rm_linalgsmall_" + name)
-        function.argtypes = arguments
-        function.restype = ct.c_int32
+        symbol = "rm_linalgsmall_" + name
+        prototype = ct.CFUNCTYPE(ct.c_int32, *arguments)
+        setattr(library, symbol, prototype((symbol, library)))
     return library
 
 
