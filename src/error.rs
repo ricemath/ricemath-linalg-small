@@ -27,6 +27,8 @@ pub enum Error {
         /// The name of the function.
         function: &'static str,
     },
+    /// The matrix has determinant 0, so the system has no single solution.
+    Singular,
     /// The writer that the caller gave reported an error.
     Write,
 }
