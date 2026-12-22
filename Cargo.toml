@@ -1,0 +1,61 @@
+[package]
+name = "ricemath-linalg-small"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Exact linear algebra for small integer matrices: determinant, adjugate, characteristic polynomial, rank, reduced row echelon form and the solution of a linear system over one common denominator. no_std, no allocation, no rounding."
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+keywords = ["linear-algebra", "determinant", "exact", "rational", "no-std"]
+categories = ["mathematics", "science", "no-std"]
+repository = "https://github.com/ricemath/ricemath-linalg-small"
+# Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
+publish = false
+
+[lib]
+name = "ricemath_linalg_small"
+
+[features]
+default = ["std"]
+std = []
+
+# No dependency.
+[dependencies]
+
+[lints]
+workspace = true
+
+[workspace]
+
+[workspace.lints.rust]
+rust_2018_idioms = { level = "deny", priority = -1 }
+missing_docs = "deny"
+missing_debug_implementations = "deny"
+unreachable_pub = "deny"
+trivial_casts = "deny"
+trivial_numeric_casts = "deny"
+unused_qualifications = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+many_single_char_names = "allow"
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"
+cognitive_complexity = "deny"
+dbg_macro = "deny"
+expect_used = "deny"
+float_cmp_const = "deny"
+indexing_slicing = "deny"
+lossy_float_literal = "deny"
+multiple_unsafe_ops_per_block = "deny"
+panic = "deny"
+print_stderr = "deny"
+print_stdout = "deny"
+std_instead_of_core = "deny"
+todo = "deny"
+undocumented_unsafe_blocks = "deny"
+unimplemented = "deny"
+unreachable = "deny"
+unwrap_used = "deny"
