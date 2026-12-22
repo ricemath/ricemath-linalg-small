@@ -19,6 +19,7 @@ assert_eq!(determinant(&[3, 8, 4, 6], 2, &mut work), Ok(-14));
 - `determinant::determinant`
 - `solve::solve`, `solve::adjugate`
 - `echelon::rank`, `echelon::rref`, `echelon::Ratio`
+- `polynomial::characteristic_polynomial`
 
 ## Limits
 

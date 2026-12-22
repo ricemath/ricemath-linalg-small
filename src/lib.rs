@@ -7,6 +7,7 @@
 pub mod determinant;
 pub mod echelon;
 mod error;
+pub mod polynomial;
 pub mod solve;
 
 pub use echelon::{Ratio, rank, rref};
