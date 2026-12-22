@@ -23,6 +23,7 @@ A standalone source archive is not supplied.
 
 ```python
 from pyrmathlinalgsmall import determinant
+
 print(determinant([3, 8, 4, 6], n=2))
 ```
 
@@ -63,6 +64,7 @@ The last two report C boundary faults.
 
 ```python
 from pyrmathlinalgsmall import LinalgError, determinant
+
 try:
     determinant([], n=1)
 except LinalgError as error:

@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import ctypes as ct
 from pathlib import Path
-from collections.abc import Sequence
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 
 class LinalgError(ValueError):
@@ -41,8 +44,12 @@ class Rational(ct.Structure):
 class Matrix(ct.Structure):
     """A borrowed row-major matrix."""
 
-    _fields_ = [("data", ct.POINTER(ct.c_int64)), ("len", ct.c_size_t),
-                ("rows", ct.c_size_t), ("columns", ct.c_size_t)]
+    _fields_ = [
+        ("data", ct.POINTER(ct.c_int64)),
+        ("len", ct.c_size_t),
+        ("rows", ct.c_size_t),
+        ("columns", ct.c_size_t),
+    ]
 
 
 class Input(ct.Structure):
@@ -72,15 +79,17 @@ class Rationals(ct.Structure):
 class Detail(ct.Structure):
     """Fixed-size UTF-8 error fields."""
 
-    _fields_ = [("kind", ct.c_int32), ("argument", ct.c_char * 32),
-                ("reason", ct.c_char * 96)]
+    _fields_ = [("kind", ct.c_int32), ("argument", ct.c_char * 32), ("reason", ct.c_char * 96)]
 
 
 def _load() -> ct.CDLL:
     """Load only the native library shipped beside this module."""
     folder = Path(__file__).resolve().parent
-    names = ("libricemath_linalg_small_capi.so", "libricemath_linalg_small_capi.dylib",
-             "ricemath_linalg_small_capi.dll")
+    names = (
+        "libricemath_linalg_small_capi.so",
+        "libricemath_linalg_small_capi.dylib",
+        "ricemath_linalg_small_capi.dll",
+    )
     for name in names:
         path = folder / name
         if path.is_file():
@@ -114,9 +123,11 @@ SIZE_MAX = (1 << (8 * ct.sizeof(ct.c_size_t))) - 1
 def dimension(value: int, name: str) -> int:
     """Reject dimensions before ctypes can wrap them."""
     if not isinstance(value, int) or isinstance(value, bool) or value < 0:
-        raise LinalgError("input", name, "must be a nonnegative integer")
+        msg = "input"
+        raise fault(msg, name, "must be a nonnegative integer")
     if value > SIZE_MAX:
-        raise LinalgOverflowError("overflow", name, "dimension does not fit size_t")
+        msg = "overflow"
+        raise fault(msg, name, "dimension does not fit size_t")
     return value
 
 
@@ -125,9 +136,11 @@ def entries(values: Sequence[int], name: str) -> ct.Array[ct.c_int64]:
     copied = list(values)
     for value in copied:
         if not isinstance(value, int) or isinstance(value, bool):
-            raise LinalgError("input", name, "entries must be integers")
+            msg = "input"
+            raise fault(msg, name, "entries must be integers")
         if not -(1 << 63) <= value < (1 << 63):
-            raise LinalgOverflowError("overflow", name, "entry does not fit i64")
+            msg = "overflow"
+            raise fault(msg, name, "entry does not fit i64")
     return (ct.c_int64 * len(copied))(*copied)
 
 
@@ -137,3 +150,9 @@ def check(status: int, detail: Detail) -> None:
         kind = {1: "input", 2: "length", 3: "overflow", 4: "null", 5: "internal"}[status]
         error = LinalgOverflowError if status == 3 else LinalgError
         raise error(kind, detail.argument.decode(), detail.reason.decode())
+
+
+def fault(kind: str, name: str, reason: str) -> LinalgError:
+    """Construct structured errors for checks before a native call."""
+    error = LinalgOverflowError if kind == "overflow" else LinalgError
+    return error(kind, name, reason)

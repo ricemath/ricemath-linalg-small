@@ -3,12 +3,13 @@
 import concurrent.futures
 import doctest
 import inspect
-from fractions import Fraction
-from pathlib import Path
 import re
 import unittest
+from fractions import Fraction
+from pathlib import Path
 
 import pyrmathlinalgsmall as api
+import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -21,12 +22,12 @@ class PackageTests(unittest.TestCase):
         for source in (ROOT / "src").glob("*.rs"):
             for name in re.findall(r"pub fn (\w+)\(", source.read_text()):
                 function = getattr(api, name)
-                self.assertTrue(function.__doc__)
+                assert function.__doc__
                 signature = inspect.signature(function)
-                self.assertIsNot(signature.return_annotation, inspect.Signature.empty)
+                assert signature.return_annotation is not inspect.Signature.empty
                 for argument in signature.parameters.values():
-                    self.assertIsNot(argument.annotation, inspect.Parameter.empty)
-        self.assertEqual(doctest.testmod(api).failed, 0)
+                    assert argument.annotation is not inspect.Parameter.empty
+        assert doctest.testmod(api).failed == 0
 
     def test_fixtures(self) -> None:
         """Given generated fixtures, Python returns the exact expected values."""
@@ -47,20 +48,20 @@ class PackageTests(unittest.TestCase):
             call = getattr(api, function)
             with self.subTest(function=function, arguments=arguments):
                 if error:
-                    with self.assertRaises(api.LinalgError) as caught:
+                    with pytest.raises(api.LinalgError) as caught:
                         call(*args)
-                    self.assertEqual(caught.exception.kind, "overflow" if error == "overflow" else "input")
+                    assert caught.value.kind == ("overflow" if error == "overflow" else "input")
                     continue
                 actual = call(*args)
                 if function in {"determinant", "rank"}:
-                    self.assertEqual(actual, int(expected))
+                    assert actual == int(expected)
                 elif function == "solve":
                     values = [int(value) for value in expected.split(",")]
-                    self.assertEqual(actual, [Fraction(value, values[-1]) for value in values[:-1]])
+                    assert actual == [Fraction(value, values[-1]) for value in values[:-1]]
                 elif function == "rref":
-                    self.assertEqual(actual, [Fraction(value) for value in expected.split(",")])
+                    assert actual == [Fraction(value) for value in expected.split(",")]
                 else:
-                    self.assertEqual(actual, [int(value) for value in expected.split(",")])
+                    assert actual == [int(value) for value in expected.split(",")]
 
     def test_errors(self) -> None:
         """Given rejected input, errors retain kind, name, and reason."""
@@ -71,17 +72,20 @@ class PackageTests(unittest.TestCase):
             (lambda: api.determinant([1 << 63], 1), "overflow", "a", "entry does not fit i64"),
         ]
         for call, kind, name, reason in cases:
-            with self.subTest(kind=kind, name=name), self.assertRaises(api.LinalgError) as caught:
+            with self.subTest(kind=kind, name=name), pytest.raises(api.LinalgError) as caught:
                 call()
-            self.assertEqual((caught.exception.kind, caught.exception.name, caught.exception.reason),
-                             (kind, name, reason))
-            self.assertIsInstance(caught.exception, OverflowError if kind == "overflow" else ValueError)
+            assert (caught.value.kind, caught.value.name, caught.value.reason) == (
+                kind,
+                name,
+                reason,
+            )
+            assert isinstance(caught.value, OverflowError if kind == "overflow" else ValueError)
 
     def test_four_threads(self) -> None:
         """Given four callers, each can replay the fixtures with private buffers."""
         with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
             for result in pool.map(lambda _: self.test_fixtures(), range(4)):
-                self.assertIsNone(result)
+                assert result is None
 
 
 if __name__ == "__main__":

@@ -8,15 +8,24 @@ LinalgOverflowError. No caller buffers or runtime dependencies are required.
 from __future__ import annotations
 
 import ctypes as ct
-from collections.abc import Sequence
 from fractions import Fraction
+from typing import TYPE_CHECKING
 
 from . import _native as native
 from ._native import LinalgError, LinalgOverflowError
 
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
 __all__ = [
-    "LinalgError", "LinalgOverflowError", "adjugate", "characteristic_polynomial",
-    "determinant", "rank", "rref", "solve",
+    "LinalgError",
+    "LinalgOverflowError",
+    "adjugate",
+    "characteristic_polynomial",
+    "determinant",
+    "rank",
+    "rref",
+    "solve",
 ]
 
 
@@ -24,10 +33,12 @@ def _matrix(a: Sequence[int], rows: int, columns: int) -> native.Matrix:
     rows = native.dimension(rows, "rows")
     columns = native.dimension(columns, "columns")
     if rows * columns > native.SIZE_MAX:
-        raise LinalgOverflowError("overflow", "a", "size overflow")
+        msg = "overflow"
+        raise native.fault(msg, "a", "size overflow")
     data = native.entries(a, "a")
     if len(data) != rows * columns:
-        raise LinalgError("length", "a", "wrong length")
+        msg = "length"
+        raise native.fault(msg, "a", "wrong length")
     # ctypes retains data through the pointer field for the lifetime of the matrix.
     return native.Matrix(data, len(data), rows, columns)
 
@@ -39,7 +50,8 @@ def _square(a: Sequence[int], n: int) -> native.Matrix:
 
 def _scratch(count: int) -> native.Buffer:
     if count > native.SIZE_MAX // 16 - 1:
-        raise LinalgOverflowError("overflow", "work", "size overflow")
+        msg = "overflow"
+        raise native.fault(msg, "work", "size overflow")
     data = (ct.c_uint8 * (16 * count + 15))()
     return native.Buffer(data, len(data))
 
@@ -56,8 +68,10 @@ def determinant(a: Sequence[int], n: int) -> int:
     matrix = _square(a, n)
     work = _scratch(matrix.len)
     result, detail = native.Integer(), native.Detail()
-    native.check(native.LIBRARY.rm_linalgsmall_determinant(
-        matrix, work, ct.byref(result), ct.byref(detail)), detail)
+    native.check(
+        native.LIBRARY.rm_linalgsmall_determinant(matrix, work, ct.byref(result), ct.byref(detail)),
+        detail,
+    )
     return result.value()
 
 
@@ -73,13 +87,22 @@ def solve(a: Sequence[int], n: int, b: Sequence[int]) -> list[Fraction]:
     matrix = _square(a, n)
     rhs = native.entries(b, "b")
     if len(rhs) != n:
-        raise LinalgError("length", "b", "wrong length")
+        msg = "length"
+        raise native.fault(msg, "b", "wrong length")
     work = _scratch(n * (n + 1) + n)
     out = (native.Integer * n)()
     result, detail = native.Integer(), native.Detail()
-    native.check(native.LIBRARY.rm_linalgsmall_solve(
-        matrix, native.Input(rhs, len(rhs)), work, native.Integers(out, n),
-        ct.byref(result), ct.byref(detail)), detail)
+    native.check(
+        native.LIBRARY.rm_linalgsmall_solve(
+            matrix,
+            native.Input(rhs, len(rhs)),
+            work,
+            native.Integers(out, n),
+            ct.byref(result),
+            ct.byref(detail),
+        ),
+        detail,
+    )
     return [Fraction(value.value(), result.value()) for value in out]
 
 
@@ -127,8 +150,12 @@ def rank(a: Sequence[int], rows: int, columns: int) -> int:
     """
     matrix = _matrix(a, rows, columns)
     result, detail = ct.c_size_t(), native.Detail()
-    native.check(native.LIBRARY.rm_linalgsmall_rank(
-        matrix, _scratch(matrix.len), ct.byref(result), ct.byref(detail)), detail)
+    native.check(
+        native.LIBRARY.rm_linalgsmall_rank(
+            matrix, _scratch(matrix.len), ct.byref(result), ct.byref(detail)
+        ),
+        detail,
+    )
     return result.value
 
 
@@ -144,7 +171,14 @@ def rref(a: Sequence[int], rows: int, columns: int) -> list[Fraction]:
     matrix = _matrix(a, rows, columns)
     out = (native.Rational * matrix.len)()
     result, detail = ct.c_size_t(), native.Detail()
-    native.check(native.LIBRARY.rm_linalgsmall_rref(
-        matrix, _scratch(2 * matrix.len), native.Rationals(out, matrix.len),
-        ct.byref(result), ct.byref(detail)), detail)
+    native.check(
+        native.LIBRARY.rm_linalgsmall_rref(
+            matrix,
+            _scratch(2 * matrix.len),
+            native.Rationals(out, matrix.len),
+            ct.byref(result),
+            ct.byref(detail),
+        ),
+        detail,
+    )
     return [Fraction(value.numerator.value(), value.denominator.value()) for value in out]

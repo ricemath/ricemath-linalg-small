@@ -10,7 +10,7 @@ import base64
 import csv
 import hashlib
 import io
-import os
+import re
 import shutil
 import subprocess
 import sys
@@ -21,13 +21,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 NAME = "pyrmathlinalgsmall"
-VERSION = "0.0.0"
 
 
 def _version() -> str:
     """Check the package version against the Rust package without TOML dependencies."""
-    import re
-
     versions = []
     for path in (ROOT / "Cargo.toml", HERE / "pyproject.toml"):
         match = re.search(r'^version = "([^"]+)"$', path.read_text(), re.MULTILINE)
@@ -48,9 +45,24 @@ def _library() -> Path:
         message = "Cargo is required to build from source"
         raise RuntimeError(message)
     # The executable is resolved above; all arguments are fixed and no shell is used.
-    subprocess.run([cargo, "build", "--offline", "--locked", "-j", "2", "--release",
-                    "-p", "ricemath-linalg-small-capi", "--target-dir", str(ROOT / "target")],
-                   cwd=ROOT, check=True)
+    subprocess.run(
+        [
+            "cargo",
+            "build",
+            "--offline",
+            "--locked",
+            "-j",
+            "2",
+            "--release",
+            "-p",
+            "ricemath-linalg-small-capi",
+            "--target-dir",
+            "target",
+        ],
+        executable=cargo,
+        cwd=ROOT,
+        check=True,
+    )
     if sys.platform == "win32":
         name = "ricemath_linalg_small_capi.dll"
     elif sys.platform == "darwin":
@@ -66,6 +78,7 @@ def build_wheel(
     metadata_directory: str | None = None,
 ) -> str:
     """Write a wheel with Python sources, type marker, licences, and native library."""
+    del config_settings, metadata_directory
     version = _version()
     library = _library()
     platform = sysconfig.get_platform().replace("-", "_").replace(".", "_")
@@ -87,8 +100,7 @@ def build_wheel(
         "Description-Content-Type: text/markdown\n\n" + (HERE / "README.md").read_text()
     ).encode()
     payload[f"{info}/WHEEL"] = (
-        "Wheel-Version: 1.0\nGenerator: pyrmathlinalgsmall\n"
-        f"Root-Is-Purelib: false\nTag: {tag}\n"
+        f"Wheel-Version: 1.0\nGenerator: pyrmathlinalgsmall\nRoot-Is-Purelib: false\nTag: {tag}\n"
     ).encode()
     record = io.StringIO(newline="")
     writer = csv.writer(record, lineterminator="\n")
@@ -107,4 +119,4 @@ def build_wheel(
 
 if __name__ == "__main__":
     directory = sys.argv[1] if len(sys.argv) > 1 else str(ROOT / "target/python-wheel")
-    print(build_wheel(os.path.abspath(directory)))
+    print(build_wheel(str(Path(directory).resolve())))
