@@ -7,7 +7,10 @@ fn every_public_function_has_an_export() {
         for line in source.lines() {
             if let Some(rest) = line.strip_prefix("pub fn ") {
                 let name = rest.split('(').next().unwrap();
-                assert!(boundary.contains(&format!("fn rm_linalgsmall_{name}(")), "{name}");
+                assert!(
+                    boundary.contains(&format!("fn rm_linalgsmall_{name}(")),
+                    "{name}"
+                );
             }
         }
     }
