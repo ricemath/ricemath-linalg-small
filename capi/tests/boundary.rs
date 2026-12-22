@@ -250,16 +250,16 @@ fn null_length_shape_and_overflow_preserve_outputs() {
     assert_eq!(&detail.argument[..2], b"a\0");
     assert_eq!(&detail.reason[..13], b"null pointer\0");
     assert_eq!(result, Integer::from(93));
-    for a in [
-        matrix(&[1], 2, 2),
-        matrix(&[1], 1, 2),
-        matrix(&[], usize::MAX, usize::MAX),
+    for (a, expected) in [
+        (matrix(&[1], 2, 2), 2),
+        (matrix(&[1], 1, 2), 1),
+        (matrix(&[], usize::MAX, usize::MAX), 3),
     ] {
         // SAFETY: The live input and output are disjoint. Invalid shapes are rejected.
         let status = unsafe {
             rm_linalgsmall_determinant(a, scratch(&mut bytes), &raw mut result, &raw mut detail)
         };
-        assert_ne!(status, 0);
+        assert_eq!(status, expected);
         assert_eq!(status, detail.kind);
         assert_eq!(result, Integer::from(93));
     }
