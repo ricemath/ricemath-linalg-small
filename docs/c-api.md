@@ -1,0 +1,125 @@
+# C API
+
+Build offline from the repository root:
+
+```sh
+cargo build --offline --release -p ricemath-linalg-small-capi
+cc -std=c99 -I capi/include capi/tests/smoke.c \
+  target/release/libricemath_linalg_small_capi.a -ldl -lpthread -lm -o target/release/capi-smoke
+target/release/capi-smoke
+```
+
+The crate makes a static library, a shared library and an rlib. It is not published.
+For shared linking, use `-L target/release -lricemath_linalg_small_capi`.
+Set the runtime library path to `target/release` when you run that program.
+The header works in C99 and C++. Run `python3 tools/gen_capi.py` to update it.
+The gate rejects a stale header.
+
+All names start with `rm_linalgsmall_`. The table below omits this prefix.
+All matrix entries are signed 64-bit integers, in row order.
+There are no physical units. Dimensions and lengths use `size_t`.
+Lengths count entries, except `buffer.len`, which counts bytes.
+There are no generic public Rust functions in this crate.
+
+| Function | Input | Output on success |
+|---|---|---|
+| `determinant` | Square matrix `a` | `result` is its exact determinant. The empty determinant is 1. |
+| `solve` | Square `a`; vector `b` with `a.rows` entries | `out` has `a.rows` numerators. `result` is their positive common denominator. Their common factor is 1. |
+| `adjugate` | Square `a`, which can be singular | `out` has `a.len` entries of its adjugate, in row order. |
+| `rank` | Rectangular `a` | `result` is its rank over the rationals. |
+| `rref` | Rectangular `a` | `out` has `a.len` reduced fractions in row order. `result` is the rank. Zero is 0/1. |
+| `characteristic_polynomial` | Square `a` | `out` has `a.rows + 1` coefficients of det(x I - A), highest power first. |
+
+An integer has a low unsigned word and a high signed word.
+Its value is `high * 2^64 + low`. This covers all signed 128-bit values.
+A rational has two such integers. Its denominator is positive.
+Extra output entries are unchanged.
+
+The caller owns all memory. Every nonempty region must be live for its declared extent.
+Inputs must be readable. Scratch, outputs and detail must be writable.
+All regions must be disjoint, including scalar outputs and detail.
+Typed pointers must have their C type's alignment. Scratch can have any alignment.
+Null pointers are valid for empty buffers and optional `detail` only.
+A scalar result pointer is required even for an empty matrix.
+The library checks null pointers, sizes and alignment. It cannot check memory lifetime.
+
+Each function takes a byte buffer `work`. No initial byte values are required.
+The following sizes include alignment space. Arithmetic must fit in `size_t`.
+
+| Function | Sufficient scratch bytes |
+|---|---|
+| `determinant`, `rank` | `16 * a.len + 15` |
+| `solve` | `16 * (n * (n + 1) + n) + 15`, where `n = a.rows` |
+| `adjugate` | `32 * a.len + 15` |
+| `rref` | `32 * a.len + 15` |
+| `characteristic_polynomial` | `16 * (2 * a.len + n + 1) + 15`, where `n = a.rows` |
+
+Scratch contents have no meaning after any call. Results are staged in scratch.
+On error, all result scalars and output arrays are unchanged. Scratch and detail can change.
+No library state is shared between calls. Independent buffers can be used by different threads.
+The normal path does not allocate. Internal unwinds are caught at the boundary.
+The core functions do not panic. Invalid memory is outside this contract.
+
+Every function returns `int32_t`:
+
+| Status | Meaning | Detail argument and reason |
+|---|---|---|
+| 0 | Success | Both text fields are empty. |
+| 1 | Invalid input | `a` for a nonsquare matrix or singular solve; the reason states the rule. A misaligned pointer names its argument. |
+| 2 | Length | `a`, `b`, `work` or `out`; wrong length or short scratch. |
+| 3 | Overflow | The Rust function name for arithmetic overflow; the buffer name for size overflow. |
+| 4 | Null pointer | The required argument name; `null pointer`. |
+| 5 | Internal error | Empty argument; internal error or internal panic. |
+
+Optional `detail` holds the same status, an argument name and a reason.
+The fixed arrays contain zero-terminated UTF-8 text. They need no text allocation.
+There is no text-output function in the Rust API and no thread-local error state.
+A bad detail pointer returns its status without writing detail.
+
+This complete example calls each function. The gate compiles and runs it.
+
+```c
+#include "ricemath_linalg_small.h"
+#include <assert.h>
+#include <stdio.h>
+
+int main(void)
+{
+    const int64_t entries[] = {2};
+    const int64_t rhs[] = {3};
+    uint8_t bytes[256] = {0};
+    rm_linalgsmall_matrix a = {entries, 1, 1, 1};
+    rm_linalgsmall_input b = {rhs, 1};
+    rm_linalgsmall_buffer work = {bytes, sizeof bytes};
+    rm_linalgsmall_integer scalar = {0, 0};
+    rm_linalgsmall_integer values[2] = {{0, 0}, {0, 0}};
+    rm_linalgsmall_integers out = {values, 2};
+    rm_linalgsmall_rational fractions[1] = {{{0, 0}, {0, 0}}};
+    rm_linalgsmall_rationals rational_out = {fractions, 1};
+    rm_linalgsmall_detail detail = {0, {0}, {0}};
+    size_t pivots = 0;
+
+    assert(rm_linalgsmall_determinant(a, work, &scalar, &detail) == 0);
+    assert(scalar.low == 2 && scalar.high == 0);
+    assert(rm_linalgsmall_solve(a, b, work, out, &scalar, &detail) == 0);
+    assert(values[0].low == 3 && scalar.low == 2);
+    assert(rm_linalgsmall_adjugate(a, work, out, &detail) == 0);
+    assert(values[0].low == 1);
+    assert(rm_linalgsmall_rank(a, work, &pivots, &detail) == 0);
+    assert(pivots == 1);
+    assert(rm_linalgsmall_rref(a, work, rational_out, &pivots, &detail) == 0);
+    assert(fractions[0].numerator.low == 1 && fractions[0].denominator.low == 1);
+    assert(rm_linalgsmall_characteristic_polynomial(a, work, out, &detail) == 0);
+    assert(values[0].low == 1 && values[1].low == UINT64_MAX - 1);
+    assert(values[1].high == -1);
+    assert(detail.kind == 0);
+    (void)puts("C API OK");
+    return 0;
+}
+```
+
+Expected output:
+
+```text
+C API OK
+```
