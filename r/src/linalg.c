@@ -13,29 +13,37 @@ void attribute_visible R_init_rmathlinalgsmall(DllInfo *dll);
 /* Parse a signed decimal without an intermediate floating point value. */
 static int64_t parse_integer(SEXP string, const char *name)
 {
-    if (string == NA_STRING) Rf_error("%s: missing integer", name);
+    if (string == NA_STRING) { Rf_error("%s: missing integer", name);
+}
     const char *text = CHAR(string);
     int negative = *text == '-';
-    if (negative) ++text;
-    if (*text == '\0') Rf_error("%s: use decimal integers", name);
+    if (negative) { ++text;
+}
+    if (*text == '\0') { Rf_error("%s: use decimal integers", name);
+}
     uint64_t limit = negative ? UINT64_C(9223372036854775808) : (uint64_t)INT64_MAX;
     uint64_t value = 0;
     for (; *text != '\0'; ++text) {
-        if (*text < '0' || *text > '9') Rf_error("%s: use decimal integers", name);
+        if (*text < '0' || *text > '9') { Rf_error("%s: use decimal integers", name);
+}
         uint64_t digit = (uint64_t)(*text - '0');
-        if (value > (limit - digit) / 10) Rf_error("%s: entry does not fit i64", name);
+        if (value > (limit - digit) / 10) { Rf_error("%s: entry does not fit i64", name);
+}
         value = value * 10 + digit;
     }
-    if (!negative || value == 0) return (int64_t)value;
+    if (!negative || value == 0) { return (int64_t)value;
+}
     return -(int64_t)(value - 1) - 1;
 }
 
 static int64_t *input(SEXP entries, const char *name)
 {
-    if (TYPEOF(entries) != STRSXP) Rf_error("%s: use decimal strings", name);
+    if (TYPEOF(entries) != STRSXP) { Rf_error("%s: use decimal strings", name);
+}
     size_t count = (size_t)XLENGTH(entries);
     int64_t *data = (int64_t *)R_alloc(count == 0 ? 1 : count, sizeof(int64_t));
-    for (size_t i = 0; i < count; ++i) data[i] = parse_integer(STRING_ELT(entries, (R_xlen_t)i), name);
+    for (size_t i = 0; i < count; ++i) { data[i] = parse_integer(STRING_ELT(entries, (R_xlen_t)i), name);
+}
     return data;
 }
 
@@ -63,14 +71,16 @@ static SEXP decimal(rm_linalgsmall_integer value)
         }
         buffer[--position] = (char)('0' + remainder);
     } while ((words[0] | words[1] | words[2] | words[3]) != 0);
-    if (negative) buffer[--position] = '-';
+    if (negative) { buffer[--position] = '-';
+}
     return Rf_mkChar(buffer + position);
 }
 
 static SEXP integers(const rm_linalgsmall_integer *data, size_t count)
 {
     SEXP result = PROTECT(Rf_allocVector(STRSXP, (R_xlen_t)count));
-    for (size_t i = 0; i < count; ++i) SET_STRING_ELT(result, (R_xlen_t)i, decimal(data[i]));
+    for (size_t i = 0; i < count; ++i) { SET_STRING_ELT(result, (R_xlen_t)i, decimal(data[i]));
+}
     UNPROTECT(1);
     return result;
 }
@@ -85,85 +95,169 @@ static size_t dimension(SEXP value)
 
 static size_t checked_add(size_t a, size_t b)
 {
-    if (a > SIZE_MAX - b) Rf_error("work: size does not fit");
+    if (a > SIZE_MAX - b) { Rf_error("work: size does not fit");
+}
     return a + b;
 }
 
 static size_t checked_mul(size_t a, size_t b)
 {
-    if (b != 0 && a > SIZE_MAX / b) Rf_error("work: size does not fit");
+    if (b != 0 && a > SIZE_MAX / b) { Rf_error("work: size does not fit");
+}
     return a * b;
 }
 
-/* All allocations belong to this R call. Errors unwind them through R. */
-SEXP rm_compute(SEXP op, SEXP entries, SEXP rows, SEXP columns, SEXP rhs)
+/* All buffers and results belong to one R call. */
+typedef struct {
+    int operation;
+    rm_linalgsmall_matrix a;
+    rm_linalgsmall_input b;
+    rm_linalgsmall_buffer work;
+    rm_linalgsmall_integers out;
+    rm_linalgsmall_rationals ratios;
+    rm_linalgsmall_integer scalar;
+    size_t pivots;
+} call_buffers;
+
+static void arguments(SEXP op, SEXP entries, SEXP rows, SEXP columns, SEXP rhs, call_buffers *call)
 {
     if (TYPEOF(op) != INTSXP || XLENGTH(op) != 1 || INTEGER(op)[0] < 0 || INTEGER(op)[0] > 5) {
         Rf_error("operation: unknown function");
     }
-    int operation = INTEGER(op)[0];
-    size_t nr = dimension(rows), nc = dimension(columns);
+    call->operation = INTEGER(op)[0];
+    size_t nr = dimension(rows);
+    size_t nc = dimension(columns);
     size_t count = checked_mul(nr, nc);
-    if (TYPEOF(entries) != STRSXP || (size_t)XLENGTH(entries) != count) Rf_error("a: wrong length");
-    if (operation != 4 && operation != 5 && nr != nc) Rf_error("a: must be square");
-    if (TYPEOF(rhs) != STRSXP || (operation == 1 && (size_t)XLENGTH(rhs) != nr)) Rf_error("b: wrong length");
-    rm_linalgsmall_matrix a = {input(entries, "a"), count, nr, nc};
-    rm_linalgsmall_input b = {input(rhs, "b"), (size_t)XLENGTH(rhs)};
+    if (TYPEOF(entries) != STRSXP || (size_t)XLENGTH(entries) != count) {
+        Rf_error("a: wrong length");
+    }
+    if (call->operation != 4 && call->operation != 5 && nr != nc) {
+        Rf_error("a: must be square");
+    }
+    if (TYPEOF(rhs) != STRSXP || (call->operation == 1 && (size_t)XLENGTH(rhs) != nr)) {
+        Rf_error("b: wrong length");
+    }
+    call->a = (rm_linalgsmall_matrix){input(entries, "a"), count, nr, nc};
+    call->b = (rm_linalgsmall_input){input(rhs, "b"), (size_t)XLENGTH(rhs)};
+}
+
+static void storage(call_buffers *call)
+{
+    size_t count = call->a.len;
+    size_t nr = call->a.rows;
     size_t units = count;
-    if (operation == 1) units = checked_add(checked_mul(nr, checked_add(nr, 1)), nr);
-    if (operation == 2 || operation == 5) units = checked_mul(count, 2);
-    if (operation == 3) units = checked_add(checked_mul(count, 2), checked_add(nr, 1));
+    size_t length = count;
+    switch (call->operation) {
+    case 0: case 4:
+        length = 1;
+        break;
+    case 1:
+        units = checked_add(checked_mul(nr, checked_add(nr, 1)), nr);
+        length = nr;
+        break;
+    case 2: case 5:
+        units = checked_mul(count, 2);
+        break;
+    case 3:
+        units = checked_add(checked_mul(count, 2), checked_add(nr, 1));
+        length = checked_add(nr, 1);
+        break;
+    default:
+        Rf_error("operation: unknown function");
+    }
     size_t bytes = checked_add(checked_mul(units, 16), 15);
-    rm_linalgsmall_buffer work = {(uint8_t *)R_alloc(bytes, 1), bytes};
-    size_t length = operation == 3 ? checked_add(nr, 1) : operation == 1 ? nr : count;
-    if (length > (size_t)R_XLEN_T_MAX) Rf_error("out: size does not fit");
-    size_t item_size = operation == 5 ? sizeof(rm_linalgsmall_rational) : sizeof(rm_linalgsmall_integer);
-    /* Scalar-only operations need no output array. */
-    size_t allocated = operation == 0 || operation == 4 ? 1 : length == 0 ? 1 : length;
+    call->work = (rm_linalgsmall_buffer){(uint8_t *)R_alloc(bytes, 1), bytes};
+    if (length > (size_t)R_XLEN_T_MAX) {
+        Rf_error("out: size does not fit");
+    }
+    size_t item_size = call->operation == 5 ? sizeof(rm_linalgsmall_rational) : sizeof(rm_linalgsmall_integer);
+    size_t allocated = length == 0 ? 1 : length;
     void *output = R_alloc(allocated, (int)item_size);
-    rm_linalgsmall_integers out = {(rm_linalgsmall_integer *)output, length};
-    rm_linalgsmall_rationals ratios = {(rm_linalgsmall_rational *)output, length};
-    rm_linalgsmall_integer scalar = {0, 0};
+    call->out = (rm_linalgsmall_integers){(rm_linalgsmall_integer *)output, length};
+    call->ratios = (rm_linalgsmall_rationals){(rm_linalgsmall_rational *)output, length};
+}
+
+static void execute(call_buffers *call)
+{
     rm_linalgsmall_detail detail = {0, {0}, {0}};
-    size_t pivots = 0;
     int32_t status = 0;
-    switch (operation) {
-    case 0: status = rm_linalgsmall_determinant(a, work, &scalar, &detail); break;
-    case 1: status = rm_linalgsmall_solve(a, b, work, out, &scalar, &detail); break;
-    case 2: status = rm_linalgsmall_adjugate(a, work, out, &detail); break;
-    case 3: status = rm_linalgsmall_characteristic_polynomial(a, work, out, &detail); break;
-    case 4: status = rm_linalgsmall_rank(a, work, &pivots, &detail); break;
-    case 5: status = rm_linalgsmall_rref(a, work, ratios, &pivots, &detail); break;
+    switch (call->operation) {
+    case 0:
+        status = rm_linalgsmall_determinant(call->a, call->work, &call->scalar, &detail);
+        break;
+    case 1:
+        status = rm_linalgsmall_solve(call->a, call->b, call->work, call->out, &call->scalar, &detail);
+        break;
+    case 2:
+        status = rm_linalgsmall_adjugate(call->a, call->work, call->out, &detail);
+        break;
+    case 3:
+        status = rm_linalgsmall_characteristic_polynomial(call->a, call->work, call->out, &detail);
+        break;
+    case 4:
+        status = rm_linalgsmall_rank(call->a, call->work, &call->pivots, &detail);
+        break;
+    case 5:
+        status = rm_linalgsmall_rref(call->a, call->work, call->ratios, &call->pivots, &detail);
+        break;
+    default:
+        Rf_error("operation: unknown function");
     }
-    if (status != 0) Rf_error("%s: %s (status %d)", (char *)detail.argument, (char *)detail.reason, (int)status);
-    if (operation == 0) return integers(&scalar, 1);
-    if (operation == 4) return Rf_ScalarInteger((int)pivots);
-    if (operation == 2 || operation == 3) return integers(out.data, length);
-    SEXP result = PROTECT(Rf_allocVector(VECSXP, operation == 1 ? 2 : 3));
-    SEXP names = PROTECT(Rf_allocVector(STRSXP, operation == 1 ? 2 : 3));
-    if (operation == 1) {
-        SET_STRING_ELT(names, 0, Rf_mkChar("numerators"));
-        SET_STRING_ELT(names, 1, Rf_mkChar("denominator"));
-        SET_VECTOR_ELT(result, 0, integers(out.data, length));
-        SET_VECTOR_ELT(result, 1, integers(&scalar, 1));
-    } else {
-        SET_STRING_ELT(names, 0, Rf_mkChar("rank"));
-        SET_STRING_ELT(names, 1, Rf_mkChar("numerators"));
-        SET_STRING_ELT(names, 2, Rf_mkChar("denominators"));
-        SET_VECTOR_ELT(result, 0, Rf_ScalarInteger((int)pivots));
-        SEXP numerators = PROTECT(Rf_allocVector(STRSXP, (R_xlen_t)length));
-        SEXP denominators = PROTECT(Rf_allocVector(STRSXP, (R_xlen_t)length));
-        for (size_t i = 0; i < length; ++i) {
-            SET_STRING_ELT(numerators, (R_xlen_t)i, decimal(ratios.data[i].numerator));
-            SET_STRING_ELT(denominators, (R_xlen_t)i, decimal(ratios.data[i].denominator));
-        }
-        SET_VECTOR_ELT(result, 1, numerators);
-        SET_VECTOR_ELT(result, 2, denominators);
-        UNPROTECT(2);
+    if (status != 0) {
+        Rf_error("%s: %s (status %d)", (char *)detail.argument, (char *)detail.reason, (int)status);
     }
+}
+
+static SEXP solution(const call_buffers *call)
+{
+    SEXP result = PROTECT(Rf_allocVector(VECSXP, 2));
+    SEXP names = PROTECT(Rf_allocVector(STRSXP, 2));
+    SET_STRING_ELT(names, 0, Rf_mkChar("numerators"));
+    SET_STRING_ELT(names, 1, Rf_mkChar("denominator"));
+    SET_VECTOR_ELT(result, 0, integers(call->out.data, call->out.len));
+    SET_VECTOR_ELT(result, 1, integers(&call->scalar, 1));
     Rf_setAttrib(result, R_NamesSymbol, names);
     UNPROTECT(2);
     return result;
+}
+
+static SEXP reduced(const call_buffers *call)
+{
+    SEXP result = PROTECT(Rf_allocVector(VECSXP, 3));
+    SEXP names = PROTECT(Rf_allocVector(STRSXP, 3));
+    SET_STRING_ELT(names, 0, Rf_mkChar("rank"));
+    SET_STRING_ELT(names, 1, Rf_mkChar("numerators"));
+    SET_STRING_ELT(names, 2, Rf_mkChar("denominators"));
+    SET_VECTOR_ELT(result, 0, Rf_ScalarInteger((int)call->pivots));
+    SEXP numerators = PROTECT(Rf_allocVector(STRSXP, (R_xlen_t)call->ratios.len));
+    SEXP denominators = PROTECT(Rf_allocVector(STRSXP, (R_xlen_t)call->ratios.len));
+    for (size_t i = 0; i < call->ratios.len; ++i) {
+        SET_STRING_ELT(numerators, (R_xlen_t)i, decimal(call->ratios.data[i].numerator));
+        SET_STRING_ELT(denominators, (R_xlen_t)i, decimal(call->ratios.data[i].denominator));
+    }
+    SET_VECTOR_ELT(result, 1, numerators);
+    SET_VECTOR_ELT(result, 2, denominators);
+    Rf_setAttrib(result, R_NamesSymbol, names);
+    UNPROTECT(4);
+    return result;
+}
+
+/* R releases all R_alloc buffers on return or error. */
+SEXP rm_compute(SEXP op, SEXP entries, SEXP rows, SEXP columns, SEXP rhs)
+{
+    call_buffers call = {0};
+    arguments(op, entries, rows, columns, rhs, &call);
+    storage(&call);
+    execute(&call);
+    switch (call.operation) {
+    case 0: return integers(&call.scalar, 1);
+    case 1: return solution(&call);
+    case 2: case 3: return integers(call.out.data, call.out.len);
+    case 4: return Rf_ScalarInteger((int)call.pivots);
+    case 5: return reduced(&call);
+    default: Rf_error("operation: unknown function");
+    }
+    return R_NilValue;
 }
 
 static const R_CallMethodDef calls[] = {

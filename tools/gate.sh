@@ -60,6 +60,13 @@ step "R package build, fixture replay and examples"
 have R
 have Rscript
 Rscript --vanilla -e 'if (!requireNamespace("testthat", quietly = TRUE)) stop("testthat is required")'
+R_INCLUDE=$(Rscript --vanilla -e 'cat(R.home("include"))')
+if have gcc; then
+  gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer -I capi/include -isystem "$R_INCLUDE" -fsyntax-only r/src/linalg.c
+fi
+if have clang-tidy; then
+  clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet r/src/linalg.c -- -std=c99 -I capi/include -isystem "$R_INCLUDE"
+fi
 mkdir -p target/r-library
 R CMD INSTALL --preclean --clean --library=target/r-library r
 RICEMATH_FIXTURES="$PWD/tests/fixtures/values.tsv" R_LIBS="$PWD/target/r-library" \
