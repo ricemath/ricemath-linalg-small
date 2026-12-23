@@ -1,0 +1,17 @@
+name = "ricemath_linalg_small"
+version = "0.0.0"
+license = "MIT"
+copyright = "Copyright (c) 2026 Kevin J. Rice"
+description = "Exact linear algebra through the C library"
+
+[build]
+auto-executables = false
+auto-tests = true
+auto-examples = true
+link = ["ricemath_linalg_small_capi", "dl", "pthread", "m"]
+
+[library]
+source-dir = "src"
+
+[install]
+library = true
