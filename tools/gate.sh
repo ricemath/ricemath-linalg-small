@@ -72,6 +72,8 @@ R CMD INSTALL --preclean --clean --library=target/r-library r
 RICEMATH_FIXTURES="$PWD/tests/fixtures/values.tsv" R_LIBS="$PWD/target/r-library" \
   Rscript --vanilla -e 'library(rmathlinalgsmall); testthat::test_dir("r/tests/testthat", reporter = "summary", stop_on_failure = TRUE); options(warn = 2); example("linalg", package = "rmathlinalgsmall", character.only = TRUE, ask = FALSE)'
 
+R_LIBS="$PWD/target/r-library" Rscript --vanilla r/tests/check-page.R
+
 step "Python lint v1"
 if have ruff; then ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort); fi
 if have ruff; then ruff check --config tools/lint/ruff.toml python; fi
