@@ -144,7 +144,7 @@ INPUT a the matrix is singular
 The first Java version supplies all six C functions, exact result records,
 structured errors, and library loading from files, jar resources, or the system.
 
-## Licence
+## Source and licence
 
 MIT OR Apache-2.0. See [MIT](../LICENSE-MIT) and [Apache-2.0](../LICENSE-APACHE).
 

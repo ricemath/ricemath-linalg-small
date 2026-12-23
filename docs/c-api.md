@@ -1,5 +1,7 @@
 # C API
 
+Languages: [Rust](pages/functions.md) | [C](c-api.md) | [JavaScript and TypeScript](../wasm/js/README.md) | [Python](../python/README.md) | [R](../r/README.md) | [Java](../java/README.md)
+
 Build offline from the repository root:
 
 ```sh

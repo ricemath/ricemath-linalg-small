@@ -1,5 +1,7 @@
 # ricemath-linalg-small
 
+Languages: [Rust](functions.md) | [C](../c-api.md) | [JavaScript and TypeScript](../../wasm/js/README.md) | [Python](../../python/README.md) | [R](../../r/README.md) | [Java](../../java/README.md)
+
 ## In plain words
 
 This library does exact arithmetic on small tables of whole numbers, called [matrices](https://en.wikipedia.org/wiki/Matrix_(mathematics)). It gives exact answers: it never rounds, it needs no <abbr title="memory that a program asks for while it runs">heap memory</abbr>, and it works in <abbr title="the library uses only the core of Rust, so it runs without an operating system">no_std</abbr> code.
