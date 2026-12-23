@@ -99,6 +99,22 @@ env -u RICEMATH_LINALG_SMALL_LIB -u JAVA_TOOL_OPTIONS -u JDK_JAVA_OPTIONS -u _JA
   java --enable-native-access=ALL-UNNAMED -cp "$JAVA_JAR_CP" com.ricemath.linalgsmall.BindingTest
 javadoc --release 22 -Xdoclint:all -Werror -quiet -d target/java/javadoc java/src/main/java/com/ricemath/linalgsmall/*.java
 
+step "C# binding, format, fixtures and page"
+command -v dotnet >/dev/null 2>&1 || { echo "ERROR: dotnet is required for the C# binding"; exit 1; }
+cargo build --offline --locked $J --release -p ricemath-linalg-small-capi
+mkdir -p target/csharp/nosource
+export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1
+CS_SOURCES="-p:RestoreSources=$PWD/target/csharp/nosource"
+dotnet build csharp/tests/RiceMath.LinalgSmall.Tests.csproj -c Release "$CS_SOURCES" -nologo -v quiet
+dotnet format csharp/tests/RiceMath.LinalgSmall.Tests.csproj --verify-no-changes --no-restore
+dotnet format csharp/src/RiceMath.LinalgSmall.csproj --verify-no-changes --no-restore
+case "$(uname -s)" in
+  Darwin) CS_NATIVE="$PWD/target/release/libricemath_linalg_small_capi.dylib" ;;
+  MINGW*|MSYS*|CYGWIN*) CS_NATIVE="$PWD/target/release/ricemath_linalg_small_capi.dll" ;;
+  *) CS_NATIVE="$PWD/target/release/libricemath_linalg_small_capi.so" ;;
+esac
+RICEMATH_LINALG_SMALL_LIB="$CS_NATIVE" dotnet target/csharp/bin/RiceMath.LinalgSmall.Tests/Release/net10.0/RiceMath.LinalgSmall.Tests.dll
+
 step "Python wheel and fixture replay"
 python3 -I python/build_backend.py target/python-wheel
 python3 -I python/tests/check_wheel.py

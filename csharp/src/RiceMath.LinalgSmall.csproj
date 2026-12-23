@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>RiceMath.LinalgSmall</AssemblyName>
+    <RootNamespace>RiceMath.LinalgSmall</RootNamespace>
+    <Description>Exact linear algebra for small integer matrices, over the C library.</Description>
+  </PropertyGroup>
+</Project>

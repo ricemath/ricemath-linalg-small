@@ -1,6 +1,6 @@
 # pyrmathlinalgsmall
 
-Languages: [Rust](../docs/pages/functions.md) | [C](../docs/c-api.md) | [JavaScript and TypeScript](../wasm/js/README.md) | [Python](README.md) | [R](../r/README.md) | [Java](../java/README.md)
+Languages: [Rust](../docs/pages/functions.md) | [C](../docs/c-api.md) | [JavaScript and TypeScript](../wasm/js/README.md) | [Python](README.md) | [R](../r/README.md) | [Java](../java/README.md) | [C# and .NET](../csharp/README.md)
 
 Exact linear algebra for small integer matrices. This package calls the C library
 with `ctypes`. A wheel contains the native library. Python 3.10 or later is required.

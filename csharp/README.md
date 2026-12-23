@@ -1,0 +1,160 @@
+# ricemath-linalg-small for C# and .NET
+
+Languages: [Rust](../docs/pages/functions.md) | [C](../docs/c-api.md) |
+[JavaScript and TypeScript](../wasm/js/README.md) | [Python](../python/README.md) |
+[R](../r/README.md) | [Java](../java/README.md) | C# and .NET
+
+Exact linear algebra for small integer matrices. Find determinants, solve systems,
+and reduce matrices with exact fractions. Results do not round. An exact result
+or inner value outside signed 128-bit range gives an error.
+
+Use .NET 10 or later. The assembly `RiceMath.LinalgSmall` calls the C library with
+source-generated P/Invoke. It has no third-party package. Use it from C#, F# or
+Visual Basic.
+
+## Install
+
+Build from the full source download. Install the .NET 10 SDK and Rust first.
+Run these commands from the top folder of the download. They need no network.
+
+```sh
+cargo build --offline --locked --release -p ricemath-linalg-small-capi
+mkdir -p target/csharp/nosource
+dotnet build csharp/src/RiceMath.LinalgSmall.csproj -c Release -p:RestoreSources="$PWD/target/csharp/nosource"
+```
+
+Add a reference to `target/csharp/bin/RiceMath.LinalgSmall/Release/net10.0/RiceMath.LinalgSmall.dll`.
+The assembly needs a native library built for your operating system and architecture.
+On Linux its name is `libricemath_linalg_small_capi.so`.
+On macOS it is `libricemath_linalg_small_capi.dylib`.
+On Windows it is `ricemath_linalg_small_capi.dll`.
+
+The loader tries these sources in order. It continues if a source cannot load.
+
+1. The file named by the environment variable `RICEMATH_LINALG_SMALL_LIB`.
+2. The library of the package, at `runtimes/<rid>/native/<file name>` next to the application.
+3. The system library search.
+
+If all sources fail, a `DllNotFoundException` names the variable
+`RICEMATH_LINALG_SMALL_LIB` and the expected file name.
+
+## Example
+
+This is a complete C# program:
+
+```csharp
+using RiceMath.LinalgSmall;
+
+long[] a = [3, 8, 4, 6];
+Console.WriteLine(LinalgSmall.Determinant(a, 2));
+```
+
+Run it on Linux with the library path in the variable:
+
+```sh
+RICEMATH_LINALG_SMALL_LIB="$PWD/target/release/libricemath_linalg_small_capi.so" dotnet run
+```
+
+Output:
+
+```text
+-14
+```
+
+The same call in F#:
+
+```fsharp
+open RiceMath.LinalgSmall
+
+let a = [| 3L; 8L; 4L; 6L |]
+printfn "%A" (LinalgSmall.Determinant(System.ReadOnlySpan<int64>(a), 2))
+```
+
+The same call in Visual Basic:
+
+```vb
+Imports RiceMath.LinalgSmall
+
+Module Program
+    Sub Main()
+        Dim a As Long() = {3, 8, 4, 6}
+        Console.WriteLine(LinalgSmall.Determinant(a, 2))
+    End Sub
+End Module
+```
+
+Both print `-14`.
+
+## Inputs and results
+
+All values have no physical units. Pass matrix entries as a `ReadOnlySpan<long>`
+in row order. An array converts to a span. Each entry is a signed 64-bit integer.
+Dimensions are nonnegative `int` values. The span length must equal the product of
+the dimensions. The library works on integers only: it has no `double` or `float` form.
+
+Large results are `System.Int128` values. `Rational` is a `readonly record struct`
+with `Numerator` and a positive `Denominator`. Fractions are reduced. Zero is 0/1.
+`Solution` and `RowReduction` are `readonly record struct` values too.
+
+Each call copies its inputs to native memory and frees that memory before it
+returns. Calls with independent inputs can run on more than one thread.
+
+## Functions
+
+All methods below are static members of `LinalgSmall`. The C names have the
+prefix `rm_linalgsmall_`. All six header functions have a method.
+The exception list is empty: the header has no callback, no `double` form and no `float` form.
+
+| C# method | C function | Inputs | Result |
+|---|---|---|---|
+| `Determinant(a, n)` | `rm_linalgsmall_determinant` | Square `a`, dimension `n` | One number that tells how a matrix scales area or volume, and if it has an inverse. Returns `Int128`. The empty determinant is 1. |
+| `Solve(a, n, b)` | `rm_linalgsmall_solve` | Square `a`, dimension `n`, right side `b` of length `n` | The answer of `A x = b` as a `Solution`. `Numerators` has `n` integers. `Denominator` is their positive common denominator. Their common factor is 1. |
+| `Adjugate(a, n)` | `rm_linalgsmall_adjugate` | Square `a`, dimension `n`; singular matrices are valid | A matrix built from cofactors, with A times its adjugate equal to the determinant times the identity matrix. Returns `Int128[]` in row order. |
+| `Rank(a, rows, columns)` | `rm_linalgsmall_rank` | Rectangular `a` and its dimensions | How many rows of a matrix are independent of each other. Returns a `long`. An empty matrix has rank 0. |
+| `Rref(a, rows, columns)` | `rm_linalgsmall_rref` | Rectangular `a` and its dimensions | The staircase form with exact fractions as a `RowReduction`. `Values` has reduced `Rational` entries in row order. `Rank` is the rank. An empty matrix gives no values and rank 0. |
+| `CharacteristicPolynomial(a, n)` | `rm_linalgsmall_characteristic_polynomial` | Square `a`, dimension `n` | Coefficients of det(x I - A), highest power first, as `Int128[]` of length `n + 1`. The empty matrix gives [1]. |
+
+Every method can report invalid input, a wrong length, or overflow.
+`Solve` also reports a singular matrix.
+
+## Errors
+
+Catch `LinalgException`. Its `Kind` is the enum `LinalgErrorKind`. Its `Argument`
+and `Reason` keep the fields of the C error detail. The message has all three
+fields. A native status code never goes back to the caller as a number.
+
+The kinds are `Input`, `Length`, `Overflow`, `NullPointer` and `Internal`.
+A negative dimension and a wrong span length are found in C# with the same fields.
+The C library checks the other inputs.
+
+```csharp
+using RiceMath.LinalgSmall;
+
+try
+{
+    LinalgSmall.Solve([0], 1, [1]);
+}
+catch (LinalgException error)
+{
+    Console.WriteLine($"{error.Kind} {error.Argument} {error.Reason}");
+}
+```
+
+Output:
+
+```text
+Input a the matrix is singular
+```
+
+## Release notes
+
+The first C# version supplies all six C functions, exact result records,
+structured errors, and library loading from a variable, a package folder or the system.
+
+## Source and licence
+
+MIT OR Apache-2.0. See [MIT](../LICENSE-MIT) and [Apache-2.0](../LICENSE-APACHE).
+
+[Source](https://github.com/ricemath/ricemath-linalg-small/tree/main/csharp)
+
+<!-- user-page -->
