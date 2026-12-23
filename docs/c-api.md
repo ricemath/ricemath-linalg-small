@@ -1,5 +1,7 @@
 # C API
 
+Languages: [Rust](pages/functions.md) | [C](c-api.md) | [JavaScript and TypeScript](../wasm/js/README.md) | [Python](../python/README.md) | [R](../r/README.md) | [Java](../java/README.md)
+
 Build offline from the repository root:
 
 ```sh
@@ -123,3 +125,22 @@ Expected output:
 ```text
 C API OK
 ```
+
+## Prebuilt archives
+
+You do not need a Rust toolchain to use the C library. Download an archive from the release of a `v*` tag.
+
+1. Download the archive for your platform and `SHA256SUMS.txt`.
+2. Run `sha256sum -c SHA256SUMS.txt --ignore-missing`.
+3. Unpack it. It has `include/ricemath_linalg_small.h`, `lib/` with the shared and static library, and the licences.
+4. Compile: `cc -std=c99 -I pkg/include prog.c pkg/lib/libricemath_linalg_small_capi.a -ldl -lpthread -lm`.
+5. For shared linking, use `-L pkg/lib -lricemath_linalg_small_capi` and set the runtime library path to `pkg/lib`.
+6. On Windows, link `ricemath_linalg_small_capi.dll.lib` and put the DLL on `PATH`.
+
+Platforms:
+
+- Linux: x86_64-unknown-linux-gnu, aarch64-unknown-linux-gnu (`.tar.gz`).
+- macOS: x86_64-apple-darwin, aarch64-apple-darwin (`.tar.gz`).
+- Windows: x86_64-pc-windows-msvc, aarch64-pc-windows-msvc (`.zip`).
+
+Only a `v*` or `c-v*` tag publishes. A manual start builds and tests only.

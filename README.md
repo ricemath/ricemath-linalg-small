@@ -1,5 +1,7 @@
 # ricemath-linalg-small
 
+Languages: [Rust](docs/pages/functions.md) | [C](docs/c-api.md) | [JavaScript and TypeScript](wasm/js/README.md) | [Python](python/README.md) | [R](r/README.md) | [Java](java/README.md)
+
 This library does exact arithmetic on small tables of whole numbers, called [matrices](https://en.wikipedia.org/wiki/Matrix_(mathematics)). It gives exact answers: it never rounds, it needs no heap memory, and it works in `no_std` code.
 
 **What you can do with it:**
@@ -50,6 +52,11 @@ The gate builds the wasm file and replays the fixtures under Node.
 The Python package is in `python/`, as `pyrmathlinalgsmall`.
 See [the Python guide](python/README.md) for all six functions and errors.
 The gate builds an offline wheel and replays the fixtures from that wheel.
+
+The Java package is in `java/`, as `com.ricemath.linalgsmall`.
+See [the Java guide](java/README.md) for setup, all six functions and errors.
+The gate needs JDK 22 or later (`javac`, `java`, and `javadoc`).
+It compiles with all warnings as errors and replays the fixtures with four threads.
 
 The Fortran module is in `fortran/`, as `ricemath_linalg_small`.
 See [the Fortran guide](fortran/README.md) for all six functions and errors.
