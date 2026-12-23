@@ -44,16 +44,26 @@ package Math::RiceMath::LinalgSmall::FFI::Rational;
 
 sub layout {
     my ($object) = @_;
-    return FFI::Platypus::Record::record_layout_1( $object,
-        uint64 => 'num_low', sint64 => 'num_high', uint64 => 'den_low', sint64 => 'den_high' );
+    return FFI::Platypus::Record::record_layout_1(
+        $object,
+        uint64 => 'num_low',
+        sint64 => 'num_high',
+        uint64 => 'den_low',
+        sint64 => 'den_high'
+    );
 }
 
 package Math::RiceMath::LinalgSmall::FFI::Matrix;
 
 sub layout {
     my ($object) = @_;
-    return FFI::Platypus::Record::record_layout_1( $object,
-        opaque => 'data', size_t => 'len', size_t => 'rows', size_t => 'columns' );
+    return FFI::Platypus::Record::record_layout_1(
+        $object,
+        opaque => 'data',
+        size_t => 'len',
+        size_t => 'rows',
+        size_t => 'columns'
+    );
 }
 
 package Math::RiceMath::LinalgSmall::FFI::Input;
@@ -88,8 +98,12 @@ package Math::RiceMath::LinalgSmall::FFI::Detail;
 
 sub layout {
     my ($object) = @_;
-    return FFI::Platypus::Record::record_layout_1( $object,
-        sint32 => 'kind', 'string(32)' => 'argument', 'string(96)' => 'reason' );
+    return FFI::Platypus::Record::record_layout_1(
+        $object,
+        sint32       => 'kind',
+        'string(32)' => 'argument',
+        'string(96)' => 'reason'
+    );
 }
 
 package Math::RiceMath::LinalgSmall::FFI;
