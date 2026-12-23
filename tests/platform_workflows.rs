@@ -1,0 +1,136 @@
+//! Shared workflow inputs and checkout portability.
+use std::process::{Command, Output};
+
+#[cfg(test)]
+fn repository() -> &'static std::path::Path {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+}
+
+#[cfg(test)]
+fn tool_output(tool: &str, args: &[&str]) -> Option<Output> {
+    match Command::new(tool)
+        .args(args)
+        .current_dir(repository())
+        .output()
+    {
+        Ok(output) => Some(output),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            eprintln!("SKIPPED: repository tool check needs {tool}; it is not installed");
+            None
+        }
+        Err(error) => panic!("cannot start {tool}: {error}"),
+    }
+}
+
+#[test]
+fn release_and_wheels_call_pinned_shared_workflows() {
+    // Given the packages in the base, when callers are read, then their inputs match.
+    let pin = "cf8d8115f098bbce09c3b430c688cb653932723a";
+    for (file, workflow, inputs) in [
+        (
+            "release-ci.yml",
+            "platform-tests.yml",
+            vec![
+                ("crate-name", "ricemath-linalg-small", "Cargo.toml"),
+                (
+                    "c-library-package",
+                    "ricemath-linalg-small-capi",
+                    "capi/Cargo.toml",
+                ),
+                (
+                    "wasm-package",
+                    "ricemath-linalg-small-wasm",
+                    "wasm/Cargo.toml",
+                ),
+            ],
+        ),
+        (
+            "wheels.yml",
+            "platform-wheels.yml",
+            vec![
+                (
+                    "python-package",
+                    "pyrmathlinalgsmall",
+                    "python/pyproject.toml",
+                ),
+                (
+                    "c-library-package",
+                    "ricemath-linalg-small-capi",
+                    "capi/Cargo.toml",
+                ),
+                ("replay-package", "ricemath-linalg-small", "Cargo.toml"),
+            ],
+        ),
+    ] {
+        let text =
+            std::fs::read_to_string(repository().join(".github/workflows").join(file)).unwrap();
+        assert!(text.contains(&format!(
+            "    uses: ricemath/ricemath-beams/.github/workflows/{workflow}@{pin}\n"
+        )));
+        for (input, name, manifest) in inputs {
+            let package = std::fs::read_to_string(repository().join(manifest)).unwrap();
+            assert!(package.contains(&format!("name = \"{name}\"")));
+            assert!(text.contains(&format!("      {input}: {name}\n")));
+        }
+        assert!(text.contains("    tags: ['v*']\n"));
+        assert!(text.contains("  workflow_dispatch:\n"));
+        assert!(!text.contains("publish"));
+        assert!(!text.contains("    steps:"));
+        assert!(!text.contains("macos-13"));
+        assert!(!text.contains("macos-14"));
+    }
+    let wheels =
+        std::fs::read_to_string(repository().join(".github/workflows/wheels.yml")).unwrap();
+    assert!(wheels.contains("      package-kind: ctypes\n"));
+    assert!(wheels.contains("      c-library-dir: capi\n"));
+    assert!(wheels.contains("      library-stem: ricemath_linalg_small_capi\n"));
+    assert!(wheels.contains("      replay-results-variable: LINALGSMALL_REPLAY_RESULTS\n"));
+    let capi = std::fs::read_to_string(repository().join("capi/Cargo.toml")).unwrap();
+    assert!(capi.contains("name = \"ricemath_linalg_small_capi\""));
+}
+
+#[test]
+fn text_checkout_uses_lf_even_with_windows_git_settings() {
+    // Given text attributes, when Git applies Windows checkout filters, then it keeps LF.
+    let Some(attributes) = tool_output(
+        "git",
+        &[
+            "check-attr",
+            "text",
+            "eol",
+            "--",
+            "README.md",
+            "wasm/js/linalg_small.wasm",
+        ],
+    ) else {
+        return;
+    };
+    assert!(attributes.status.success(), "{:?}", attributes.stderr);
+    let attributes = String::from_utf8(attributes.stdout).unwrap();
+    assert!(attributes.contains("README.md: text: auto"));
+    assert!(attributes.contains("README.md: eol: lf"));
+    assert!(attributes.contains("wasm/js/linalg_small.wasm: text: unset"));
+    let checkout = tool_output(
+        "git",
+        &[
+            "-c",
+            "core.autocrlf=true",
+            "cat-file",
+            "--filters",
+            "HEAD:README.md",
+        ],
+    )
+    .unwrap();
+    assert!(checkout.status.success(), "{:?}", checkout.stderr);
+    assert!(checkout.stdout.contains(&b'\n'));
+    assert!(!checkout.stdout.contains(&b'\r'));
+}
+
+#[test]
+fn generated_header_is_current_when_python_is_available() {
+    // Given Python, when the header generator checks the repository, then the header is current.
+    let Some(output) = tool_output("python3", &["-I", "tools/gen_capi.py", "--check"]) else {
+        return;
+    };
+    assert!(output.status.success(), "{:?}", output.stderr);
+}
