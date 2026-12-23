@@ -4,6 +4,7 @@ package fixture
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 )
@@ -18,8 +19,7 @@ type Table struct {
 // It returns file errors and errors for absent headers or wrong row widths.
 // For example, Read("../tests/fixtures/values.tsv") reads the shared table.
 func Read(path string) (*Table, error) {
-	//nolint:gosec // Tests select the fixture path; it is not external input.
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(filepath.Clean(path))
 	if err != nil {
 		return nil, fmt.Errorf("read fixture: %w", err)
 	}
