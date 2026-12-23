@@ -155,13 +155,15 @@ static void check_determinant(HMODULE xll)
     rm_linalgsmall_matrix matrix = {entries, 4, 2, 2};
     rm_linalgsmall_integer value = {0, 0};
     rm_linalgsmall_detail detail;
-    shape_a_fn udf = NULL;
-    FARPROC found = GetProcAddress(xll, "xll_determinant");
-    check(found != NULL, "xll_determinant is exported");
-    if (found == NULL) {
+    union {
+        FARPROC found;
+        shape_a_fn udf;
+    } entry = {GetProcAddress(xll, "xll_determinant")};
+    const shape_a_fn udf = entry.udf;
+    check(entry.found != NULL, "xll_determinant is exported");
+    if (entry.found == NULL) {
         return;
     }
-    memcpy(&udf, &found, sizeof udf);
     check(rm_linalgsmall_determinant(matrix, work, &value, &detail) == 0, "C determinant");
     make_matrix(&array, cells, values, 2, 2);
     XLOPER12 *result = udf(&array, 2.0, (double)sizeof scratch);
@@ -186,13 +188,15 @@ static void check_rank(HMODULE xll)
     rm_linalgsmall_matrix matrix = {entries, 4, 2, 2};
     size_t pivots = 0;
     rm_linalgsmall_detail detail;
-    shape_b_fn udf = NULL;
-    FARPROC found = GetProcAddress(xll, "xll_rank");
-    check(found != NULL, "xll_rank is exported");
-    if (found == NULL) {
+    union {
+        FARPROC found;
+        shape_b_fn udf;
+    } entry = {GetProcAddress(xll, "xll_rank")};
+    const shape_b_fn udf = entry.udf;
+    check(entry.found != NULL, "xll_rank is exported");
+    if (entry.found == NULL) {
         return;
     }
-    memcpy(&udf, &found, sizeof udf);
     check(rm_linalgsmall_rank(matrix, work, &pivots, &detail) == 0, "C rank");
     make_matrix(&array, cells, values, 2, 2);
     XLOPER12 *result = udf(&array, 2.0, 2.0, (double)sizeof scratch);
@@ -229,12 +233,13 @@ int main(int argc, char **argv)
     HMODULE xll = LoadLibraryA(argv[1]);
     check(xll != NULL, "LoadLibrary of the XLL");
     if (xll != NULL) {
-        open_fn open = NULL;
-        FARPROC found = GetProcAddress(xll, "xlAutoOpen");
-        check(found != NULL, "xlAutoOpen is exported");
-        if (found != NULL) {
-            memcpy(&open, &found, sizeof open);
-            check(open() == 1, "xlAutoOpen returns 1");
+        union {
+            FARPROC found;
+            open_fn open;
+        } entry = {GetProcAddress(xll, "xlAutoOpen")};
+        check(entry.found != NULL, "xlAutoOpen is exported");
+        if (entry.found != NULL) {
+            check(entry.open() == 1, "xlAutoOpen returns 1");
             check_registration();
             check_determinant(xll);
             check_rank(xll);

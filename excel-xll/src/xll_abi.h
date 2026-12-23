@@ -6,7 +6,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#if !defined(_WIN64)
+#ifndef _WIN64
 #error "xll_abi.h describes the 64-bit Windows layout only"
 #endif
 

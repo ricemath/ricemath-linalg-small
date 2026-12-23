@@ -22,13 +22,15 @@ static _Thread_local XLOPER12 g_result;
 
 static Excel12vProc excel12v_proc(void)
 {
-    Excel12vProc proc = NULL;
+    union {
+        FARPROC found;
+        Excel12vProc proc;
+    } entry = {NULL};
     HMODULE host = GetModuleHandleW(NULL);
-    FARPROC found = (host == NULL) ? NULL : GetProcAddress(host, "MdCallBack12");
-    if (found != NULL) {
-        memcpy(&proc, &found, sizeof proc);
+    if (host != NULL) {
+        entry.found = GetProcAddress(host, "MdCallBack12");
     }
-    return proc;
+    return entry.proc;
 }
 
 static int excel12v(int function, XLOPER12 *result, int count, XLOPER12 **opers)
@@ -209,8 +211,10 @@ static XLOPER12 *shape_rect_count(count_fn function, const XLOPER12 *a, double r
 
 /* ---- exports and registration rows, from udf_list.h ---- */
 
+// NOLINTNEXTLINE(bugprone-macro-parentheses): a declaration cannot be in parentheses
 #define RM_DECL_SQUARE_INTEGER(fn) XLOPER12 *xll_##fn(XLOPER12 *a, double n, double work)
 #define RM_BODY_SQUARE_INTEGER(fn) return shape_square_integer(rm_linalgsmall_##fn, a, n, work)
+// NOLINTNEXTLINE(bugprone-macro-parentheses): a declaration cannot be in parentheses
 #define RM_DECL_RECT_COUNT(fn) \
     XLOPER12 *xll_##fn(XLOPER12 *a, double rows, double columns, double work)
 #define RM_BODY_RECT_COUNT(fn) \
