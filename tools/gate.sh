@@ -293,4 +293,44 @@ else
   RICEMATH_LINALG_SMALL_LIB="$PWD/target/release/libricemath_linalg_small_capi.so" RICEMATH_LINALG_SMALL_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
 fi
 
+# XLL (Excel C API add-in over the static library of capi/). A missing tool fails the step.
+XLL_CC=x86_64-w64-mingw32-gcc
+XLL_TARGET=x86_64-pc-windows-gnu
+XLL_FLAGS="-std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -Icapi/include -Iexcel-xll/src"
+XLL_LIB="target/$XLL_TARGET/release/libricemath_linalg_small_capi.a"
+xll_need() { command -v "$1" >/dev/null 2>&1 || { echo "FAILED: $1 is required for the XLL steps"; exit 1; }; }
+xll_target_need() { rustup target list --installed 2>/dev/null | grep -qx "$XLL_TARGET" || { echo "FAILED: the Rust target $XLL_TARGET is required for the XLL steps"; exit 1; }; }
+xll_native_libs() {
+  cargo rustc --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-linalg-small-capi --crate-type staticlib -- --print native-static-libs 2>&1 | sed -n 's/.*native-static-libs: //p' | tail -1
+}
+
+step "XLL: capi static library (windows-gnu)"
+xll_need "$XLL_CC"; xll_target_need
+cargo build --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-linalg-small-capi
+
+step "XLL: cross build with -Werror"
+xll_need "$XLL_CC"
+mkdir -p target/xll
+XLL_NATIVE=$(xll_native_libs)
+[ -n "$XLL_NATIVE" ] || XLL_NATIVE="-lkernel32 -ladvapi32 -lntdll -luserenv -lws2_32 -lbcrypt -ldbghelp -lsynchronization"
+# shellcheck disable=SC2086
+$XLL_CC $XLL_FLAGS -shared -static-libgcc excel-xll/src/xll.c "$XLL_LIB" $XLL_NATIVE -o target/xll/ricemath_linalgsmall.xll
+# shellcheck disable=SC2086
+$XLL_CC $XLL_FLAGS -static-libgcc excel-xll/tests/harness.c "$XLL_LIB" $XLL_NATIVE -o target/xll/harness.exe
+
+step "XLL: clang-tidy and cppcheck"
+xll_need clang-tidy; xll_need cppcheck; xll_need "$XLL_CC"
+MINGW_INC=$(echo | "$XLL_CC" -E -Wp,-v -xc - 2>&1 | sed -n 's/^ \(\/.*mingw32\/include\)$/\1/p' | head -1)
+for f in excel-xll/src/xll.c excel-xll/tests/harness.c; do
+  clang-tidy --config-file=excel-xll/.clang-tidy --quiet "$f" -- --target=x86_64-w64-mingw32 -isystem "$MINGW_INC" -std=c11 -Icapi/include -Iexcel-xll/src
+done
+cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --platform=win64 --quiet -D_WIN64 -Icapi/include -Iexcel-xll/src excel-xll/src/xll.c excel-xll/tests/harness.c
+
+step "XLL: UDF harness under wine"
+xll_need wine
+mkdir -p target/xll/run target/xll/tmp
+chmod 700 target/xll/run
+cargo run --offline --locked $J --quiet -p ricemath-linalg-small-wasm --example fixture_results > target/xll/fixture_results.tsv
+XDG_RUNTIME_DIR="$PWD/target/xll/run" TMPDIR="$PWD/target/xll/tmp" WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_linalgsmall.xll target/xll/fixture_results.tsv tests/fixtures
+
 printf '\nGATE GREEN\n'
