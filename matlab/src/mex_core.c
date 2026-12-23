@@ -4,6 +4,7 @@
 #include <mex.h>
 #include <math.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #define RM_ID "ricemath:linalgsmall:"
@@ -146,9 +147,6 @@ static void rm_prepare(const rm_mex_entry *e, rm_mex_args *g, const mxArray *prh
         g->b.len = (size_t)mxGetNumberOfElements(prhs[2]);
     }
     g->work.len = rm_eval(e->work, len, rows);
-    if (e->work[1] != 0U && e->work[0] == 0U) {
-        g->work.len = e->work[1] * rows * rows + e->work[1] / 2U * rows + e->work[2];
-    }
     g->work.data = (uint8_t *)mxCalloc(g->work.len + 1U, 1U);
     g->out_int.len = count;
     g->out_int.data = (rm_linalgsmall_integer *)mxCalloc(count + 1U, sizeof(rm_linalgsmall_integer));

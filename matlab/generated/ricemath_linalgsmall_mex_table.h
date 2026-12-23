@@ -31,7 +31,7 @@ typedef struct {
 
 static const rm_mex_entry rm_mex_table[RM_MEX_COUNT] = {
     {"determinant", 0, RM_OUT_NONE, RM_RES_INTEGER, {16U, 0U, 15U}, {0U, 0U, 0U}},
-    {"solve", 1, RM_OUT_INTEGERS, RM_RES_INTEGER, {0U, 32U, 15U}, {0U, 1U, 0U}},
+    {"solve", 1, RM_OUT_INTEGERS, RM_RES_INTEGER, {16U, 32U, 15U}, {0U, 1U, 0U}},
     {"adjugate", 0, RM_OUT_INTEGERS, RM_RES_NONE, {32U, 0U, 15U}, {1U, 0U, 0U}},
     {"rank", 0, RM_OUT_NONE, RM_RES_SIZE, {16U, 0U, 15U}, {0U, 0U, 0U}},
     {"rref", 0, RM_OUT_RATIONALS, RM_RES_SIZE, {32U, 0U, 15U}, {1U, 0U, 0U}},

@@ -15,7 +15,7 @@ KINDS = ["invalid_input", "length", "overflow", "null_pointer", "internal"]
 SIZES = {
     "determinant": ((16, 0, 15), (0, 0, 0)),
     "rank": ((16, 0, 15), (0, 0, 0)),
-    "solve": ((0, 32, 15), (0, 1, 0)),
+    "solve": ((16, 32, 15), (0, 1, 0)),
     "adjugate": ((32, 0, 15), (1, 0, 0)),
     "rref": ((32, 0, 15), (1, 0, 0)),
     "characteristic_polynomial": ((32, 16, 31), (0, 1, 1)),
