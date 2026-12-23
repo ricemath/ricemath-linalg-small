@@ -58,7 +58,7 @@ def _library() -> Path:
         raise FileNotFoundError(message)
     subprocess.run(
         [
-            cargo,
+            "/cargo",
             "build",
             "--offline",
             "--locked",
@@ -70,6 +70,8 @@ def _library() -> Path:
             "--target-dir",
             "target",
         ],
+        # Select the resolved executable; argv[0] is only a fixed program label.
+        executable=cargo,
         cwd=ROOT,
         check=True,
     )

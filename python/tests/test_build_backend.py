@@ -14,7 +14,8 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location("build_backend", ROOT / "python/build_backend.py")
-assert SPEC is not None and SPEC.loader is not None
+assert SPEC is not None
+assert SPEC.loader is not None
 backend = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(backend)
 
@@ -54,18 +55,22 @@ class BuildBackendTests(unittest.TestCase):
     def test_cargo_fallback_arguments(self) -> None:
         """Given no staged library, Cargo is found and gets the present arguments."""
         with tempfile.TemporaryDirectory() as directory:
+            here = Path(directory) / "python"
+            shutil.copytree(ROOT / "python", here, ignore=shutil.ignore_patterns("__pycache__"))
             with (
-                patch.object(backend, "HERE", Path(directory)),
+                patch.object(backend, "HERE", here),
+                patch.object(Path, "read_bytes", return_value=b"library"),
                 patch.object(shutil, "which", return_value="/resolved/cargo") as which,
                 patch.object(backend.subprocess, "run") as run,
             ):
-                assert backend._library() == ROOT / "target/release" / library_name()
+                backend.build_wheel(directory)
             which.assert_called_once_with("cargo")
             run.assert_called_once_with(
                 [
-                    "/resolved/cargo", "build", "--offline", "--locked", "-j", "2",
+                    "/cargo", "build", "--offline", "--locked", "-j", "2",
                     "--release", "-p", "ricemath-linalg-small-capi", "--target-dir", "target",
                 ],
+                executable="/resolved/cargo",
                 cwd=ROOT,
                 check=True,
             )
@@ -76,15 +81,21 @@ class BuildBackendTests(unittest.TestCase):
             tempfile.TemporaryDirectory() as directory,
             patch.object(backend, "HERE", Path(directory)),
             patch.object(shutil, "which", return_value=None),
-            self.assertRaisesRegex(FileNotFoundError, "cargo"),
+            patch.object(backend, "_version", return_value="0.0.0"),
         ):
-            backend._library()
+            message = ""
+            try:
+                backend.build_wheel(directory)
+            except FileNotFoundError as error:
+                message = str(error)
+            assert "cargo" in message
 
     def test_staged_copy_wheel_works_alone(self) -> None:
         """Given only a staged Python copy, its wheel holds one library and works alone."""
         library = ROOT / "target/release" / library_name()
         if not library.is_file():
-            library = backend._library()
+            with tempfile.TemporaryDirectory() as directory:
+                backend.build_wheel(directory)
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)
             here = folder / "source/python"
@@ -102,17 +113,21 @@ class BuildBackendTests(unittest.TestCase):
             empty = folder / "empty"
             empty.mkdir()
             with zipfile.ZipFile(folder / "wheels" / filename) as wheel:
-                libraries = [name for name in wheel.namelist() if name.endswith((".so", ".dll", ".dylib"))]
+                libraries = [
+                    name for name in wheel.namelist() if name.endswith((".so", ".dll", ".dylib"))
+                ]
                 assert libraries == [f"{backend.NAME}/_lib/{library.name}"]
                 wheel.extractall(empty)  # The archive was made here by the backend.
             staged.unlink()
             subprocess.run(
-                [sys.executable, "-I", "-c", (
-                    f"import sys; sys.path.insert(0, {str(empty)!r}); "
+                ["/python", "-I", "-c", (
+                    "import sys; from pathlib import Path; sys.path.insert(0, str(Path.cwd())); "
                     "import pyrmathlinalgsmall as api; "
                     "assert api.determinant([3, 8, 4, 6], n=2) == -14; "
-                    f"assert api.native.LIBRARY._name == {str(empty / libraries[0])!r}"
+                    "assert Path(api.native.LIBRARY._name).parent == "
+                    "Path.cwd() / 'pyrmathlinalgsmall/_lib'"
                 )],
+                executable=sys.executable,
                 cwd=empty,
                 check=True,
             )
@@ -124,9 +139,11 @@ class BuildBackendTests(unittest.TestCase):
             shutil.copytree(ROOT / "python" / backend.NAME, folder / backend.NAME,
                             ignore=shutil.ignore_patterns("_lib", "*.so", "*.dll", "*.dylib"))
             result = subprocess.run(
-                [sys.executable, "-I", "-c", (
-                    f"import sys; sys.path.insert(0, {str(folder)!r}); import pyrmathlinalgsmall"
+                ["/python", "-I", "-c", (
+                    "import sys; from pathlib import Path; sys.path.insert(0, str(Path.cwd())); "
+                    "import pyrmathlinalgsmall"
                 )],
+                executable=sys.executable,
                 cwd=folder,
                 capture_output=True,
                 text=True,
