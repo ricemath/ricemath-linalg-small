@@ -49,7 +49,13 @@ void describe("functions.json", () => {
   void it("fails when a @param has no text", () => {
     const root = copyExcel();
     const file = join(root, "excel/src/functions.ts");
-    writeFileSync(file, readFileSync(file, "utf8").replace("@param n Number of rows and columns, a whole number from 0 to 4294967295.\n * @returns Determinant", "@param n\n * @returns Determinant"));
+    writeFileSync(
+      file,
+      readFileSync(file, "utf8").replace(
+        "@param n Number of rows and columns, a whole number from 0 to 4294967295.\n * @returns Determinant",
+        "@param n\n * @returns Determinant",
+      ),
+    );
     const r = run(root, "functions-json", "--check");
     assert.notEqual(r.status, 0);
     assert.match(r.text, /DETERMINANT/);
@@ -64,7 +70,13 @@ void describe("manifest", () => {
   void it("fails with a wrong namespace", () => {
     const root = copyExcel();
     const file = join(root, "excel/manifest.xml");
-    writeFileSync(file, readFileSync(file, "utf8").replace('DefaultValue="LINALGSMALL" />\n        </bt', 'DefaultValue="OTHER" />\n        </bt'));
+    writeFileSync(
+      file,
+      readFileSync(file, "utf8").replace(
+        'DefaultValue="LINALGSMALL" />\n        </bt',
+        'DefaultValue="OTHER" />\n        </bt',
+      ),
+    );
     const r = run(root, "check-manifest");
     assert.notEqual(r.status, 0);
     assert.match(r.text, /namespace/);
@@ -73,7 +85,13 @@ void describe("manifest", () => {
   void it("fails with a resource that the build does not write", () => {
     const root = copyExcel();
     const file = join(root, "excel/manifest.xml");
-    writeFileSync(file, readFileSync(file, "utf8").replace("localhost:3000/functions.json", "localhost:3000/missing.json"));
+    writeFileSync(
+      file,
+      readFileSync(file, "utf8").replace(
+        "localhost:3000/functions.json",
+        "localhost:3000/missing.json",
+      ),
+    );
     const r = run(root, "check-manifest");
     assert.notEqual(r.status, 0);
     assert.match(r.text, /missing\.json/);

@@ -89,7 +89,9 @@ function parseBlock(comment, name, signature, returnType) {
 export function buildFunctionsJson(root) {
   const dir = join(root, "excel/src");
   const functions = [];
-  for (const file of readdirSync(dir).filter((f) => f.endsWith(".ts")).sort()) {
+  for (const file of readdirSync(dir)
+    .filter((f) => f.endsWith(".ts"))
+    .sort()) {
     const text = readFileSync(join(dir, file), "utf8");
     const re = /\/\*\*([\s\S]*?)\*\/\s*export function (\w+)\(([^)]*)\)\s*:\s*([^{]+?)\s*\{/g;
     for (const m of text.matchAll(re)) {

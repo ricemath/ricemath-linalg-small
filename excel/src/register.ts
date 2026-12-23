@@ -1,9 +1,4 @@
-import {
-  setEngine,
-  setErrorFactory,
-  type Engine,
-  type ExcelErrorCode,
-} from "./engine.ts";
+import { setEngine, setErrorFactory, type Engine, type ExcelErrorCode } from "./engine.ts";
 import { adjugate, determinant, echelon, polynomial, rank, solve } from "./functions.ts";
 
 // Ambient declarations for the parts of Office.js that this page uses.
