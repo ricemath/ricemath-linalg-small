@@ -1,10 +1,10 @@
-import { call, engine, excelError } from './engine.ts';
+import { call, engine, excelError } from "./engine.ts";
 
 const MAX_DIMENSION = 0xffffffff;
 
 function dimension(value: number, name: string): number {
   if (!Number.isInteger(value) || value < 0 || value > MAX_DIMENSION) {
-    throw excelError('#NUM!', name);
+    throw excelError("#NUM!", name);
   }
   return value;
 }
@@ -14,7 +14,7 @@ function flatten(range: readonly (readonly number[])[], name: string): number[] 
   for (const row of range) {
     for (const value of row) {
       if (!Number.isFinite(value)) {
-        throw excelError('#NUM!', name);
+        throw excelError("#NUM!", name);
       }
       out.push(value);
     }
@@ -34,8 +34,8 @@ function exact(value: bigint): number | string {
  * @returns Determinant, a number (digit text above 2^53).
  */
 export function determinant(a: number[][], n: number): number | string {
-  const entries = flatten(a, 'a');
-  const size = dimension(n, 'n');
+  const entries = flatten(a, "a");
+  const size = dimension(n, "n");
   return call(() => exact(engine().determinant(entries, size)));
 }
 
@@ -48,8 +48,8 @@ export function determinant(a: number[][], n: number): number | string {
  * @returns Rank, a whole number.
  */
 export function rank(a: number[][], rows: number, columns: number): number {
-  const entries = flatten(a, 'a');
-  const r = dimension(rows, 'rows');
-  const c = dimension(columns, 'columns');
+  const entries = flatten(a, "a");
+  const r = dimension(rows, "rows");
+  const c = dimension(columns, "columns");
   return call(() => engine().rank(entries, r, c));
 }

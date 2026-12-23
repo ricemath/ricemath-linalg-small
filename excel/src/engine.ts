@@ -5,7 +5,7 @@ export interface Engine {
 }
 
 /** An Excel error code. */
-export type ExcelErrorCode = '#NUM!' | '#N/A' | '#VALUE!';
+export type ExcelErrorCode = "#NUM!" | "#N/A" | "#VALUE!";
 
 /** The error shape of the wrapper. */
 interface LinalgLike extends Error {
@@ -25,7 +25,7 @@ export function setEngine(engine: Engine): void {
 /** Return the engine, or throw when none is set. */
 export function engine(): Engine {
   if (current === undefined) {
-    throw new Error('engine is not set: call setEngine first');
+    throw new Error("engine is not set: call setEngine first");
   }
   return current;
 }
@@ -41,7 +41,7 @@ export function excelError(code: ExcelErrorCode, message: string): Error {
 }
 
 function isLinalgError(error: unknown): error is LinalgLike {
-  return error instanceof Error && error.name === 'LinalgError';
+  return error instanceof Error && error.name === "LinalgError";
 }
 
 /** Run `fn`. Map a wrapper error to an Excel error; pass other exceptions. */
@@ -50,10 +50,10 @@ export function call<T>(fn: () => T): T {
     return fn();
   } catch (error) {
     if (isLinalgError(error)) {
-      if (error.kind === 'InvalidInput') {
-        throw makeError('#NUM!', error.argument);
+      if (error.kind === "InvalidInput") {
+        throw makeError("#NUM!", error.argument);
       }
-      throw makeError('#VALUE!', error.message);
+      throw makeError("#VALUE!", error.message);
     }
     throw error;
   }
