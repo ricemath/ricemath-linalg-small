@@ -1,10 +1,11 @@
---  SPARK_Mode is Off in this body: string building is outside the subset.
+--  SPARK_Mode is On; the text functions are Off (string building).
 
 package body Ricemath_Linalg_Small
-  with SPARK_Mode => Off
+  with SPARK_Mode => On
 is
 
-   function Pad (S : String) return Name_Text;
+   function Pad (S : String) return Name_Text
+   with Pre => S'Length <= Max_Name;
    function Img (N : Natural) return String;
 
    function Pad (S : String) return Name_Text is
