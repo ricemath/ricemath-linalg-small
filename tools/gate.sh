@@ -242,11 +242,11 @@ ADA_TESTS=ada/tests/ricemath_linalg_small_tests.gpr
 
 step "Ada: required tools (gnat gprbuild gnatformat gnatcheck gnatprove aunit)"
 for tool in gnat gprbuild gnatformat gnatcheck gnatprove; do require_tool "$tool"; done
-gprbuild -P "$ADA_TESTS" "$ADA_X" -q || { echo "gate: required tool is missing: aunit"; exit 1; }
+gprbuild -p -P "$ADA_TESTS" "$ADA_X" -q || { echo "gate: required tool is missing: aunit"; exit 1; }
 
 step "Ada: build with warnings as errors (ada/)"
-gprbuild -P ada/ricemath_linalg_small.gpr "$ADA_X" -q
-gprbuild -P "$ADA_TESTS" "$ADA_X" -q
+gprbuild -p -P ada/ricemath_linalg_small.gpr "$ADA_X" -q
+gprbuild -p -P "$ADA_TESTS" "$ADA_X" -q
 
 step "Ada: gnatformat --check"
 gnatformat --check -P ada/ricemath_linalg_small.gpr "$ADA_X"
