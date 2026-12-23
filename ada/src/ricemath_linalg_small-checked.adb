@@ -5,6 +5,8 @@ is
    --  The tests against Int128'Last / B and Int128'First / B are exact:
    --  integer division rounds toward 0, so it never overflows here.
 
+   function Mul_Fits (A, B : Int128) return Boolean;
+
    function Mul_Fits (A, B : Int128) return Boolean is
    begin
       if A = 0 or else B = 0 then

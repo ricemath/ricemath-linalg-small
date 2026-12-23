@@ -6,11 +6,12 @@ package Ricemath_Linalg_Small.Echelon
   with SPARK_Mode => On
 is
 
-   function Rank
+   procedure Rank
      (A       : Int64_Array;
       Rows    : Dimension;
       Columns : Dimension;
-      Work    : in out Int128_Array) return Count_Result;
+      Work    : in out Int128_Array;
+      Result  : out Count_Result);
    --  Formula: the rank of the Rows by Columns matrix A (row by row) by
    --  fraction-free elimination: each entry becomes
    --  (x pivot - factor p) / previous, and every division is exact.
@@ -21,11 +22,12 @@ is
    --  (name "work") when Work has fewer; Overflow (function "rank") when
    --  Rows * Columns or an intermediate product does not fit.
 
-   function Rref
+   procedure Rref
      (A       : Int64_Array;
       Rows    : Dimension;
       Columns : Dimension;
-      Output  : in out Ratio_Array) return Count_Result;
+      Output  : in out Ratio_Array;
+      Result  : out Count_Result);
    --  Formula: the reduced row echelon form of the Rows by Columns matrix
    --  A, with exact fractions in lowest terms (positive denominator), and
    --  the rank as the result. Each pivot becomes 1 and the other entries of

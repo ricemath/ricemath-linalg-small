@@ -5,9 +5,11 @@ package Ricemath_Linalg_Small.Determinant
   with SPARK_Mode => On
 is
 
-   function Determinant
-     (A : Int64_Array; N : Dimension; Work : in out Int128_Array)
-      return Int128_Result;
+   procedure Determinant
+     (A      : Int64_Array;
+      N      : Dimension;
+      Work   : in out Int128_Array;
+      Result : out Int128_Result);
    --  Formula: the determinant of the N by N matrix A (row by row) by the
    --  fraction-free elimination of Bareiss. Every division is exact and
    --  every step is a minor of A. The 0 by 0 matrix has determinant 1.

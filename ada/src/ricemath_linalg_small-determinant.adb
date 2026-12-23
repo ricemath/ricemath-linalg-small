@@ -13,9 +13,11 @@ is
    is (Natural (Dimension'Min (Size, Dimension (Natural'Last))));
    --  The expected length of an error: Natural holds at most this value.
 
-   function Determinant
-     (A : Int64_Array; N : Dimension; Work : in out Int128_Array)
-      return Int128_Result
+   procedure Determinant
+     (A      : Int64_Array;
+      N      : Dimension;
+      Work   : in out Int128_Array;
+      Result : out Int128_Result)
    is
       Size     : Dimension;
       Order    : Natural;
@@ -27,6 +29,9 @@ is
 
       function Pos (Row, Col : Natural) return Natural
       is (Work'First + Row * Order + Col);
+
+      procedure Swap_Rows (R1, R2 : Natural);
+      procedure Eliminate (R, K : Natural; Done : out Boolean);
 
       procedure Swap_Rows (R1, R2 : Natural) is
          T : Int128;
@@ -62,16 +67,20 @@ is
       end Eliminate;
    begin
       if N /= 0 and then N > Dimension'Last / N then
-         return Failed (Overflow_Error);
+         Result := Failed (Overflow_Error);
+         return;
       end if;
       Size := N * N;
       if Dimension (A'Length) /= Size then
-         return Failed (Make_Length ("a", Clamp (Size), A'Length));
+         Result := Failed (Make_Length ("a", Clamp (Size), A'Length));
+         return;
       elsif Dimension (Work'Length) < Size then
-         return Failed (Make_Length ("work", Clamp (Size), Work'Length));
+         Result := Failed (Make_Length ("work", Clamp (Size), Work'Length));
+         return;
       end if;
       if N = 0 then
-         return (Ok => True, Value => 1);
+         Result := (Ok => True, Value => 1);
+         return;
       end if;
       Order := Natural (N);
       for I in 0 .. Order * Order - 1 loop
@@ -88,7 +97,8 @@ is
             end if;
          end loop;
          if Found = Order then
-            return (Ok => True, Value => 0);
+            Result := (Ok => True, Value => 0);
+            return;
          end if;
          if Found > K then
             Swap_Rows (K, Found);
@@ -97,7 +107,8 @@ is
          for R in K + 1 .. Order - 1 loop
             Eliminate (R, K, Ok);
             if not Ok then
-               return Failed (Overflow_Error);
+               Result := Failed (Overflow_Error);
+               return;
             end if;
          end loop;
          Previous := Work (Pos (K, K));
@@ -105,11 +116,14 @@ is
       if Negative then
          Checked.Neg (Previous, Left, Ok);
          if not Ok then
-            return Failed (Overflow_Error);
+            Result := Failed (Overflow_Error);
+            return;
          end if;
-         return (Ok => True, Value => Left);
+         Result := (Ok => True, Value => Left);
+         return;
       end if;
-      return (Ok => True, Value => Previous);
+      Result := (Ok => True, Value => Previous);
+      return;
    end Determinant;
 
 end Ricemath_Linalg_Small.Determinant;

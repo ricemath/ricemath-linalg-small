@@ -29,6 +29,29 @@ is
    function Magnitude (X : Int128) return U128
    is (if X < 0 then U128 (-(X + 1)) + 1 else U128 (X));
 
+   function Gcd (A, B : U128) return U128;
+
+   procedure Signed
+     (Mag : U128; Negative : Boolean; R : out Int128; Ok : out Boolean);
+
+   procedure Divide
+     (Value : Int128; Divisor : U128; R : out Int128; Ok : out Boolean);
+
+   procedure Make_Ratio (N, D : Int128; R : out Ratio; Ok : out Boolean);
+
+   procedure Product
+     (A, B : Ratio; Invert : Boolean; R : out Ratio; Ok : out Boolean);
+
+   procedure Difference (A, B : Ratio; R : out Ratio; Ok : out Boolean);
+
+   procedure Reduce_Row
+     (Output : in out Ratio_Array;
+      Row    : Natural;
+      Pivot  : Natural;
+      C      : Natural;
+      Width  : Natural;
+      Ok     : out Boolean);
+
    function Gcd (A, B : U128) return U128 is
       X : U128 := A;
       Y : U128 := B;
@@ -69,9 +92,7 @@ is
       end if;
    end Divide;
 
-   procedure Make_Ratio
-     (N, D : Int128; R : out Ratio; Ok : out Boolean)
-   is
+   procedure Make_Ratio (N, D : Int128; R : out Ratio; Ok : out Boolean) is
       Common : U128;
       Den    : U128;
    begin
@@ -80,8 +101,7 @@ is
       if Ok and then N /= 0 then
          Common := Gcd (Magnitude (N), Magnitude (D));
          Den := Magnitude (D) / Common;
-         Signed
-           (Magnitude (N) / Common, (N < 0) /= (D < 0), R.Numerator, Ok);
+         Signed (Magnitude (N) / Common, (N < 0) /= (D < 0), R.Numerator, Ok);
          if Ok and then Den > U128 (Int128'Last) then
             Ok := False;
          end if;
@@ -137,11 +157,9 @@ is
       end if;
    end Product;
 
-   procedure Difference
-     (A, B : Ratio; R : out Ratio; Ok : out Boolean)
-   is
-      Common : U128 := Gcd (Magnitude (A.Denominator),
-                            Magnitude (B.Denominator));
+   procedure Difference (A, B : Ratio; R : out Ratio; Ok : out Boolean) is
+      Common : U128 :=
+        Gcd (Magnitude (A.Denominator), Magnitude (B.Denominator));
       C      : Int128;
       Left   : Int128;
       Right  : Int128;
@@ -198,11 +216,15 @@ is
          return;
       end if;
       for J in C + 1 .. Width - 1 loop
-         Product (Factor, Output (Output'First + Pivot * Width + J), False,
-                  Prod, Ok);
+         Product
+           (Factor,
+            Output (Output'First + Pivot * Width + J),
+            False,
+            Prod,
+            Ok);
          if Ok then
-            Difference (Output (Output'First + Row * Width + J), Prod, Diff,
-                        Ok);
+            Difference
+              (Output (Output'First + Row * Width + J), Prod, Diff, Ok);
          end if;
          exit when not Ok;
          Output (Output'First + Row * Width + J) := Diff;
@@ -216,11 +238,12 @@ is
    --  Rank
    ----------------------------------------------------------------
 
-   function Rank
+   procedure Rank
      (A       : Int64_Array;
       Rows    : Dimension;
       Columns : Dimension;
-      Work    : in out Int128_Array) return Count_Result
+      Work    : in out Int128_Array;
+      Result  : out Count_Result)
    is
       Size   : Dimension;
       R      : Natural;
@@ -236,6 +259,9 @@ is
 
       function Pos (Row, Col : Natural) return Natural
       is (Work'First + Row * C + Col);
+
+      procedure Swap_Rows (R1, R2 : Natural);
+      procedure Eliminate (Row, Col : Natural; Done : out Boolean);
 
       procedure Swap_Rows (R1, R2 : Natural) is
          T : Int128;
@@ -270,15 +296,19 @@ is
       end Eliminate;
    begin
       if not Fits (Rows, Columns) then
-         return Failed (Rank_Error);
+         Result := Failed (Rank_Error);
+         return;
       end if;
       Size := Rows * Columns;
       if Dimension (A'Length) /= Size then
-         return Failed (Make_Length ("a", Clamp (Size), A'Length));
+         Result := Failed (Make_Length ("a", Clamp (Size), A'Length));
+         return;
       elsif Dimension (Work'Length) < Size then
-         return Failed (Make_Length ("work", Clamp (Size), Work'Length));
+         Result := Failed (Make_Length ("work", Clamp (Size), Work'Length));
+         return;
       elsif Size = 0 then
-         return (Ok => True, Count => 0);
+         Result := (Ok => True, Count => 0);
+         return;
       end if;
       R := Natural (Rows);
       C := Natural (Columns);
@@ -301,7 +331,8 @@ is
             for Row in Pivots + 1 .. R - 1 loop
                Eliminate (Row, Col, Ok);
                if not Ok then
-                  return Failed (Rank_Error);
+                  Result := Failed (Rank_Error);
+                  return;
                end if;
             end loop;
             Prev := Pivot;
@@ -309,18 +340,20 @@ is
             exit when Pivots = R;
          end if;
       end loop;
-      return (Ok => True, Count => Pivots);
+      Result := (Ok => True, Count => Pivots);
+      return;
    end Rank;
 
    ----------------------------------------------------------------
    --  Rref
    ----------------------------------------------------------------
 
-   function Rref
+   procedure Rref
      (A       : Int64_Array;
       Rows    : Dimension;
       Columns : Dimension;
-      Output  : in out Ratio_Array) return Count_Result
+      Output  : in out Ratio_Array;
+      Result  : out Count_Result)
    is
       Size   : Dimension;
       R      : Natural;
@@ -333,6 +366,9 @@ is
 
       function Pos (Row, Col : Natural) return Natural
       is (Output'First + Row * C + Col);
+
+      procedure Swap_Rows (R1, R2 : Natural);
+      procedure Reduce_All (Col : Natural; Done : out Boolean);
 
       procedure Swap_Rows (R1, R2 : Natural) is
          T : Ratio;
@@ -357,15 +393,19 @@ is
       end Reduce_All;
    begin
       if not Fits (Rows, Columns) then
-         return Failed (Rref_Error);
+         Result := Failed (Rref_Error);
+         return;
       end if;
       Size := Rows * Columns;
       if Dimension (A'Length) /= Size then
-         return Failed (Make_Length ("a", Clamp (Size), A'Length));
+         Result := Failed (Make_Length ("a", Clamp (Size), A'Length));
+         return;
       elsif Dimension (Output'Length) < Size then
-         return Failed (Make_Length ("out", Clamp (Size), Output'Length));
+         Result := Failed (Make_Length ("out", Clamp (Size), Output'Length));
+         return;
       elsif Size = 0 then
-         return (Ok => True, Count => 0);
+         Result := (Ok => True, Count => 0);
+         return;
       end if;
       R := Natural (Rows);
       C := Natural (Columns);
@@ -390,19 +430,22 @@ is
             for J in Col .. C - 1 loop
                Product (Output (Pos (Pivots, J)), Pivot, True, Scaled, Ok);
                if not Ok then
-                  return Failed (Rref_Error);
+                  Result := Failed (Rref_Error);
+                  return;
                end if;
                Output (Pos (Pivots, J)) := Scaled;
             end loop;
             Reduce_All (Col, Ok);
             if not Ok then
-               return Failed (Rref_Error);
+               Result := Failed (Rref_Error);
+               return;
             end if;
             Pivots := Pivots + 1;
             exit when Pivots = R;
          end if;
       end loop;
-      return (Ok => True, Count => Pivots);
+      Result := (Ok => True, Count => Pivots);
+      return;
    end Rref;
 
 end Ricemath_Linalg_Small.Echelon;

@@ -29,7 +29,37 @@ package body Integer_Tests is
    is (AUnit.Format (Which_Case'Image (T.Which)));
 
    overriding
-   procedure Run_Test (T : Integer_Case);
+   procedure Run_Test (T : in out Integer_Case);
+
+   function Det_Of
+     (A : Int64_Array; N : Dimension; Work : in out Int128_Array)
+      return Int128_Result
+   is
+      R : Int128_Result;
+   begin
+      Determinant.Determinant (A, N, Work, R);
+      return R;
+   end Det_Of;
+
+   function Rank_Of
+     (A : Int64_Array; R, C : Dimension; Work : in out Int128_Array)
+      return Count_Result
+   is
+      Result : Count_Result;
+   begin
+      Echelon.Rank (A, R, C, Work, Result);
+      return Result;
+   end Rank_Of;
+
+   function Rref_Of
+     (A : Int64_Array; R, C : Dimension; Output : in out Ratio_Array)
+      return Count_Result
+   is
+      Result : Count_Result;
+   begin
+      Echelon.Rref (A, R, C, Output, Result);
+      return Result;
+   end Rref_Of;
 
    --  Text helpers ---------------------------------------------------
 
@@ -106,7 +136,7 @@ package body Integer_Tests is
               To_Matrix (if Natural (Args.Length) > 1 then Args (2) else "");
             Work : Int128_Array (0 .. Natural (N * N) - 1);
             Got  : constant Int128_Result :=
-              Determinant.Determinant (A, N, Work);
+              Det_Of (A, N, Work);
          begin
             if Field (Row, 3) /= "" then
                Assert
@@ -135,9 +165,9 @@ package body Integer_Tests is
             A    : constant Int64_Array := To_Matrix (Args (3));
             Work : Int128_Array (A'Range);
             Out_M : Ratio_Array (A'Range) := [others => (0, 1)];
-            Want : constant Count_Result := Echelon.Rank (A, R, C, Work);
+            Want : constant Count_Result := Rank_Of (A, R, C, Work);
             Got  : constant Count_Result :=
-              (if Use_Rref then Echelon.Rref (A, R, C, Out_M) else Want);
+              (if Use_Rref then Rref_Of (A, R, C, Out_M) else Want);
             Text : constant String := Field (Row, 4);
          begin
             Assert (Field (Row, 3) = "", "no error rows for " & Name);
@@ -167,15 +197,15 @@ package body Integer_Tests is
       Work0 : Int128_Array (1 .. 0) := [];
       Work4 : Int128_Array (0 .. 3);
       Work3 : Int128_Array (0 .. 2);
-      One   : Int128_Result := Determinant.Determinant (Empty, 0, Work0);
+      One   : Int128_Result := Det_Of (Empty, 0, Work0);
       Short : Int128_Result :=
-        Determinant.Determinant ([1, 2, 3], 2, Work4);
+        Det_Of ([1, 2, 3], 2, Work4);
       Small : Int128_Result :=
-        Determinant.Determinant ([1, 2, 3, 4], 2, Work3);
+        Det_Of ([1, 2, 3, 4], 2, Work3);
       Known : Int128_Result :=
-        Determinant.Determinant ([3, 8, 4, 6], 2, Work4);
+        Det_Of ([3, 8, 4, 6], 2, Work4);
       Huge  : Int128_Result :=
-        Determinant.Determinant (Empty, Dimension'Last, Work0);
+        Det_Of (Empty, Dimension'Last, Work0);
    begin
       Assert (One.Ok and then One.Value = 1, "0 by 0 is 1");
       Assert (not Short.Ok and then Is_Error (Short.Failure, Length, "a: length 3, expected 4"),
@@ -191,8 +221,8 @@ package body Integer_Tests is
    function Both_Overflow (A : Int64_Array; N : Dimension) return Boolean is
       Work  : Int128_Array (0 .. 15);
       Out_M : Ratio_Array (0 .. 15) := [others => (0, 1)];
-      R1    : constant Count_Result := Echelon.Rank (A, N, N, Work);
-      R2    : constant Count_Result := Echelon.Rref (A, N, N, Out_M);
+      R1    : constant Count_Result := Rank_Of (A, N, N, Work);
+      R2    : constant Count_Result := Rref_Of (A, N, N, Out_M);
    begin
       return not R1.Ok and then not R2.Ok
         and then Is_Error (R1.Failure, Overflow, "rank: the value does not fit")
@@ -210,26 +240,26 @@ package body Integer_Tests is
       Shapes : constant array (1 .. 5) of Dimension := [0, 0, 4, Dimension'Last, 0];
       Cols   : constant array (1 .. 5) of Dimension := [0, 3, 0, 0, Dimension'Last];
    begin
-      R := Echelon.Rank (Ones (0 .. 4), 2, 3, Work);
+      R := Rank_Of (Ones (0 .. 4), 2, 3, Work);
       Assert (not R.Ok and then Is_Error (R.Failure, Length, "a: length 5, expected 6"), "rank a");
-      R := Echelon.Rank (Ones (0 .. 5), 2, 3, Work (0 .. 4));
+      R := Rank_Of (Ones (0 .. 5), 2, 3, Work (0 .. 4));
       Assert (not R.Ok and then Is_Error (R.Failure, Length, "work: length 5, expected 6"), "rank work");
-      R := Echelon.Rref (Ones, 2, 3, Out_M);
+      R := Rref_Of (Ones, 2, 3, Out_M);
       Assert (not R.Ok and then Is_Error (R.Failure, Length, "a: length 7, expected 6"), "rref a");
-      R := Echelon.Rref (Ones (0 .. 5), 2, 3, Out_M (0 .. 4));
+      R := Rref_Of (Ones (0 .. 5), 2, 3, Out_M (0 .. 4));
       Assert (not R.Ok and then Is_Error (R.Failure, Length, "out: length 5, expected 6"), "rref out");
       Assert ((for all X of Out_M => X = (7, 1)), "output untouched after errors");
       for I in Shapes'Range loop
-         R := Echelon.Rank (Empty, Shapes (I), Cols (I), Work0);
+         R := Rank_Of (Empty, Shapes (I), Cols (I), Work0);
          Assert (R.Ok and then R.Count = 0, "empty rank");
-         R := Echelon.Rref (Empty, Shapes (I), Cols (I), Out0);
+         R := Rref_Of (Empty, Shapes (I), Cols (I), Out0);
          Assert (R.Ok and then R.Count = 0, "empty rref");
       end loop;
-      R := Echelon.Rank (Empty, Dimension'Last, 2, Work0);
+      R := Rank_Of (Empty, Dimension'Last, 2, Work0);
       Assert (not R.Ok and then Is_Error (R.Failure, Overflow, "rank: the value does not fit"), "rank size");
-      R := Echelon.Rref (Empty, Dimension'Last, 2, Out0);
+      R := Rref_Of (Empty, Dimension'Last, 2, Out0);
       Assert (not R.Ok and then Is_Error (R.Failure, Overflow, "rref: the value does not fit"), "rref size");
-      R := Echelon.Rref ([2, 2, 2, 2, 2, 2], 2, 3, Out_M);
+      R := Rref_Of ([2, 2, 2, 2, 2, 2], 2, 3, Out_M);
       Assert (R.Ok and then R.Count = 1, "rank one");
       Assert (Out_M (6) = (7, 1), "item after the matrix is untouched");
    end Echelon_Input_Rules;
@@ -249,12 +279,14 @@ package body Integer_Tests is
             for I in A'Range loop
                A (I) := (if I mod 3 = 0 then Int64'First else Big);
             end loop;
-            R := Echelon.Rank (A, Dimension (N), Dimension (N), Work);
-            R := Echelon.Rref (A, Dimension (N), Dimension (N), Out_M);
+            R := Rank_Of (A, Dimension (N), Dimension (N), Work);
+            Assert (R.Ok or else R.Failure.Kind = Overflow, "rank error kind");
+            R := Rref_Of (A, Dimension (N), Dimension (N), Out_M);
+            Assert (R.Ok or else R.Failure.Kind = Overflow, "rref error kind");
          end;
       end loop;
       Assert (Both_Overflow (Four, 4), "extreme 4 by 4 overflows");
-      R := Echelon.Rref ([Int64'First, Big], 1, 2, Out_M);
+      R := Rref_Of ([Int64'First, Big], 1, 2, Out_M);
       Assert (R.Ok and then R.Count = 1, "rank of one row");
       Assert (Out_M (1) = (Numerator => -Int128 (Big), Denominator => 2**63),
               "extreme fraction");
@@ -338,8 +370,8 @@ package body Integer_Tests is
                         A ((Rows - 1) * Columns + C) := A (C);
                      end loop;
                   end if;
-                  Rr := Echelon.Rref (A, Dimension (Rows), Dimension (Columns), Out_M);
-                  Rk := Echelon.Rank (A, Dimension (Rows), Dimension (Columns), Work);
+                  Rr := Rref_Of (A, Dimension (Rows), Dimension (Columns), Out_M);
+                  Rk := Rank_Of (A, Dimension (Rows), Dimension (Columns), Work);
                   Assert (Rr.Ok and then Rk.Ok and then Rr.Count = Rk.Count, "rank agrees");
                   Check_Form (Out_M, Columns, Rr.Count);
                   --  Scale each row to integers: this keeps its row space.
@@ -358,7 +390,7 @@ package body Integer_Tests is
                         end loop;
                      end;
                   end loop;
-                  Rk := Echelon.Rref (Ints, Dimension (Rows), Dimension (Columns), Twice);
+                  Rk := Rref_Of (Ints, Dimension (Rows), Dimension (Columns), Twice);
                   Assert (Rk.Ok and then Rk.Count = Rr.Count and then Twice = Out_M,
                           "rref is idempotent");
                   for I in 0 .. Size / 2 - 1 loop
@@ -366,7 +398,7 @@ package body Integer_Tests is
                      A (I) := A (Size - 1 - I);
                      A (Size - 1 - I) := Swap;
                   end loop;
-                  Rk := Echelon.Rank (A, Dimension (Rows), Dimension (Columns), Work);
+                  Rk := Rank_Of (A, Dimension (Rows), Dimension (Columns), Work);
                   Assert (Rk.Ok and then Rk.Count = Rr.Count, "rank of the reversed matrix");
                end;
             end loop;
@@ -375,7 +407,7 @@ package body Integer_Tests is
    end Properties;
 
    overriding
-   procedure Run_Test (T : Integer_Case) is
+   procedure Run_Test (T : in out Integer_Case) is
    begin
       case T.Which is
          when Determinant_Replay =>
@@ -401,10 +433,16 @@ package body Integer_Tests is
       end case;
    end Run_Test;
 
+   type Case_Access is access all Integer_Case;
+
    procedure Add_Tests (S : in out AUnit.Test_Suites.Test_Suite'Class) is
    begin
       for W in Which_Case loop
-         S.Add_Test (new Integer_Case (W));
+         declare
+            Item : constant Case_Access := new Integer_Case (W);
+         begin
+            S.Add_Test (AUnit.Simple_Test_Cases.Test_Case_Access (Item));
+         end;
       end loop;
    end Add_Tests;
 
