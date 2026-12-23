@@ -215,8 +215,7 @@ static XLOPER12 *shape_rect_count(count_fn function, const XLOPER12 *a, double r
 #define RM_DECL_SQUARE_INTEGER(fn) XLOPER12 *xll_##fn(XLOPER12 *a, double n, double work)
 #define RM_BODY_SQUARE_INTEGER(fn) return shape_square_integer(rm_linalgsmall_##fn, a, n, work)
 // NOLINTNEXTLINE(bugprone-macro-parentheses): a declaration cannot be in parentheses
-#define RM_DECL_RECT_COUNT(fn) \
-    XLOPER12 *xll_##fn(XLOPER12 *a, double rows, double columns, double work)
+#define RM_DECL_RECT_COUNT(fn) XLOPER12 *xll_##fn(XLOPER12 *a, double rows, double columns, double work)
 #define RM_BODY_RECT_COUNT(fn) \
     return shape_rect_count(rm_linalgsmall_##fn, a, rows, columns, work)
 
