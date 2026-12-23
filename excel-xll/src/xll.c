@@ -263,7 +263,9 @@ static const udf_row g_rows[] = {
 static void make_text(XLOPER12 *oper, XCHAR *room, const char *text)
 {
     size_t length = 0;
+    // cppcheck-suppress arrayIndexOutOfBoundsCond ; the loop stops at the zero byte of the text
     while (length < XLL_STR_UNITS - 2U && text[length] != '\0') {
+        // cppcheck-suppress arrayIndexOutOfBoundsCond ; the loop stops at the zero byte of the text
         room[length + 1U] = (XCHAR)(unsigned char)text[length];
         length++;
     }
