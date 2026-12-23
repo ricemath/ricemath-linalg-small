@@ -1,0 +1,5 @@
+name = "ricemath_linalg_small"
+description = "Exact linear algebra for small integer matrices"
+version = "0.0.0"
+licenses = "MIT OR Apache-2.0"
+project-files = ["ricemath_linalg_small.gpr"]
