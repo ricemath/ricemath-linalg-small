@@ -3,6 +3,7 @@ with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
 with Fixture_Reader; use Fixture_Reader;
 with Replay;
+with Integer_Tests;
 with AUnit.Reporter.Text;
 with AUnit.Run;
 with AUnit.Simple_Test_Cases;
@@ -180,6 +181,7 @@ procedure Tests_Main is
       --  Unchecked_Access: the case lives as long as the main program.
       The_Suite.Add_Test (The_Case'Unchecked_Access);
       The_Suite.Add_Test (Fixture'Unchecked_Access);
+      Integer_Tests.Add_Tests (The_Suite);
       return The_Suite'Unchecked_Access;
    end Suite;
 
