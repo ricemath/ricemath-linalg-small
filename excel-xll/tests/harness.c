@@ -50,6 +50,9 @@ static void narrow(const XLOPER12 *oper, char *out)
 
 static XCHAR g_module_name[16] = {11, 'h', 'a', 'r', 'n', 'e', 's', 's', '.', 'e', 'x', 'e'};
 
+__declspec(dllexport) int __stdcall MdCallBack12(int function, int count, XLOPER12 **opers,
+                                                 XLOPER12 *result);
+
 /* The host entry point of the Excel C API (Excel12v). */
 __declspec(dllexport) int __stdcall MdCallBack12(int function, int count, XLOPER12 **opers,
                                                  XLOPER12 *result)
@@ -202,7 +205,7 @@ static void check_rank(HMODULE xll)
 static void check_results_file(const char *path)
 {
     char line[4096];
-    char last[64] = "";
+    int ended = 0;
     FILE *file = fopen(path, "r");
     check(file != NULL, "the results file can be opened");
     if (file == NULL) {
@@ -210,11 +213,11 @@ static void check_results_file(const char *path)
     }
     while (fgets(line, sizeof line, file) != NULL) {
         if (strncmp(line, "END", 3) == 0) {
-            (void)strncpy(last, line, sizeof last - 1U);
+            ended = 1;
         }
     }
     (void)fclose(file);
-    check(last[0] != '\0', "the results file ends with an END line");
+    check(ended != 0, "the results file ends with an END line");
 }
 
 int main(int argc, char **argv)

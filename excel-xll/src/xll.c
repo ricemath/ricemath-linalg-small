@@ -325,6 +325,10 @@ static int register_row(const XLOPER12 *module, const udf_row *row)
     return code == xlretSuccess;
 }
 
+__declspec(dllexport) int __stdcall xlAutoOpen(void);
+__declspec(dllexport) int __stdcall xlAutoClose(void);
+__declspec(dllexport) XLOPER12 *__stdcall xlAddInManagerInfo12(XLOPER12 *action);
+
 __declspec(dllexport) int __stdcall xlAutoOpen(void)
 {
     XLOPER12 module;
