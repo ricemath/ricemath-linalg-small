@@ -20,3 +20,4 @@
 - Add the Fortran `iso_c_binding` module with all six C functions and an fpm package.
 - Replay the fixtures and test status codes, empty shapes and the Fortran example in the gate.
 - Add the `c-release.yml` workflow: prebuilt C archives for Linux, macOS and Windows (x86_64 and aarch64).
+- C# binding in `csharp/` (RiceMath.LinalgSmall) with replay tests and a user page.

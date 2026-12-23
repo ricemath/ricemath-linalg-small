@@ -106,8 +106,8 @@ mkdir -p target/csharp/nosource
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1
 CS_SOURCES="-p:RestoreSources=$PWD/target/csharp/nosource"
 dotnet build csharp/tests/RiceMath.LinalgSmall.Tests.csproj -c Release "$CS_SOURCES" -nologo -v quiet
-dotnet format whitespace csharp/tests/RiceMath.LinalgSmall.Tests.csproj --verify-no-changes --no-restore
-dotnet format whitespace csharp/src/RiceMath.LinalgSmall.csproj --verify-no-changes --no-restore
+dotnet format csharp/tests/RiceMath.LinalgSmall.Tests.csproj --verify-no-changes --no-restore
+dotnet format csharp/src/RiceMath.LinalgSmall.csproj --verify-no-changes --no-restore
 case "$(uname -s)" in
   Darwin) CS_NATIVE="$PWD/target/release/libricemath_linalg_small_capi.dylib" ;;
   MINGW*|MSYS*|CYGWIN*) CS_NATIVE="$PWD/target/release/ricemath_linalg_small_capi.dll" ;;
