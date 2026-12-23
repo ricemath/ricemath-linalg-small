@@ -1,6 +1,7 @@
 package linalgsmall
 
 import (
+	"io/fs"
 	"os"
 	"regexp"
 	"strings"
@@ -11,7 +12,7 @@ const expectedMarker = "<!-- expected output of go/example_test.go -->"
 
 func readText(t *testing.T, name string) string {
 	t.Helper()
-	data, err := os.ReadFile(name)
+	data, err := fs.ReadFile(os.DirFS(".."), name)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -27,7 +28,7 @@ func marked(src string) (parts, output []string) {
 		s := strings.TrimSpace(line)
 		switch {
 		case s == "// docs:start":
-			in, cur = true, nil
+			in, cur = true, make([]string, 0, 8)
 		case s == "// docs:end":
 			in = false
 			parts = append(parts, strings.Join(cur, "\n"))
@@ -45,13 +46,14 @@ func marked(src string) (parts, output []string) {
 }
 
 func TestDocsGoHoldsTheExample(t *testing.T) {
-	doc := readText(t, "../docs/go.md")
-	parts, output := marked(readText(t, "example_test.go"))
+	doc := readText(t, "docs/go.md")
+	parts, output := marked(readText(t, "go/example_test.go"))
 	if len(parts) != 2 {
 		t.Fatalf("marked parts: %d, want 2", len(parts))
 	}
-	var blocks []string
-	for _, m := range regexp.MustCompile("(?s)```go\n(.*?)```").FindAllStringSubmatch(doc, -1) {
+	matches := regexp.MustCompile("(?s)```go\n(.*?)```").FindAllStringSubmatch(doc, -1)
+	blocks := make([]string, 0, len(matches))
+	for _, m := range matches {
 		blocks = append(blocks, m[1])
 	}
 	for _, p := range parts {
@@ -85,7 +87,7 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 }
 
 func TestDocsGoNamesEveryFunction(t *testing.T) {
-	doc := readText(t, "../docs/go.md")
+	doc := readText(t, "docs/go.md")
 	for name := range goFunctions {
 		if !strings.Contains(doc, "`"+name+"`") {
 			t.Errorf("docs/go.md does not name the Rust function %s", name)
