@@ -234,3 +234,5 @@ The module `echelon` holds [rank](#rank), [rref](#rref) and the type `Ratio`. Bo
 **More detail:** The [reduced row echelon form](https://en.wikipedia.org/wiki/Row_echelon_form#Reduced_row_echelon_form) is a staircase. Each pivot is 1, and it is the only non-zero entry in its column. The pivots move to the right as you go down. The function uses [Gauss–Jordan elimination](https://en.wikipedia.org/wiki/Gaussian_elimination#Computing_the_reduced_row_echelon_form) on [rational numbers](https://en.wikipedia.org/wiki/Rational_number). It reduces each fraction as it goes, so every entry stays in lowest terms. Example: the matrix `2 0 1 / 0 0 0` gives rank 1, and the entry in row 1, column 3 is `1/2`.
 
 **How it fits:** [rank](#rank) gives only the count, with plain integers. [solve](#solve) gives the answer of a square system with one answer. Use `rref` when the system is not square or has no single answer.
+
+<!-- user-page -->
