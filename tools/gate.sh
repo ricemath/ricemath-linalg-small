@@ -331,6 +331,6 @@ xll_need wine
 mkdir -p target/xll/run target/xll/tmp
 chmod 700 target/xll/run
 cargo run --offline --locked $J --quiet -p ricemath-linalg-small-wasm --example fixture_results > target/xll/fixture_results.tsv
-XDG_RUNTIME_DIR="$PWD/target/xll/run" TMPDIR="$PWD/target/xll/tmp" WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_linalgsmall.xll target/xll/fixture_results.tsv tests/fixtures
+env -u WAYLAND_DISPLAY -u DISPLAY XDG_RUNTIME_DIR="$PWD/target/xll/run" TMPDIR="$PWD/target/xll/tmp" WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_linalgsmall.xll target/xll/fixture_results.tsv tests/fixtures
 
 printf '\nGATE GREEN\n'
