@@ -77,7 +77,7 @@ export function echelon(a: number[][], rows: number, columns: number): (number |
       out.push(
         cells.slice(i * c, (i + 1) * c).map((cell) => {
           const top = exact(cell.numerator);
-          return cell.denominator === 1n ? top : `${cell.numerator}/${cell.denominator}`;
+          return cell.denominator === 1n ? top : `${String(cell.numerator)}/${String(cell.denominator)}`;
         }),
       );
     }
