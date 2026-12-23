@@ -25,6 +25,7 @@ final class NativeLibrary {
         return os + "-" + arch;
     }
 
+    @SuppressWarnings("restricted")
     static SymbolLookup load() {
         String name = System.mapLibraryName("ricemath_linalg_small_capi");
         var failure = new UnsatisfiedLinkError("Cannot load " + name + " for platform " + platform()
