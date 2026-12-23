@@ -10,11 +10,21 @@ is
 
    type Int128 is range -2**127 .. 2**127 - 1;
 
+   type Int64 is range -2**63 .. 2**63 - 1;
+
+   subtype Dimension is Int64 range 0 .. Int64'Last;
+   --  A row, column or order count. The Rust type is usize.
+
+   type Int64_Array is array (Natural range <>) of Int64;
+   type Int128_Array is array (Natural range <>) of Int128;
+
    type Ratio is record
       Numerator   : Int128 := 0;
       Denominator : Int128 := 1;
    end record;
    --  A rational entry of a reduced row echelon form.
+
+   type Ratio_Array is array (Natural range <>) of Ratio;
 
    type Error_Kind is
      (Invalid_Input, Length, Overflow, Singular, Writer_Failed);
@@ -44,6 +54,27 @@ is
 
          when Singular | Writer_Failed =>
             null;
+      end case;
+   end record;
+
+   type Int128_Result (Ok : Boolean := False) is record
+      case Ok is
+         when True =>
+            Value : Int128 := 0;
+
+         when False =>
+            Failure : Error;
+      end case;
+   end record;
+   --  A value or an error. An error is a value, not an exception.
+
+   type Count_Result (Ok : Boolean := False) is record
+      case Ok is
+         when True =>
+            Count : Natural := 0;
+
+         when False =>
+            Failure : Error;
       end case;
    end record;
 
