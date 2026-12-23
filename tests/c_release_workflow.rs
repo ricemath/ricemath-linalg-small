@@ -41,9 +41,11 @@ fn only_a_tag_publishes_and_names_match_cargo() {
     let text = workflow();
     assert!(text.contains("    tags: ['v*', 'c-v*']\n"));
     assert!(text.contains("  workflow_dispatch:\n"));
-    assert!(text.contains(
-        "    if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v')"
-    ));
+    assert!(
+        text.contains(
+            "    if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v')"
+        )
+    );
     let capi = std::fs::read_to_string(root().join("capi/Cargo.toml")).unwrap();
     assert!(capi.contains("name = \"ricemath-linalg-small-capi\""));
     assert!(capi.contains("name = \"ricemath_linalg_small_capi\""));
