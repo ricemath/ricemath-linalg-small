@@ -87,8 +87,8 @@ __declspec(dllexport) int __stdcall MdCallBack12(int function, int count, XLOPER
 }
 
 typedef int(__stdcall *open_fn)(void);
-typedef XLOPER12 *(*shape_a_fn)(XLOPER12 *, double, double);
-typedef XLOPER12 *(*shape_b_fn)(XLOPER12 *, double, double, double);
+typedef XLOPER12 *(*shape_a_fn)(const XLOPER12 *, double, double);
+typedef XLOPER12 *(*shape_b_fn)(const XLOPER12 *, double, double, double);
 
 static void make_matrix(XLOPER12 *array, XLOPER12 *cells, const double *values, int rows, int columns)
 {

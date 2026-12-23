@@ -212,10 +212,10 @@ static XLOPER12 *shape_rect_count(count_fn function, const XLOPER12 *a, double r
 /* ---- exports and registration rows, from udf_list.h ---- */
 
 // NOLINTNEXTLINE(bugprone-macro-parentheses): a declaration cannot be in parentheses
-#define RM_DECL_SQUARE_INTEGER(fn) XLOPER12 *xll_##fn(XLOPER12 *a, double n, double work)
+#define RM_DECL_SQUARE_INTEGER(fn) XLOPER12 *xll_##fn(const XLOPER12 *a, double n, double work)
 #define RM_BODY_SQUARE_INTEGER(fn) return shape_square_integer(rm_linalgsmall_##fn, a, n, work)
 // NOLINTNEXTLINE(bugprone-macro-parentheses): a declaration cannot be in parentheses
-#define RM_DECL_RECT_COUNT(fn) XLOPER12 *xll_##fn(XLOPER12 *a, double rows, double columns, double work)
+#define RM_DECL_RECT_COUNT(fn) XLOPER12 *xll_##fn(const XLOPER12 *a, double rows, double columns, double work)
 #define RM_BODY_RECT_COUNT(fn) \
     return shape_rect_count(rm_linalgsmall_##fn, a, rows, columns, work)
 
@@ -263,7 +263,7 @@ static const udf_row g_rows[] = {
 static void make_text(XLOPER12 *oper, XCHAR *room, const char *text)
 {
     size_t length = 0;
-    while (text[length] != '\0' && length < XLL_STR_UNITS - 2U) {
+    while (length < XLL_STR_UNITS - 2U && text[length] != '\0') {
         room[length + 1U] = (XCHAR)(unsigned char)text[length];
         length++;
     }
@@ -330,7 +330,7 @@ static int register_row(const XLOPER12 *module, const udf_row *row)
 
 __declspec(dllexport) int __stdcall xlAutoOpen(void);
 __declspec(dllexport) int __stdcall xlAutoClose(void);
-__declspec(dllexport) XLOPER12 *__stdcall xlAddInManagerInfo12(XLOPER12 *action);
+__declspec(dllexport) XLOPER12 *__stdcall xlAddInManagerInfo12(const XLOPER12 *action);
 
 __declspec(dllexport) int __stdcall xlAutoOpen(void)
 {
@@ -352,7 +352,7 @@ __declspec(dllexport) int __stdcall xlAutoClose(void)
     return 1;
 }
 
-__declspec(dllexport) XLOPER12 *__stdcall xlAddInManagerInfo12(XLOPER12 *action)
+__declspec(dllexport) XLOPER12 *__stdcall xlAddInManagerInfo12(const XLOPER12 *action)
 {
     static _Thread_local XCHAR name[XLL_STR_UNITS];
     static _Thread_local XLOPER12 info;
