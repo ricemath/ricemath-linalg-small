@@ -41,8 +41,8 @@ sub single_bits {
 
 # The value of an integer record: high * 2**64 + low.
 sub int_value {
-    my ($record) = @_;
-    my ( $low, $high ) = unpack 'Q< q<', pack 'Q< q<', $record->{low}, $record->{high};
+    my ($rec) = @_;
+    my ( $low, $high ) = unpack 'Q< q<', pack 'Q< q<', $rec->{low}, $rec->{high};
     my $scale = Math::BigInt->new(2)->bpow(64);
     return Math::BigInt->new("$high")->bmul($scale)->badd( Math::BigInt->new("$low") );
 }
@@ -50,12 +50,14 @@ sub int_value {
 sub read_results {
     my ($path) = @_;
     open my $handle, '<', $path or croak "cannot open $path: $!";
+    my @lines = <$handle>;
+    close $handle or croak "cannot close $path: $!";
     my ( @rows, $end );
-    while ( my $line = <$handle> ) {
+    for my $line (@lines) {
         chomp $line;
         my @f = split /\t/xms, $line, -1;
         if ( $f[0] eq 'R' ) {
-            croak "bad R line $.: expected 8 fields" if @f != 8;
+            croak "bad R line: expected 8 fields" if @f != 8;
             push @rows,
                 {
                 type            => $f[1],
@@ -71,10 +73,9 @@ sub read_results {
             $end = $f[1];
         }
         else {
-            croak "unknown line $.: $f[0]";
+            croak "unknown line: $f[0]";
         }
     }
-    close $handle or croak "cannot close $path: $!";
     return ( \@rows, $end );
 }
 
@@ -92,19 +93,34 @@ sub _arguments {
     my %got;
     for my $i ( 0 .. $spec->{sizes} - 1 ) {
         my $item = shift @items;
-        croak "bad size item in $function" if !defined $item || $item !~ /\Ai(\d+)\z/xms;
-        $got{"size$i"} = $1;
+        my ($size) = defined $item ? $item =~ /\Ai(\d+)\z/xms : ();
+        croak "bad size item in $function" if !defined $size;
+        $got{"size$i"} = $size;
     }
     my @names = ( 'a', 'b' );
     for my $i ( 0 .. $spec->{slices} - 1 ) {
         my $head = shift @items;
-        croak "bad slice item in $function" if !defined $head || $head !~ /\An(\d+)\z/xms;
-        my @values = splice @items, 0, $1;
+        my ($count) = defined $head ? $head =~ /\An(\d+)\z/xms : ();
+        croak "bad slice item in $function" if !defined $count;
+        my @values = splice @items, 0, $count;
         s/\Ai//xms for @values;
         $got{ $names[$i] } = \@values;
     }
     return map { $got{$_} } @{ $spec->{order} };
 }
+
+my %SHAPE = (
+    rank        => sub { return ( $_[0] ) },
+    determinant => sub { return ( int_value( $_[0] ) ) },
+    rref        => sub {
+        my ($out) = @_;
+        return ( $out->{rank}, map { ( int_value( $_->{numerator} ), int_value( $_->{denominator} ) ) } @{ $out->{out} } );
+    },
+    solve => sub {
+        my ($out) = @_;
+        return ( ( map { int_value($_) } @{ $out->{out} } ), int_value( $out->{denominator} ) );
+    },
+);
 
 sub render {
     my @values = @_;
@@ -122,25 +138,8 @@ sub call_row {
         my $detail = $caught->field;
         return ( $caught->status, ( defined $detail && length $detail ? $detail : q{-} ), q{-} );
     }
-    my @values;
-    if ( $function eq 'rank' ) {
-        @values = ($out);
-    }
-    elsif ( $function eq 'determinant' ) {
-        @values = ( int_value($out) );
-    }
-    elsif ( $function eq 'rref' ) {
-        @values = ( $out->{rank} );
-        for my $r ( @{ $out->{out} } ) {
-            push @values, int_value( $r->{numerator} ), int_value( $r->{denominator} );
-        }
-    }
-    elsif ( $function eq 'solve' ) {
-        @values = ( ( map { int_value($_) } @{ $out->{out} } ), int_value( $out->{denominator} ) );
-    }
-    else {
-        @values = map { int_value($_) } @{$out};
-    }
+    my $shape = $SHAPE{$function} || sub { map { int_value($_) } @{ $_[0] } };
+    my @values = $shape->($out);
     return ( 0, q{-}, render(@values) );
 }
 
