@@ -210,9 +210,10 @@ static void replay_results(HMODULE xll, const char *path)
         }
     }
     (void)fclose(file);
-    (void)printf("replay: %zu replayed, %zu of unregistered functions, %zu above 2^53 skipped, "
-                 "%zu differences\n",
-                 counts.replayed, counts.unregistered, counts.skipped, counts.differences);
+    (void)printf("replay: %llu replayed, %llu of unregistered functions, %llu above 2^53 skipped, "
+                 "%llu differences\n",
+                 (unsigned long long)counts.replayed, (unsigned long long)counts.unregistered,
+                 (unsigned long long)counts.skipped, (unsigned long long)counts.differences);
     check(counts.differences == 0, "replay: every R line gives the same bits or the mapped error");
     check(counts.replayed > 0, "replay: at least one line was replayed");
 }
