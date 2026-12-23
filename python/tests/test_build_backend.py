@@ -36,10 +36,13 @@ class BuildBackendTests(unittest.TestCase):
         """Given a staged library, building a wheel includes it without Cargo."""
         with tempfile.TemporaryDirectory() as directory:
             here = Path(directory) / "python"
-            shutil.copytree(ROOT / "python", here, ignore=shutil.ignore_patterns("__pycache__"))
+            shutil.copytree(
+                ROOT / "python", here, ignore=shutil.ignore_patterns("__pycache__", "_lib")
+            )
             staged = here / backend.NAME / "_lib" / library_name()
             staged.parent.mkdir(exist_ok=True)
             staged.write_bytes(b"staged library")
+            (staged.parent / "other-platform.dll").write_bytes(b"unused library")
             with (
                 patch.object(backend, "HERE", here),
                 patch.object(backend, "ROOT", ROOT),
@@ -51,12 +54,18 @@ class BuildBackendTests(unittest.TestCase):
             which.assert_not_called()
             with zipfile.ZipFile(Path(directory) / filename) as wheel:
                 assert wheel.read(f"{backend.NAME}/_lib/{staged.name}") == b"staged library"
+                libraries = [
+                    name for name in wheel.namelist() if name.endswith((".so", ".dll", ".dylib"))
+                ]
+                assert libraries == [f"{backend.NAME}/_lib/{staged.name}"]
 
     def test_cargo_fallback_arguments(self) -> None:
         """Given no staged library, Cargo is found and gets the present arguments."""
         with tempfile.TemporaryDirectory() as directory:
             here = Path(directory) / "python"
-            shutil.copytree(ROOT / "python", here, ignore=shutil.ignore_patterns("__pycache__"))
+            shutil.copytree(
+                ROOT / "python", here, ignore=shutil.ignore_patterns("__pycache__", "_lib")
+            )
             with (
                 patch.object(backend, "HERE", here),
                 patch.object(Path, "read_bytes", return_value=b"library"),
@@ -99,7 +108,9 @@ class BuildBackendTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory)
             here = folder / "source/python"
-            shutil.copytree(ROOT / "python", here, ignore=shutil.ignore_patterns("__pycache__"))
+            shutil.copytree(
+                ROOT / "python", here, ignore=shutil.ignore_patterns("__pycache__", "_lib")
+            )
             staged = here / backend.NAME / "_lib" / library.name
             staged.parent.mkdir(exist_ok=True)
             shutil.copyfile(library, staged)
@@ -119,6 +130,8 @@ class BuildBackendTests(unittest.TestCase):
                 assert libraries == [f"{backend.NAME}/_lib/{library.name}"]
                 wheel.extractall(empty)  # The archive was made here by the backend.
             staged.unlink()
+            # A stale library beside the module must not override the _lib/ copy.
+            (empty / backend.NAME / library.name).write_bytes(b"invalid library")
             subprocess.run(
                 ["/python", "-I", "-c", (
                     "import sys; from pathlib import Path; sys.path.insert(0, str(Path.cwd())); "
