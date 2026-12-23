@@ -59,7 +59,7 @@ if [ -z "$JS_FILES" ]; then echo "SKIPPED: no JavaScript files"; fi
 for f in $JS_FILES; do if have node; then node --check "$f"; fi; done
 if [ -n "$(find wasm/js -name '*.js' 2>/dev/null || true)" ] && have tsc; then tsc -p tools/lint/tsconfig.lint.json; fi
 step "Java 22 binding, fixtures, loader and documentation"
-for tool in javac java javadoc; do
+for tool in javac java javadoc jar; do
   command -v "$tool" >/dev/null 2>&1 || { echo "ERROR: $tool is required for the Java binding"; exit 1; }
 done
 cargo build --offline --locked $J --release -p ricemath-linalg-small-capi
@@ -75,6 +75,28 @@ JAVA_CP="target/java/classes:target/java/tests"
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) JAVA_CP="target/java/classes;target/java/tests" ;; esac
 java --enable-native-access=ALL-UNNAMED -Dricemath.linalg-small.lib="$JAVA_NATIVE" -cp "$JAVA_CP" com.ricemath.linalgsmall.BindingTest
 java --enable-native-access=ALL-UNNAMED -Dricemath.linalg-small.lib="$JAVA_NATIVE" -cp "$JAVA_CP" com.ricemath.linalgsmall.LoaderTest
+java -cp "$JAVA_CP" com.ricemath.linalgsmall.PomTest
+case "$(uname -s)" in
+  Darwin) JAVA_OS=macos ;;
+  MINGW*|MSYS*|CYGWIN*) JAVA_OS=windows ;;
+  Linux) JAVA_OS=linux ;;
+  *) echo "ERROR: unsupported Java platform"; exit 1 ;;
+esac
+case "$(uname -m)" in
+  x86_64|amd64) JAVA_ARCH=x86_64 ;;
+  aarch64|arm64) JAVA_ARCH=aarch64 ;;
+  *) echo "ERROR: unsupported Java architecture"; exit 1 ;;
+esac
+JAVA_STAGE=$(mktemp -d "$PWD/target/java/jar.XXXXXXXX")
+mkdir -p "$JAVA_STAGE/native/$JAVA_OS-$JAVA_ARCH" "$JAVA_STAGE/META-INF"
+cp "$JAVA_NATIVE" "$JAVA_STAGE/native/$JAVA_OS-$JAVA_ARCH/"
+cp LICENSE-MIT LICENSE-APACHE NOTICE "$JAVA_STAGE/META-INF/"
+jar --create --file target/java/linalg-small.jar -C target/java/classes . -C "$JAVA_STAGE" .
+JAVA_JAR_CP="target/java/linalg-small.jar:target/java/tests"
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) JAVA_JAR_CP="target/java/linalg-small.jar;target/java/tests" ;; esac
+env -u RICEMATH_LINALG_SMALL_LIB -u JAVA_TOOL_OPTIONS -u JDK_JAVA_OPTIONS -u _JAVA_OPTIONS \
+  -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH \
+  java --enable-native-access=ALL-UNNAMED -cp "$JAVA_JAR_CP" com.ricemath.linalgsmall.BindingTest
 javadoc --release 22 -Xdoclint:all -Werror -quiet -d target/java/javadoc java/src/main/java/com/ricemath/linalgsmall/*.java
 
 step "Python wheel and fixture replay"
@@ -227,5 +249,48 @@ fi
 
 step "Excel: add-in build"
 if [ -f excel/tools/addin.mjs ] && have tsc; then node excel/tools/addin.mjs build target/excel/dist; else echo "SKIPPED: excel/tools/addin.mjs does not exist yet"; fi
+
+PATH="$PATH:$HOME/perl5/bin"; export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
+PERL_FILES=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort)
+PERL_PMS=$(find perl -type f -name '*.pm' | sort)
+
+step "Perl: perl -c and podchecker (perl/)"
+for f in $PERL_FILES; do perl -Iperl/lib -c "$f"; done
+if ! have podchecker; then echo "FAILED: podchecker is required"; exit 1; fi
+for f in $PERL_PMS; do
+  pod_out=$(podchecker -warnings -warnings "$f" 2>&1) || { printf '%s\n' "$pod_out"; exit 1; }
+  if printf '%s\n' "$pod_out" | grep -q '^\*\*\* \(ERROR\|WARNING\)'; then printf '%s\n' "$pod_out"; exit 1; fi
+done
+
+step "Perl: perlcritic severity 3 with perl/.perlcriticrc"
+if have perlcritic; then
+  for f in $PERL_FILES; do perlcritic --profile perl/.perlcriticrc "$f"; done
+else
+  echo "FAILED: perlcritic is required"; exit 1
+fi
+if grep -rnE '## *no critic' perl | grep -vE '## *no critic \([A-Za-z:]+\) -- .+'; then
+  echo "a no critic line needs a named policy and a reason"; exit 1
+fi
+
+step "Perl: perltidy -st shows no change"
+if have perltidy; then
+  for f in $PERL_FILES; do perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" -; done
+else
+  echo "FAILED: perltidy is required"; exit 1
+fi
+
+step "Perl: tests under prove"
+if ! perl -MFFI::Platypus=2.00 -e1 2>/dev/null; then
+  echo "SKIPPED: perl module FFI::Platypus 2.00 is not installed"
+elif ! perl -MTest2::V0 -e1 2>/dev/null; then
+  echo "SKIPPED: perl module Test2::V0 is not installed"
+else
+  cargo build --offline --locked $J --release -p ricemath-linalg-small-capi
+  mkdir -p target/perl
+  if [ -f wasm/examples/fixture_results.rs ]; then
+    cargo run --offline --locked $J --quiet -p ricemath-linalg-small-wasm --example fixture_results > target/perl/fixture_results.tsv
+  fi
+  RICEMATH_LINALG_SMALL_LIB="$PWD/target/release/libricemath_linalg_small_capi.so" RICEMATH_LINALG_SMALL_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
+fi
 
 printf '\nGATE GREEN\n'
