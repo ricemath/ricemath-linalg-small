@@ -20,6 +20,12 @@ public final class LoaderTest {
      */
     public static void main(String[] args) throws Exception {
         if (args.length != 0) {
+            // A fake architecture cannot use the native linker, so this probe stops after the loader.
+            if (args[0].equals("load")) {
+                NativeLibrary.load();
+                System.out.println("LOADED");
+                return;
+            }
             if (LinalgSmall.determinant(new long[]{2}, 1).value().intValueExact() != 2) {
                 throw new AssertionError("Wrong native result");
             }
@@ -60,7 +66,8 @@ public final class LoaderTest {
         command.add(Path.of(System.getProperty("java.home"), "bin", "java").toString());
         command.add("--enable-native-access=ALL-UNNAMED");
         command.addAll(options);
-        command.addAll(List.of("-cp", classes, LoaderTest.class.getName(), "probe"));
+        command.addAll(List.of("-cp", classes, LoaderTest.class.getName(),
+            options.contains("-Dos.arch=absent-cpu") ? "load" : "probe"));
         var builder = new ProcessBuilder(command).redirectErrorStream(true);
         builder.environment().remove("RICEMATH_LINALG_SMALL_LIB");
         if (environment != null) builder.environment().put("RICEMATH_LINALG_SMALL_LIB", environment);
