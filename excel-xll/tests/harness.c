@@ -255,7 +255,6 @@ static void check_structs(HMODULE xll)
     const rm_linalgsmall_matrix matrix = {entries, 4, 2, 2};
     const rm_linalgsmall_input input = {rhs, 2};
     rm_linalgsmall_integer ints[4];
-    rm_linalgsmall_rational rats[4];
     rm_linalgsmall_integer den = {0, 0};
     size_t rank = 0;
     rm_linalgsmall_detail detail;
@@ -305,6 +304,7 @@ static void check_structs(HMODULE xll)
     entry.found = GetProcAddress(xll, "xll_rref");
     check(entry.found != NULL, "xll_rref is exported");
     if (entry.found != NULL) {
+        rm_linalgsmall_rational rats[4];
         const rm_linalgsmall_rationals out = {rats, 4};
         check(rm_linalgsmall_rref(matrix, work, out, &rank, &detail) == 0, "C rref");
         want[0] = (double)rank;

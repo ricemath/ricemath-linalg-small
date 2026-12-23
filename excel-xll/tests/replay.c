@@ -40,7 +40,7 @@ static int replay_parse_args(char *text, replay_args *args)
     size_t remaining = 0;
     int in_slice = 0;
     memset(args, 0, sizeof *args);
-    for (char *token = strtok(text, ","); token != NULL; token = strtok(NULL, ",")) {
+    for (const char *token = strtok(text, ","); token != NULL; token = strtok(NULL, ",")) {
         const double value = strtod(token + 1, NULL);
         if (token[0] == 'n') {
             if (args->slice_count >= 2U || value > (double)REPLAY_MAX_VALUES) {
@@ -98,7 +98,7 @@ static const char *replay_compare(const XLOPER12 *answer, char *values, long sta
         const int code = (status == 1 || status == 3) ? xlerrNum : xlerrValue;
         return is_error(answer, code) ? NULL : "wrong error";
     }
-    for (char *token = strtok(values, ","); token != NULL && count < REPLAY_MAX_VALUES;
+    for (const char *token = strtok(values, ","); token != NULL && count < REPLAY_MAX_VALUES;
          token = strtok(NULL, ",")) {
         expected[count] = strtod(token + 1, NULL);
         big = big || fabs(expected[count]) > REPLAY_MAX_INT;
