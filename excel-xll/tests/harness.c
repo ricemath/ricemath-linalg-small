@@ -13,7 +13,7 @@
 #define NAME_SIZE 128U
 
 typedef struct {
-    char procedure[NAME_SIZE];
+    char procedure[NAME_SIZE + 8U];
     char type_text[NAME_SIZE];
     char name[NAME_SIZE];
     int count;
@@ -212,7 +212,7 @@ static void check_export_rows(void)
     static const char *const exports[] = {"determinant", "solve", "adjugate", "rank", "rref",
                                           "characteristic_polynomial"};
     for (size_t i = 0; i < sizeof exports / sizeof exports[0]; i++) {
-        char procedure[NAME_SIZE];
+        char procedure[NAME_SIZE + 8U];
         int seen = 0;
         (void)snprintf(procedure, sizeof procedure, "xll_%s", exports[i]);
         for (size_t j = 0; j < g_call_count; j++) {

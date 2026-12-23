@@ -108,7 +108,7 @@ static const char *replay_compare(const XLOPER12 *answer, char *values, int stat
 
 static int replay_registered(const char *name)
 {
-    char procedure[NAME_SIZE];
+    char procedure[NAME_SIZE + 8U];
     (void)snprintf(procedure, sizeof procedure, "xll_%s", name);
     for (size_t i = 0; i < g_call_count; i++) {
         if (strcmp(g_calls[i].procedure, procedure) == 0) {
@@ -121,7 +121,7 @@ static int replay_registered(const char *name)
 static const XLOPER12 *replay_call(HMODULE xll, const char *name, const replay_args *args,
                                    XLOPER12 *arrays, XLOPER12 *cells)
 {
-    char procedure[NAME_SIZE];
+    char procedure[NAME_SIZE + 8U];
     union {
         FARPROC found;
         replay_square_fn square;
