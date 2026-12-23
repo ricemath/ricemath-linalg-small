@@ -211,6 +211,45 @@ if have_go "cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-end
   (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
 fi
 
+JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"; PATH="$JS_TOOLS/node_modules/.bin:$PATH"
+
+step "Excel: functions.json matches the JSDoc"
+if [ -f excel/tools/addin.mjs ] && have node; then node excel/tools/addin.mjs functions-json --check; else echo "SKIPPED: excel/tools/addin.mjs does not exist yet"; fi
+
+step "Excel: tsc --strict --noEmit"
+if have tsc; then
+  tsc -p excel/tsconfig.json --noEmit
+  if [ -d "$JS_TOOLS/node_modules/@types/node" ]; then
+    tsc --noEmit --strict --erasableSyntaxOnly --rewriteRelativeImportExtensions --verbatimModuleSyntax --noUncheckedIndexedAccess --skipLibCheck --allowJs --target es2022 --module nodenext --moduleResolution nodenext --types node --typeRoots "$JS_TOOLS/node_modules/@types" excel/tests/dispatch.test.ts
+  else
+    echo "SKIPPED: @types/node is not installed; tests are not type checked"
+  fi
+fi
+
+step "Excel: eslint (typescript-eslint strict) and prettier --check"
+if have eslint && [ -d "$JS_TOOLS/node_modules/typescript-eslint" ]; then
+  eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests
+else
+  echo "SKIPPED: eslint with typescript-eslint is not installed"
+fi
+if have prettier; then prettier --config excel/package.json --check excel; fi
+if grep -rnE 'eslint-disable' excel --include='*.ts' --include='*.mjs' | grep -vE 'eslint-disable-next-line [@a-z/-]+ -- .+'; then
+  echo "eslint-disable needs a rule and ' -- <reason>'"; exit 1
+fi
+
+step "Excel: manifest check"
+if [ -f excel/manifest.xml ] && have node; then node excel/tools/addin.mjs check-manifest; else echo "SKIPPED: excel/manifest.xml does not exist yet"; fi
+
+step "Excel: custom functions under Node over the wasm module"
+if have node && [ -f target/wasm32-unknown-unknown/release/ricemath_linalg_small_wasm.wasm ]; then
+  RICEMATH_LINALG_SMALL_WASM="$PWD/target/wasm32-unknown-unknown/release/ricemath_linalg_small_wasm.wasm" node --experimental-strip-types --test excel/tests/*.test.ts
+else
+  echo "SKIPPED: node or the wasm target is missing"
+fi
+
+step "Excel: add-in build"
+if [ -f excel/tools/addin.mjs ] && have tsc; then node excel/tools/addin.mjs build target/excel/dist; else echo "SKIPPED: excel/tools/addin.mjs does not exist yet"; fi
+
 PATH="$PATH:$HOME/perl5/bin"; export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 PERL_FILES=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort)
 PERL_PMS=$(find perl -type f -name '*.pm' | sort)
