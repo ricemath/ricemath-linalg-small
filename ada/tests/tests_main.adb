@@ -68,13 +68,96 @@ procedure Tests_Main is
          "to_real");
    end Run_Test;
 
+   type Fixture_Case is new AUnit.Simple_Test_Cases.Test_Case with null record;
+
+   overriding
+   function Name (T : Fixture_Case) return AUnit.Message_String
+   is (AUnit.Format ("fixture reader and replay"));
+
+   overriding
+   procedure Run_Test (T : in out Fixture_Case);
+
+   function Raises_With (Text, Part : String) return Boolean is
+      Unused : Table;
+   begin
+      Unused := Parse ("t.tsv", Text);
+      return False;
+   exception
+      when E : Fixture_Error =>
+         return
+           Ada.Strings.Fixed.Index (Ada.Exceptions.Exception_Message (E), Part)
+           > 0;
+   end Raises_With;
+
+   procedure Check_Count (T : Table; Function_Name : String; Want : Natural) is
+   begin
+      Assert
+        (Natural (Replay.Rows_Of (T, Function_Name).Length) = Want,
+         "row count of " & Function_Name);
+   end Check_Count;
+
+   overriding
+   procedure Run_Test (T : in out Fixture_Case) is
+      pragma Unreferenced (T);
+      Tab        : constant Character := ASCII.HT;
+      Table_Read : constant Table := Read ("tests/fixtures/values.tsv");
+      Zero       : constant Long_Float := 0.0;
+   begin
+      --  Row counts equal those of the Go reader.
+      Assert (Natural (Table_Read.Rows.Length) = 501, "rows");
+      Assert (Natural (Table_Read.Columns.Length) = 5, "columns");
+      Assert (Column (Table_Read, "value") = 4, "column value");
+      Assert (Column (Table_Read, "none") = 0, "column absent");
+      Check_Count (Table_Read, "adjugate", 68);
+      Check_Count (Table_Read, "characteristic_polynomial", 68);
+      Check_Count (Table_Read, "determinant", 82);
+      Check_Count (Table_Read, "rank", 101);
+      Check_Count (Table_Read, "rref", 101);
+      Check_Count (Table_Read, "solve", 81);
+      --  Comment lines, CRLF and empty fields.
+      declare
+         P : constant Table :=
+           Parse
+             ("t",
+              "# c" & ASCII.LF & "a" & Tab & "b" & ASCII.CR & ASCII.LF
+              & "1" & Tab & ASCII.LF);
+      begin
+         Assert (Natural (P.Rows.Length) = 1, "one row");
+         Assert (Field (P.Rows (1), 2) = "", "empty field");
+      end;
+      --  A bad row names its line.
+      Assert
+        (Raises_With
+           ("a" & Tab & "b" & ASCII.LF & "1" & ASCII.LF, "line 2 has 1"),
+         "bad row line");
+      Assert (Raises_With ("# only" & ASCII.LF, "missing header"), "header");
+      Assert (Raises_With ("", "missing header"), "empty");
+      --  Floats: nan, infinities.
+      Assert (Parse_Float ("1.25") = 1.25, "float");
+      Assert (Parse_Float ("inf") > Long_Float'Last, "inf");
+      Assert (Parse_Float ("-inf") < -Long_Float'Last, "-inf");
+      Assert (Parse_Float ("nan") /= Parse_Float ("nan"), "nan");
+      --  Tolerance rule of the replay.
+      Assert (Replay.Within (100.0, 100.0 + 1.0e-8, 1.0e-9), "relative");
+      Assert (not Replay.Within (100.0, 101.0, 1.0e-9), "outside");
+      Assert (Replay.Within (Zero, 1.0e-12, 1.0e-9), "scale floor");
+      Assert
+        (Replay.Within (Parse_Float ("nan"), Parse_Float ("nan"), 0.0),
+         "nan equal");
+      Assert
+        (Replay.Within (Parse_Float ("inf"), Parse_Float ("inf"), 0.0),
+         "inf equal");
+   end Run_Test;
+
    The_Case  : aliased Case_Type;
+   Fixture   : aliased Fixture_Case;
    The_Suite : aliased AUnit.Test_Suites.Test_Suite;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
    begin
       --  Unchecked_Access: the case lives as long as the main program.
       The_Suite.Add_Test (The_Case'Unchecked_Access);
+      The_Suite.Add_Test (Fixture'Unchecked_Access);
       return The_Suite'Unchecked_Access;
    end Suite;
 
