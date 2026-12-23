@@ -12,6 +12,20 @@ import (
 	"github.com/ricemath/ricemath-linalg-small/go/internal/fixture"
 )
 
+func TestModule(t *testing.T) {
+	data, err := os.ReadFile("go.mod")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "module github.com/ricemath/ricemath-linalg-small/go\n\ngo 1.24"
+	if strings.TrimSpace(string(data)) != want {
+		t.Fatalf("go.mod = %q", data)
+	}
+	if _, err := os.Stat("go.sum"); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("go.sum must be absent: %v", err)
+	}
+}
+
 func TestVersion(t *testing.T) {
 	data, err := os.ReadFile("../Cargo.toml")
 	if err != nil {
@@ -30,41 +44,40 @@ func TestVersion(t *testing.T) {
 
 func TestErrors(t *testing.T) {
 	cases := []struct {
-		err      error
-		sentinel error
-		text     string
-		as       func(error) bool
+		err  error
+		text string
+		as   func(error) bool
 	}{
-		{&InvalidInputError{Name: "n", Reason: "must be positive"}, ErrInvalidInput, "n: must be positive", func(err error) bool {
+		{&InvalidInputError{Name: "n", Reason: "must be positive"}, "n: must be positive", func(err error) bool {
 			var target *InvalidInputError
 			return errors.As(err, &target) && target.Name == "n" && target.Reason == "must be positive"
 		}},
-		{&LengthError{Name: "a", Expected: 4, Found: 3}, ErrLength, "a: length 3, expected 4", func(err error) bool {
+		{&LengthError{Name: "a", Expected: 4, Found: 3}, "a: length 3, expected 4", func(err error) bool {
 			var target *LengthError
 			return errors.As(err, &target) && target.Name == "a" && target.Expected == 4 && target.Found == 3
 		}},
-		{&OverflowError{Function: "determinant"}, ErrOverflow, "determinant: the value does not fit", func(err error) bool {
+		{&OverflowError{Function: "determinant"}, "determinant: the value does not fit", func(err error) bool {
 			var target *OverflowError
 			return errors.As(err, &target) && target.Function == "determinant"
 		}},
-		{&SingularError{}, ErrSingular, "a: the matrix is singular", func(err error) bool {
+		{&SingularError{}, "a: the matrix is singular", func(err error) bool {
 			var target *SingularError
 			return errors.As(err, &target)
 		}},
-		{&WriteError{}, ErrWrite, "the writer reported an error", func(err error) bool {
+		{&WriteError{}, "the writer reported an error", func(err error) bool {
 			var target *WriteError
 			return errors.As(err, &target)
 		}},
 	}
 	sentinels := []error{ErrInvalidInput, ErrLength, ErrOverflow, ErrSingular, ErrWrite, errors.New("unrelated")}
-	for _, tc := range cases {
+	for caseIndex, tc := range cases {
 		t.Run(tc.text, func(t *testing.T) {
 			if got := tc.err.Error(); got != tc.text {
 				t.Fatalf("Error() = %q", got)
 			}
 			wrapped := fmt.Errorf("wrapped: %w", tc.err)
-			for _, sentinel := range sentinels {
-				if got := errors.Is(wrapped, sentinel); got != (sentinel == tc.sentinel) {
+			for sentinelIndex, sentinel := range sentinels {
+				if got := errors.Is(wrapped, sentinel); got != (sentinelIndex == caseIndex) {
 					t.Errorf("Is(%v) = %v", sentinel, got)
 				}
 			}
