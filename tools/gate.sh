@@ -3,7 +3,7 @@
 # Offline on purpose: nothing here may reach the network. The last line of a green run is
 # "GATE GREEN".
 set -euo pipefail
-export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
+export PATH="$HOME/.local/rlang/bin:$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
 cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
 J="-j 2"
@@ -41,11 +41,17 @@ elif have gcc; then
   if have cppcheck; then cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet $C_INC $C_FILES; fi
 fi
 step "wasm package build, types and Node fixtures"
+(
+# Test the fresh build, then restore the packaged bytes on success or failure.
+WASM_BACKUP=$(mktemp)
+cp wasm/js/linalg_small.wasm "$WASM_BACKUP"
+trap 'cp "$WASM_BACKUP" wasm/js/linalg_small.wasm; unlink "$WASM_BACKUP"' EXIT
 cargo build --offline --locked $J --release -p ricemath-linalg-small-wasm --target wasm32-unknown-unknown
 cp target/wasm32-unknown-unknown/release/ricemath_linalg_small_wasm.wasm wasm/js/linalg_small.wasm
 tsc -p tools/lint/tsconfig.lint.json
 tsc --noEmit --strict --allowJs --checkJs --target es2022 --module nodenext --moduleResolution nodenext wasm/tests/types.ts
 node --test wasm/tests/*.mjs
+)
 
 step "JavaScript lint v1"
 JS_FILES=$(find wasm js tools \( -name '*.js' -o -name '*.mjs' \) 2>/dev/null | sort || true)
@@ -55,6 +61,24 @@ if [ -n "$(find wasm/js -name '*.js' 2>/dev/null || true)" ] && have tsc; then t
 step "Python wheel and fixture replay"
 python3 -I python/build_backend.py target/python-wheel
 python3 -I python/tests/check_wheel.py
+
+step "R package build, fixture replay and examples"
+have R
+have Rscript
+Rscript --vanilla -e 'if (!requireNamespace("testthat", quietly = TRUE)) stop("testthat is required")'
+R_INCLUDE=$(Rscript --vanilla -e 'cat(R.home("include"))')
+if have gcc; then
+  gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer -I capi/include -isystem "$R_INCLUDE" -fsyntax-only r/src/linalg.c
+fi
+if have clang-tidy; then
+  clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet r/src/linalg.c -- -std=c99 -I capi/include -isystem "$R_INCLUDE"
+fi
+mkdir -p target/r-library
+R CMD INSTALL --preclean --clean --library=target/r-library r
+RICEMATH_FIXTURES="$PWD/tests/fixtures/values.tsv" R_LIBS="$PWD/target/r-library" \
+  Rscript --vanilla -e 'library(rmathlinalgsmall); testthat::test_dir("r/tests/testthat", reporter = "summary", stop_on_failure = TRUE); options(warn = 2); example("linalg", package = "rmathlinalgsmall", character.only = TRUE, ask = FALSE)'
+
+R_LIBS="$PWD/target/r-library" Rscript --vanilla r/tests/check-page.R
 
 step "Python lint v1"
 if have ruff; then ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort); fi

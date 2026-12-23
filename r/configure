@@ -1,0 +1,8 @@
+#!/bin/sh
+# Build the C library from this repository. No network is used.
+set -eu
+if [ ! -f ../capi/Cargo.toml ]; then
+    echo "Install r/ from the full repository checkout." >&2
+    exit 1
+fi
+cargo build --offline --locked -j 2 --release --manifest-path ../capi/Cargo.toml

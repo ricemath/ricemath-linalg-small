@@ -1,0 +1,15 @@
+Package: rmathlinalgsmall
+Type: Package
+Title: Exact Linear Algebra for Small Integer Matrices
+Version: 0.0.0
+Author: Kevin J. Rice
+Maintainer: Kevin J. Rice <noreply@example.invalid>
+Description: Computes exact determinants, solutions, adjugates, ranks,
+    reduced row echelon forms and characteristic polynomials. Calls the
+    repository C library. Decimal strings preserve signed 128-bit results.
+License: MIT + file LICENSE
+Encoding: UTF-8
+NeedsCompilation: yes
+SystemRequirements: Rust (>= 1.85), Cargo, C99, full repository checkout
+Suggests: testthat (>= 3.0.0)
+Config/testthat/edition: 3

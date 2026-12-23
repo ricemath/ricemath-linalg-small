@@ -1,0 +1,3 @@
+C_STD = C99
+PKG_CPPFLAGS = -I../../capi/include
+PKG_LIBS = ../../target/release/libricemath_linalg_small_capi.a -ldl -lpthread -lm

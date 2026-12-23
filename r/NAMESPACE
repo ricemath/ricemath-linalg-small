@@ -1,0 +1,7 @@
+useDynLib(rmathlinalgsmall, .registration = TRUE, .fixes = "C_")
+export(determinant)
+export(solve)
+export(adjugate)
+export(rank)
+export(rref)
+export(characteristic_polynomial)
