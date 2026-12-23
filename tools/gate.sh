@@ -63,7 +63,7 @@ Rscript --vanilla -e 'if (!requireNamespace("testthat", quietly = TRUE)) stop("t
 mkdir -p target/r-library
 R CMD INSTALL --preclean --clean --library=target/r-library r
 RICEMATH_FIXTURES="$PWD/tests/fixtures/values.tsv" R_LIBS="$PWD/target/r-library" \
-  Rscript --vanilla -e 'library(rmathlinalgsmall); testthat::test_dir("r/tests/testthat", reporter = "summary", stop_on_failure = TRUE); example("linalg", package = "rmathlinalgsmall", character.only = TRUE, ask = FALSE)'
+  Rscript --vanilla -e 'library(rmathlinalgsmall); testthat::test_dir("r/tests/testthat", reporter = "summary", stop_on_failure = TRUE); options(warn = 2); example("linalg", package = "rmathlinalgsmall", character.only = TRUE, ask = FALSE)'
 
 step "Python lint v1"
 if have ruff; then ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort); fi

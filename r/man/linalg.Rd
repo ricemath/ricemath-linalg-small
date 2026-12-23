@@ -1,4 +1,5 @@
 \name{linalg}
+\alias{linalg}
 \alias{determinant}
 \alias{solve}
 \alias{adjugate}
