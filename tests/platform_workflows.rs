@@ -137,3 +137,30 @@ fn generated_header_is_current_when_python_is_available() {
     };
     assert!(output.status.success(), "{:?}", output.stderr);
 }
+
+#[test]
+fn repository_checks_skip_with_reasons_when_tools_are_missing() {
+    // Given no tools on PATH, when repository checks run, then they report each skip.
+    for (test, tool) in [
+        (
+            "text_checkout_uses_lf_even_with_windows_git_settings",
+            "git",
+        ),
+        (
+            "generated_header_is_current_when_python_is_available",
+            "python3",
+        ),
+    ] {
+        let output = Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", test, "--nocapture"])
+            .env("PATH", "")
+            .current_dir(repository())
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{:?}", output.stderr);
+        let reason = String::from_utf8(output.stderr).unwrap();
+        assert!(reason.contains(&format!(
+            "SKIPPED: repository tool check needs {tool}; it is not installed"
+        )));
+    }
+}
