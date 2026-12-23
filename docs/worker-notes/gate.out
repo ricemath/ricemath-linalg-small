@@ -979,3 +979,100 @@ SKIPPED: excel/tools/addin.mjs does not exist yet
 == Excel: tsc --strict --noEmit
 
 == Excel: eslint (typescript-eslint strict) and prettier --check
+Checking formatting...
+All matched files use Prettier code style!
+
+== Excel: manifest check
+SKIPPED: excel/manifest.xml does not exist yet
+
+== Excel: custom functions under Node over the wasm module
+TAP version 13
+# Subtest: no engine
+    # Subtest: engine() throws before setEngine
+    ok 1 - engine() throws before setEngine
+      ---
+      duration_ms: 1.280736
+      type: 'test'
+      ...
+    1..1
+ok 1 - no engine
+  ---
+  duration_ms: 2.714669
+  type: 'suite'
+  ...
+# Subtest: dispatch
+    # Subtest: determinant equals the wrapper
+    ok 1 - determinant equals the wrapper
+      ---
+      duration_ms: 2.6998
+      type: 'test'
+      ...
+    # Subtest: rank equals the wrapper
+    ok 2 - rank equals the wrapper
+      ---
+      duration_ms: 0.526251
+      type: 'test'
+      ...
+    # Subtest: an invalid input throws \#NUM! naming the input
+    ok 3 - an invalid input throws \#NUM! naming the input
+      ---
+      duration_ms: 1.212258
+      type: 'test'
+      ...
+    # Subtest: a result above 2^53 is digit text
+    ok 4 - a result above 2^53 is digit text
+      ---
+      duration_ms: 0.261704
+      type: 'test'
+      ...
+    1..4
+ok 2 - dispatch
+  ---
+  duration_ms: 17.636867
+  type: 'suite'
+  ...
+1..2
+# tests 5
+# suites 2
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 238.580758
+
+== Excel: add-in build
+SKIPPED: excel/tools/addin.mjs does not exist yet
+
+== Perl: perl -c and podchecker (perl/)
+perl/lib/Math/RiceMath/LinalgSmall/Error.pm syntax OK
+perl/lib/Math/RiceMath/LinalgSmall/FFI.pm syntax OK
+perl/lib/Math/RiceMath/LinalgSmall.pm syntax OK
+perl/Makefile.PL syntax OK
+perl/t/00-dist.t syntax OK
+perl/t/02-part2.t syntax OK
+
+== Perl: perlcritic severity 3 with perl/.perlcriticrc
+perl/lib/Math/RiceMath/LinalgSmall/Error.pm source OK
+perl/lib/Math/RiceMath/LinalgSmall/FFI.pm source OK
+perl/lib/Math/RiceMath/LinalgSmall.pm source OK
+perl/Makefile.PL source OK
+perl/t/00-dist.t source OK
+perl/t/02-part2.t source OK
+
+== Perl: perltidy -st shows no change
+--- perl/lib/Math/RiceMath/LinalgSmall/Error.pm	2026-12-23 10:04:24.437861632 -0600
++++ -	2026-12-23 10:07:17.238593044 -0600
+@@ -27,9 +27,9 @@
+ 
+ sub _default_message {
+     my ($self) = @_;
+-    my $name = $self->{kind_name} // 'error';
+-    my $text = "linalgsmall $name";
+-    $text .= " in $self->{field}" if defined $self->{field} && length $self->{field};
++    my $name   = $self->{kind_name} // 'error';
++    my $text   = "linalgsmall $name";
++    $text .= " in $self->{field}" if defined $self->{field}  && length $self->{field};
+     $text .= ": $self->{reason}"  if defined $self->{reason} && length $self->{reason};
+     return $text;
+ }
