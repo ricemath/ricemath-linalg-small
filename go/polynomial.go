@@ -53,28 +53,38 @@ func CharacteristicPolynomial(a []int64, n int, work, out []big.Int) error {
 	}
 	for k := 1; k <= n; k++ {
 		multiplyMatrix(c, a, m, p, n)
-		trace := new(big.Int)
-		for i := 0; i < n; i++ {
-			trace = c.add(trace, &p[i*n+i])
-		}
-		coef := c.quo(c.neg(trace), big.NewInt(int64(k)))
+		coef := c.quo(c.neg(traceOf(c, p, n)), big.NewInt(int64(k)))
 		if err := c.err(); err != nil {
 			return err
 		}
-		out[k].Set(coef)
+		out[k].Set(coef) //nolint:gosec // out has n+1 items and k <= n
 		if k < n {
-			for i := range m {
-				m[i].Set(&p[i])
-			}
-			for i := 0; i < n; i++ {
-				m[i*n+i].Set(c.add(&m[i*n+i], coef))
-			}
+			nextMatrix(c, m, p, n, coef)
 			if err := c.err(); err != nil {
 				return err
 			}
 		}
 	}
 	return nil
+}
+
+// traceOf returns the sum of the diagonal of the n by n matrix p.
+func traceOf(c *checked, p []big.Int, n int) *big.Int {
+	trace := new(big.Int)
+	for i := 0; i < n; i++ {
+		trace = c.add(trace, &p[i*n+i])
+	}
+	return trace
+}
+
+// nextMatrix sets m = p + coef * I.
+func nextMatrix(c *checked, m, p []big.Int, n int, coef *big.Int) {
+	for i := range m {
+		m[i].Set(&p[i])
+	}
+	for i := 0; i < n; i++ {
+		m[i*n+i].Set(c.add(&m[i*n+i], coef))
+	}
 }
 
 // multiplyMatrix sets p = a * m for n by n matrices.

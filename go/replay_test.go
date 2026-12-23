@@ -106,8 +106,9 @@ func bigsEqual(a, b []big.Int) bool {
 
 func bigInts(t *testing.T, text string) []big.Int {
 	t.Helper()
-	var out []big.Int
-	for _, z := range list(t, text, parseBig) {
+	items := list(t, text, parseBig)
+	out := make([]big.Int, 0, len(items))
+	for _, z := range items {
 		out = append(out, *z)
 	}
 	return out
@@ -214,11 +215,12 @@ func replayDeterminant(t *testing.T, fn func([]int64, int, []big.Int) (*big.Int,
 		n := atoi(t, r.args[0])
 		a := list(t, r.args[1], parseInt64)
 		got, err := fn(a, n, make([]big.Int, n*n))
-		if r.err != "" {
+		switch {
+		case r.err != "":
 			rep.checkKind(a, r.err, err)
-		} else if err != nil {
+		case err != nil:
 			rep.fail(a, "unexpected error %v", err)
-		} else {
+		default:
 			want, _ := parseBig(r.value)
 			rep.checkBig(a, got, want)
 		}

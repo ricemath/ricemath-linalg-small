@@ -128,9 +128,9 @@ func TestRectangularPropertiesAndIdempotence(t *testing.T) {
 	}
 }
 
-func lengthIs(err error, name string, expected, found int) bool {
+func lengthIs(err error, name string, found int) bool {
 	var le *LengthError
-	return errors.As(err, &le) && *le == LengthError{Name: name, Expected: expected, Found: found}
+	return errors.As(err, &le) && *le == LengthError{Name: name, Expected: 6, Found: found}
 }
 
 func overflowIs(err error, function string) bool {
@@ -148,16 +148,16 @@ func TestRankAndRrefInputRulesAndEmptyShapes(t *testing.T) {
 	}
 	work := make([]big.Int, 6)
 	out := ratios(7, 7)
-	if _, err := Rank(ones(5), 2, 3, work); !lengthIs(err, "a", 6, 5) {
+	if _, err := Rank(ones(5), 2, 3, work); !lengthIs(err, "a", 5) {
 		t.Fatalf("rank a: %v", err)
 	}
-	if _, err := Rank(ones(6), 2, 3, work[:5]); !lengthIs(err, "work", 6, 5) {
+	if _, err := Rank(ones(6), 2, 3, work[:5]); !lengthIs(err, "work", 5) {
 		t.Fatalf("rank work: %v", err)
 	}
-	if _, err := Rref(ones(7), 2, 3, out); !lengthIs(err, "a", 6, 7) {
+	if _, err := Rref(ones(7), 2, 3, out); !lengthIs(err, "a", 7) {
 		t.Fatalf("rref a: %v", err)
 	}
-	if _, err := Rref(ones(6), 2, 3, out[:5]); !lengthIs(err, "out", 6, 5) {
+	if _, err := Rref(ones(6), 2, 3, out[:5]); !lengthIs(err, "out", 5) {
 		t.Fatalf("rref out: %v", err)
 	}
 	for _, x := range out {

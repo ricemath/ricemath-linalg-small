@@ -166,7 +166,7 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	re := regexp.MustCompile(`(?m)^pub fn (\w+)`)
 	var found []string
 	for _, file := range []string{"determinant", "echelon", "polynomial", "solve"} {
-		data, err := os.ReadFile("../src/" + file + ".rs")
+		data, err := os.ReadFile("../src/" + file + ".rs") //nolint:gosec // the names come from the list above
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -175,7 +175,7 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 			found = append(found, m[1])
 		}
 	}
-	var have []string
+	have := make([]string, 0, len(goFunctions))
 	for name, fn := range goFunctions {
 		if reflect.TypeOf(fn).Kind() != reflect.Func {
 			t.Fatalf("%s is not a function", name)
