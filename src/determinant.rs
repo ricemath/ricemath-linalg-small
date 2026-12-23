@@ -6,11 +6,21 @@ const OVERFLOW: Error = Error::Overflow {
     function: "determinant",
 };
 
-/// The exact determinant of the `n` by `n` matrix `a` (row by row), by the fraction-free
-/// elimination of Bareiss: every division is exact and every step is a minor of `a`.
+/// The exact determinant of the `n` by `n` matrix `a` (row by row): one number that tells if the
+/// matrix has an inverse (it does when the number is not 0). Use it to test a square system.
+/// The method is the fraction-free elimination of Bareiss: every division is exact and every step
+/// is a minor of `a`.
 ///
 /// `work` holds at least `n * n` items; its content after the call has no meaning. The
 /// determinant of the 0 by 0 matrix is 1.
+///
+/// # How it fits
+/// [`solve`](crate::solve::solve) uses the same kind of elimination and gives
+/// [`Error::Singular`] when this determinant is 0. [`adjugate`](crate::solve::adjugate) is built
+/// from determinants of smaller matrices. The last coefficient of
+/// [`characteristic_polynomial`](crate::polynomial::characteristic_polynomial) is this value up to
+/// the sign `(-1)^n`. For the method see the
+/// [Bareiss algorithm](https://en.wikipedia.org/wiki/Bareiss_algorithm).
 ///
 /// # Errors
 /// [`Error::Length`] when `a` does not have `n * n` items or `work` has fewer, and

@@ -1,6 +1,17 @@
 # ricemath-linalg-small
 
-Exact linear algebra for small integer matrices: determinant, adjugate, characteristic polynomial, rank, reduced row echelon form and the solution of a linear system over one common denominator. no_std, no allocation, no rounding.
+This library does exact arithmetic on small tables of whole numbers, called [matrices](https://en.wikipedia.org/wiki/Matrix_(mathematics)). It gives exact answers: it never rounds, it needs no heap memory, and it works in `no_std` code.
+
+**What you can do with it:**
+
+- Find the [determinant](https://en.wikipedia.org/wiki/Determinant) of a square matrix: [determinant](docs/pages/functions.md#determinant).
+- Solve a [system of linear equations](https://en.wikipedia.org/wiki/System_of_linear_equations) and get each answer as a fraction over one common denominator: [solve](docs/pages/functions.md#solve).
+- Find the [adjugate](https://en.wikipedia.org/wiki/Adjugate_matrix) of a matrix, even when the matrix has no inverse: [adjugate](docs/pages/functions.md#adjugate).
+- Count the [linearly independent](https://en.wikipedia.org/wiki/Linear_independence) rows of a matrix, that is its [rank](https://en.wikipedia.org/wiki/Rank_(linear_algebra)): [rank](docs/pages/functions.md#rank).
+- Reduce a matrix to its [reduced row echelon form](https://en.wikipedia.org/wiki/Row_echelon_form) with exact fractions: [rref](docs/pages/functions.md#rref).
+- Get the coefficients of the [characteristic polynomial](https://en.wikipedia.org/wiki/Characteristic_polynomial) of a square matrix: [characteristic_polynomial](docs/pages/functions.md#characteristic_polynomial).
+
+The [functions page](docs/pages/functions.md) explains each function in plain words, with words to know, a map of how the functions fit together and drawings.
 
 ## Status
 

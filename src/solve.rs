@@ -7,7 +7,8 @@ const ADJUGATE: Error = Error::Overflow {
     function: "adjugate",
 };
 
-/// The exact solution of `A x = b` for the `n` by `n` matrix `a` (row by row), by the
+/// The exact solution of the linear system `A x = b` for the `n` by `n` matrix `a` (row by row).
+/// Use it when the answers must be exact fractions, not rounded decimals. The method is the
 /// fraction-free Gauss-Jordan elimination of the matrix with the right side added.
 ///
 /// The numerators of `x` go to `out[..n]`. The result is the common denominator: it is above 0
@@ -16,6 +17,12 @@ const ADJUGATE: Error = Error::Overflow {
 ///
 /// `work` holds at least `n * (n + 1)` items; its content after the call has no meaning.
 /// `out` has at least `n` items. When the function returns an error, `out` is unchanged.
+///
+/// # How it fits
+/// The elimination is close to the one in [`determinant`](crate::determinant::determinant). For a
+/// matrix that is not square, or a system with no single answer, use [`rref`](crate::rref) or
+/// [`rank`](crate::rank). The inverse of `a` is [`adjugate`] divided by the determinant. For the
+/// method see [Gaussian elimination](https://en.wikipedia.org/wiki/Gaussian_elimination).
 ///
 /// # Errors
 /// [`Error::Length`] when `a` does not have `n * n` items, `b` does not have `n` items, `work`
@@ -86,13 +93,19 @@ pub fn solve(
     (previous / divisor).checked_mul(sign).ok_or(SOLVE)
 }
 
-/// The adjugate (the transpose of the matrix of cofactors) of the `n` by `n` matrix `a`, in
+/// The adjugate (the transpose of the matrix of cofactors) of the `n` by `n` matrix `a`. Use it
+/// to write the inverse of a matrix as whole numbers over one determinant. It goes in
 /// `out` row by row, so that `a * adjugate(a)` is the determinant times the identity. It
 /// exists for a singular matrix too. The adjugate of a 1 by 1 matrix is 1, and the adjugate of
 /// the 0 by 0 matrix has no items.
 ///
 /// `work` holds at least `n * n` items; its content after the call has no meaning. `out` has
 /// at least `n * n` items. When the function returns an error, `out` has no meaning.
+///
+/// # How it fits
+/// To solve one system, use [`solve`]: it costs less. The adjugate times `a` gives the
+/// [`determinant`](crate::determinant::determinant) on the diagonal. For the idea see the
+/// [adjugate matrix](https://en.wikipedia.org/wiki/Adjugate_matrix).
 ///
 /// # Errors
 /// [`Error::Length`] when `a` does not have `n * n` items or `work` or `out` has fewer than

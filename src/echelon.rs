@@ -22,10 +22,16 @@ pub struct Ratio {
     pub denominator: i128,
 }
 
-/// The rank over the rationals of the `rows` by `columns` integer matrix `a`.
+/// The rank over the rationals of the `rows` by `columns` integer matrix `a`: the number of rows
+/// that do not depend on the other rows. Use it to see how many equations really add information.
 /// Entries are stored row by row. A matrix with either dimension zero has rank zero.
 /// Uses integer fraction-free elimination; `work` needs at least `rows * columns`
 /// items. Its content after the call has no meaning. Extra buffer items are unchanged.
+///
+/// # How it fits
+/// [`rref`] gives the same number and also the echelon form. For a square matrix, a rank below
+/// `n` means that [`determinant`](crate::determinant::determinant) is 0. For the idea see
+/// [rank](https://en.wikipedia.org/wiki/Rank_(linear_algebra)).
 ///
 /// # Errors
 /// [`Error::Length`] names `a` if its length is not `rows * columns`, or `work`
@@ -87,7 +93,8 @@ pub fn rank(a: &[i64], rows: usize, columns: usize, work: &mut [i128]) -> Result
     Ok(pivots)
 }
 
-/// The reduced row echelon form over the rationals of the integer matrix `a`.
+/// The reduced row echelon form over the rationals of the integer matrix `a`: a staircase shape
+/// in which each pivot is 1. Use it to see which unknowns of a system are free.
 /// The result is its rank. The matrix has `rows` rows and `columns` columns,
 /// stored row by row. `out` needs at least `rows * columns` entries.
 /// Each returned fraction is reduced and has a positive denominator.
@@ -96,6 +103,11 @@ pub fn rank(a: &[i64], rows: usize, columns: usize, work: &mut [i128]) -> Result
 /// Initial values in `out` are ignored. Extra output items are unchanged.
 /// On a length or shape error `out` is unchanged. On arithmetic overflow its
 /// matrix entries have no meaning.
+///
+/// # How it fits
+/// [`rank`] gives only the count, and uses plain integers. [`solve`](crate::solve::solve) gives
+/// the answer of a square system with one answer. For the method see
+/// [Gaussian elimination](https://en.wikipedia.org/wiki/Gaussian_elimination).
 ///
 /// # Errors
 /// [`Error::Length`] names `a` if its length is not `rows * columns`, or `out`

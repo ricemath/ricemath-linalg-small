@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 380" width="720" height="380" role="img" font-family="sans-serif" font-size="14">
+  <title>Map of the six functions of ricemath-linalg-small</title>
+  <desc>An integer matrix goes into three groups. Square matrices go to determinant, adjugate and characteristic_polynomial. A square matrix with a right side goes to solve, which gives a numerator list and one common denominator. Any matrix goes to rank and rref, and rref also returns the rank. solve returns the error Singular when the determinant is 0.</desc>
+  <g fill="none" stroke="currentColor" stroke-width="1.5">
+    <rect x="10" y="150" width="130" height="60" rx="8"/>
+    <rect x="230" y="10" width="250" height="110" rx="8" stroke-dasharray="6 4"/>
+    <rect x="230" y="140" width="250" height="80" rx="8" stroke-dasharray="6 4"/>
+    <rect x="230" y="240" width="250" height="110" rx="8" stroke-dasharray="6 4"/>
+    <line x1="140" y1="180" x2="228" y2="65"/>
+    <line x1="140" y1="180" x2="228" y2="180"/>
+    <line x1="140" y1="180" x2="228" y2="295"/>
+  </g>
+  <g fill="#4a90d9" fill-opacity="0.3" stroke="#4a90d9" stroke-width="1.5">
+    <rect x="240" y="40" width="110" height="30" rx="5"/>
+    <rect x="360" y="40" width="110" height="30" rx="5"/>
+    <rect x="240" y="80" width="230" height="30" rx="5"/>
+    <rect x="240" y="165" width="230" height="40" rx="5"/>
+    <rect x="240" y="270" width="110" height="30" rx="5"/>
+    <rect x="360" y="270" width="110" height="30" rx="5"/>
+  </g>
+  <g fill="currentColor">
+    <text x="28" y="175">integer matrix</text>
+    <text x="48" y="195">(i64)</text>
+    <text x="240" y="28">Square matrix, n by n</text>
+    <text x="246" y="60">determinant</text>
+    <text x="384" y="60">adjugate</text>
+    <text x="244" y="100">characteristic_polynomial</text>
+    <text x="240" y="158">Linear system A x = b</text>
+    <text x="330" y="190">solve</text>
+    <text x="240" y="258">Any rows by columns</text>
+    <text x="276" y="290">rank</text>
+    <text x="400" y="290">rref</text>
+    <text x="490" y="64">numbers (i128)</text>
+    <text x="490" y="190">numerators and</text>
+    <text x="490" y="208">one denominator</text>
+    <text x="490" y="290">rref → Ratio entries</text>
+    <text x="490" y="318">rref also gives the rank</text>
+    <text x="240" y="372">solve fails with Singular when the determinant is 0.</text>
+  </g>
+</svg>

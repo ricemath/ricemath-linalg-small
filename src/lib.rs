@@ -1,6 +1,18 @@
 //! Exact linear algebra for small integer matrices: determinant, adjugate, characteristic polynomial, rank, reduced row echelon form and the solution of a linear system over one common denominator. `no_std`, no allocation, no rounding.
 //!
-//! The seed has `determinant::determinant`. `PLAN.md` lists the functions that follow.
+//! Use it when a matrix has whole-number entries and you need an answer that is exactly right, on a
+//! device with no heap memory.
+//!
+//! # What you can do with it
+//!
+//! - [`determinant::determinant`]: the [determinant](https://en.wikipedia.org/wiki/Determinant) of a square matrix.
+//! - [`solve::solve`]: the exact solution of a [linear system](https://en.wikipedia.org/wiki/System_of_linear_equations).
+//! - [`solve::adjugate`]: the [adjugate](https://en.wikipedia.org/wiki/Adjugate_matrix) of a square matrix.
+//! - [`rank`]: the [rank](https://en.wikipedia.org/wiki/Rank_(linear_algebra)) of a matrix.
+//! - [`rref`]: the [reduced row echelon form](https://en.wikipedia.org/wiki/Row_echelon_form) with exact fractions.
+//! - [`polynomial::characteristic_polynomial`]: the [characteristic polynomial](https://en.wikipedia.org/wiki/Characteristic_polynomial) of a square matrix.
+//!
+//! `PLAN.md` lists the functions that follow.
 #![no_std]
 #![forbid(unsafe_code)]
 
