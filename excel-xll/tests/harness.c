@@ -34,10 +34,9 @@ static void check(int condition, const char *what)
 
 static void narrow(const XLOPER12 *oper, char *out)
 {
-    size_t length = 0;
     out[0] = '\0';
     if ((oper->xltype & 0x0fffU) == xltypeStr && oper->val.str != NULL) {
-        length = (size_t)oper->val.str[0];
+        size_t length = (size_t)oper->val.str[0];
         if (length > NAME_SIZE - 1U) {
             length = NAME_SIZE - 1U;
         }
@@ -166,7 +165,7 @@ static void check_determinant(HMODULE xll)
     }
     check(rm_linalgsmall_determinant(matrix, work, &value, &detail) == 0, "C determinant");
     make_matrix(&array, cells, values, 2, 2);
-    XLOPER12 *result = udf(&array, 2.0, (double)sizeof scratch);
+    const XLOPER12 *result = udf(&array, 2.0, (double)sizeof scratch);
     check(result->xltype == xltypeNum && bits(result->val.num) == bits((double)(int64_t)value.low),
           "determinant bits equal the C function");
     check((result->xltype & (unsigned)xlbitDLLFree) == 0, "no xlbitDLLFree");
@@ -199,7 +198,7 @@ static void check_rank(HMODULE xll)
     }
     check(rm_linalgsmall_rank(matrix, work, &pivots, &detail) == 0, "C rank");
     make_matrix(&array, cells, values, 2, 2);
-    XLOPER12 *result = udf(&array, 2.0, 2.0, (double)sizeof scratch);
+    const XLOPER12 *result = udf(&array, 2.0, 2.0, (double)sizeof scratch);
     check(result->xltype == xltypeNum && bits(result->val.num) == bits((double)pivots),
           "rank bits equal the C function");
     check(is_error(udf(&array, -1.0, 2.0, (double)sizeof scratch), xlerrNum), "negative rows: #NUM!");
