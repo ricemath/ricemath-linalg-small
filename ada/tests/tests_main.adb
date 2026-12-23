@@ -9,11 +9,15 @@ with AUnit.Simple_Test_Cases;
 with AUnit.Test_Suites;
 with Ricemath_Linalg_Small; use Ricemath_Linalg_Small;
 with Ricemath_Linalg_Small.Real_Types;
+with Ricemath_Linalg_Small.Float_Ops;
 
 procedure Tests_Main is
 
    package Float_Types is new Ricemath_Linalg_Small.Real_Types (Float);
    package Long_Types is new Ricemath_Linalg_Small.Real_Types (Long_Float);
+
+   package Float_Ops is new Ricemath_Linalg_Small.Float_Ops (Long_Float);
+   package Short_Ops is new Ricemath_Linalg_Small.Float_Ops (Float);
 
    type Case_Type is new AUnit.Simple_Test_Cases.Test_Case with null record;
 
@@ -70,6 +74,20 @@ procedure Tests_Main is
         (Long_Types.To_Real (Tenth) = Tenth
          and Float_Types.To_Real (Tenth) = Float (Tenth),
          "to_real");
+      --  Float helpers.
+      Assert (Replay.Within (Float_Ops.Sqrt (4.0), 2.0, 1.0e-12), "sqrt");
+      Assert (Float_Ops.Is_Nan (Float_Ops.Sqrt (-1.0)), "sqrt negative");
+      Assert (Replay.Within (Float_Ops.Exp (1.0), 2.718281828459045, 1.0e-12),
+         "exp");
+      Assert (Replay.Within (Float_Ops.Ln (10.0), 2.302585092994046, 1.0e-12),
+         "ln");
+      Assert (Float_Ops.Is_Infinite (Float_Ops.Ln (0.0)), "ln zero");
+      Assert (Float_Ops.Powi (2.0, 10) = 1024.0, "powi");
+      Assert (Float_Ops.Powi (2.0, -2) = 0.25, "powi negative");
+      Assert (Float_Ops.Is_Finite (1.0) and not Float_Ops.Is_Finite (Float_Ops.Ln (0.0)),
+         "finite");
+      Assert (Short_Ops.Powi (3.0, 2) = 9.0 and Short_Ops.Is_Nan (Short_Ops.Sqrt (-1.0)),
+         "float instance");
    end Run_Test;
 
    type Fixture_Case is new AUnit.Simple_Test_Cases.Test_Case with null record;
