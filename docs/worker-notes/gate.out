@@ -957,3 +957,221 @@ all doctests ran in 0.39s; merged doctests compilation took 0.38s
 0 issues.
 
 == Go: tests with the race detector, benchmarks once
+ok  	github.com/ricemath/ricemath-linalg-small/go	4.656s
+ok  	github.com/ricemath/ricemath-linalg-small/go/cgo	1.350s
+?   	github.com/ricemath/ricemath-linalg-small/go/internal/fixture	[no test files]
+PASS
+ok  	github.com/ricemath/ricemath-linalg-small/go	0.011s
+goos: linux
+goarch: amd64
+pkg: github.com/ricemath/ricemath-linalg-small/go/cgo
+cpu: Intel(R) Xeon(R) CPU E5-2699 v4 @ 2.20GHz
+BenchmarkDeterminantGo-88     	       1	      4105 ns/op
+BenchmarkDeterminantCgo-88    	       1	     16523 ns/op
+BenchmarkRankGo-88            	       1	      1812 ns/op
+BenchmarkRankCgo-88           	       1	     12334 ns/op
+PASS
+ok  	github.com/ricemath/ricemath-linalg-small/go/cgo	0.019s
+?   	github.com/ricemath/ricemath-linalg-small/go/internal/fixture	[no test files]
+
+== Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
+
+== Excel: functions.json matches the JSDoc
+SKIPPED: excel/tools/addin.mjs does not exist yet
+
+== Excel: tsc --strict --noEmit
+
+== Excel: eslint (typescript-eslint strict) and prettier --check
+Checking formatting...
+All matched files use Prettier code style!
+
+== Excel: manifest check
+SKIPPED: excel/manifest.xml does not exist yet
+
+== Excel: custom functions under Node over the wasm module
+TAP version 13
+# Subtest: no engine
+    # Subtest: engine() throws before setEngine
+    ok 1 - engine() throws before setEngine
+      ---
+      duration_ms: 2.311208
+      type: 'test'
+      ...
+    1..1
+ok 1 - no engine
+  ---
+  duration_ms: 4.751669
+  type: 'suite'
+  ...
+# Subtest: dispatch
+    # Subtest: determinant equals the wrapper
+    ok 1 - determinant equals the wrapper
+      ---
+      duration_ms: 3.589723
+      type: 'test'
+      ...
+    # Subtest: rank equals the wrapper
+    ok 2 - rank equals the wrapper
+      ---
+      duration_ms: 0.858955
+      type: 'test'
+      ...
+    # Subtest: an invalid input throws \#NUM! naming the input
+    ok 3 - an invalid input throws \#NUM! naming the input
+      ---
+      duration_ms: 1.8665
+      type: 'test'
+      ...
+    # Subtest: a result above 2^53 is digit text
+    ok 4 - a result above 2^53 is digit text
+      ---
+      duration_ms: 0.449819
+      type: 'test'
+      ...
+    1..4
+ok 2 - dispatch
+  ---
+  duration_ms: 38.636176
+  type: 'suite'
+  ...
+1..2
+# tests 5
+# suites 2
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 275.655083
+
+== Excel: add-in build
+SKIPPED: excel/tools/addin.mjs does not exist yet
+
+== Perl: perl -c and podchecker (perl/)
+perl/lib/Math/RiceMath/LinalgSmall/Error.pm syntax OK
+perl/lib/Math/RiceMath/LinalgSmall/FFI.pm syntax OK
+perl/lib/Math/RiceMath/LinalgSmall.pm syntax OK
+perl/Makefile.PL syntax OK
+perl/t/00-dist.t syntax OK
+perl/t/02-part2.t syntax OK
+
+== Perl: perlcritic severity 3 with perl/.perlcriticrc
+perl/lib/Math/RiceMath/LinalgSmall/Error.pm source OK
+perl/lib/Math/RiceMath/LinalgSmall/FFI.pm source OK
+perl/lib/Math/RiceMath/LinalgSmall.pm source OK
+perl/Makefile.PL source OK
+perl/t/00-dist.t source OK
+perl/t/02-part2.t source OK
+
+== Perl: perltidy -st shows no change
+--- perl/lib/Math/RiceMath/LinalgSmall.pm	2026-12-23 10:01:23.306879468 -0600
++++ -	2026-12-23 10:11:02.199387380 -0600
+@@ -12,23 +12,29 @@
+ # One line for each public function:
+ # name, C name, argument names, C argument kinds, name of the scalar result, default out count.
+ my @TABLE = (
+-    [   'determinant', 'rm_linalgsmall_determinant', [qw(a n work)],
+-        [qw(a work res_int)], undef, undef
+-    ],
+-    [   'rank', 'rm_linalgsmall_rank', [qw(a rows columns work)],
+-        [qw(a work res_size)], undef, undef
+-    ],
+-    [   'rref', 'rm_linalgsmall_rref', [qw(a rows columns out)],
+-        [qw(a work out_rat res_size)], 'rank', sub { $_[0] }
++    [   'determinant',  'rm_linalgsmall_determinant',
++        [qw(a n work)], [qw(a work res_int)],
++        undef,          undef
++    ],
++    [   'rank',                    'rm_linalgsmall_rank',
++        [qw(a rows columns work)], [qw(a work res_size)],
++        undef,                     undef
++    ],
++    [   'rref',                   'rm_linalgsmall_rref',
++        [qw(a rows columns out)], [qw(a work out_rat res_size)],
++        'rank',                   sub { $_[0] }
+     ],
+     [   'characteristic_polynomial', 'rm_linalgsmall_characteristic_polynomial',
+-        [qw(a n work out)], [qw(a work out_int)], undef, sub { $_[1] + 1 }
+-    ],
+-    [   'solve', 'rm_linalgsmall_solve', [qw(a n b work out)],
+-        [qw(a b work out_int res_int)], 'denominator', sub { $_[1] }
++        [qw(a n work out)],          [qw(a work out_int)],
++        undef,                       sub { $_[1] + 1 }
+     ],
+-    [   'adjugate', 'rm_linalgsmall_adjugate', [qw(a n work out)],
+-        [qw(a work out_int)], undef, sub { $_[0] }
++    [   'solve',              'rm_linalgsmall_solve',
++        [qw(a n b work out)], [qw(a b work out_int res_int)],
++        'denominator',        sub { $_[1] }
++    ],
++    [   'adjugate',         'rm_linalgsmall_adjugate',
++        [qw(a n work out)], [qw(a work out_int)],
++        undef,              sub { $_[0] }
+     ],
+ );
+ 
+@@ -70,14 +76,14 @@
+ }
+ 
+ sub _plain_text {
+-    my ($text) = @_;
++    my ($text)  = @_;
+     my ($plain) = split /\0/xms, $text // q{};
+     return $plain // q{};
+ }
+ 
+ sub _throw {
+-    my ( $status, $detail ) = @_;
+-    my ( $class, $kind_name ) = @{ $STATUS_CLASS{$status} // [ 'Internal', 'internal' ] };
++    my ( $status, $detail )    = @_;
++    my ( $class,  $kind_name ) = @{ $STATUS_CLASS{$status} // [ 'Internal', 'internal' ] };
+     return "Math::RiceMath::LinalgSmall::Error::$class"->throw(
+         status    => $status,
+         kind      => $detail->kind,
+@@ -102,7 +108,7 @@
+     my @words = unpack '(QqQq)*', $bytes;
+     return [
+         map {
+-            {   numerator   => _integer( @words[ 4 * $_, 4 * $_ + 1 ] ),
++            {   numerator   => _integer( @words[ 4 * $_,     4 * $_ + 1 ] ),
+                 denominator => _integer( @words[ 4 * $_ + 2, 4 * $_ + 3 ] ),
+             }
+         } 0 .. @words / 4 - 1
+@@ -132,20 +138,21 @@
+ 
+ sub _work_argument {
+     my ( $v, $state ) = @_;
+-    my $n    = $state->{n};
+-    my $size = $v->{work} // ( 64 * ( $state->{len} + $n + 2 ) + 16 * $n * ( $n + 1 ) + 15 );
++    my $n       = $state->{n};
++    my $size    = $v->{work} // ( 64 * ( $state->{len} + $n + 2 ) + 16 * $n * ( $n + 1 ) + 15 );
+     my $pointer = _region( "\0" x $size, $state->{keep} );
+     return _record( 'Buffer', data => $pointer, len => $size );
+ }
+ 
+ sub _out_argument {
+     my ( $kind, $v, $state ) = @_;
+-    my $count = $v->{out} // $state->{default}->( $state->{len}, $state->{n} );
+-    my $width = $kind eq 'out_int' ? 16 : 32;
++    my $count   = $v->{out} // $state->{default}->( $state->{len}, $state->{n} );
++    my $width   = $kind eq 'out_int' ? 16 : 32;
+     my $pointer = _region( "\0" x ( $width * $count ), $state->{keep} );
+     $state->{out_kind}  = $kind;
+     $state->{out_index} = $#{ $state->{keep} };
+-    return _record( $kind eq 'out_int' ? 'Integers' : 'Rationals', data => $pointer, len => $count );
++    return _record( $kind eq 'out_int' ? 'Integers' : 'Rationals', data => $pointer,
++        len => $count );
+ }
+ 
+ # Builds the C argument of one kind.
+@@ -187,8 +194,8 @@
+     my $state = {
+         keep    => [],
+         len     => scalar @{ $v{a} // [] },
+-        n       => $v{n} // $v{rows} // 0,
+-        default => $default // sub { 0 },
++        n       => $v{n}    // $v{rows} // 0,
++        default => $default // sub {0},
+     };
+     my @args   = map { _argument( $_, \%v, $state ) } @{$kinds};
+     my $detail = _record('Detail');
