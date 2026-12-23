@@ -6,12 +6,20 @@ const OVERFLOW: Error = Error::Overflow {
     function: "characteristic_polynomial",
 };
 
-/// The coefficients of `det(x I - A)` for the `n` by `n` matrix `a` (row by row), highest power
-/// first, by the method of Faddeev and `LeVerrier`. Every division by `k` is exact.
+/// The coefficients of the characteristic polynomial `det(x I - A)` of the `n` by `n` matrix `a`
+/// (row by row), highest power first. Use it to find the eigenvalues of a matrix: they are the
+/// roots of this polynomial. The method is that of Faddeev and `LeVerrier`. Every division by `k`
+/// is exact.
 ///
 /// `work` holds at least `2 * n * n` items; its content after the call has no meaning. `out`
 /// holds at least `n + 1` items; the call writes the first `n + 1`. The first one is 1. For the
 /// 0 by 0 matrix the polynomial is 1. After an error the content of `out` has no meaning.
+///
+/// # How it fits
+/// The last coefficient is [`determinant`](crate::determinant::determinant) up to the sign
+/// `(-1)^n`, and the second one is minus the trace. This crate does not find the roots. For the
+/// method see the
+/// [Faddeev-LeVerrier algorithm](https://en.wikipedia.org/wiki/Faddeev%E2%80%93LeVerrier_algorithm).
 ///
 /// # Errors
 /// [`Error::Length`] when `a` does not have `n * n` items, `work` has fewer than `2 * n * n`

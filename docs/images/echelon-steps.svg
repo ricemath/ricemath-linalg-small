@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 200" width="520" height="200" role="img" font-family="sans-serif" font-size="16">
+  <title>rref turns [[2, 0, 1], [0, 0, 0]] into [[1, 0, 1/2], [0, 0, 0]]</title>
+  <desc>On the left is a matrix with two rows and three columns: 2, 0, 1 in the first row and 0, 0, 0 in the second row. An arrow labelled rref points to the matrix on the right: 1, 0, 1/2 in the first row and 0, 0, 0 in the second row. The leading 1 in the first column is the one pivot, so the rank is 1.</desc>
+  <g fill="#4a90d9" fill-opacity="0.3" stroke="#4a90d9" stroke-width="1.5">
+    <rect x="40" y="40" width="40" height="36" rx="5"/>
+    <rect x="320" y="40" width="40" height="36" rx="5"/>
+  </g>
+  <g fill="none" stroke="currentColor" stroke-width="2">
+    <path d="M30 30 H20 V130 H30"/>
+    <path d="M190 30 H200 V130 H190"/>
+    <path d="M310 30 H300 V130 H310"/>
+    <path d="M480 30 H490 V130 H480"/>
+    <line x1="215" y1="80" x2="285" y2="80"/>
+    <polyline points="275,70 285,80 275,90"/>
+  </g>
+  <g fill="currentColor" text-anchor="middle">
+    <text x="60" y="64">2</text><text x="110" y="64">0</text><text x="160" y="64">1</text>
+    <text x="60" y="114">0</text><text x="110" y="114">0</text><text x="160" y="114">0</text>
+    <text x="340" y="64">1</text><text x="390" y="64">0</text><text x="440" y="64">1/2</text>
+    <text x="340" y="114">0</text><text x="390" y="114">0</text><text x="440" y="114">0</text>
+    <text x="250" y="66">rref</text>
+    <text x="260" y="170">The pivot is the shaded entry. One pivot: rank 1.</text>
+  </g>
+</svg>
