@@ -2,6 +2,7 @@ package Math::RiceMath::LinalgSmall::Error;
 
 use strict;
 use warnings;
+use Carp qw(croak);
 
 use overload
     q{""}    => sub { return $_[0]->{message} },
@@ -35,7 +36,7 @@ sub _default_message {
 
 sub throw {
     my ( $class, %args ) = @_;
-    die $class->new(%args);
+    croak $class->new(%args);
 }
 
 for my $kind (qw(InvalidInput Length Overflow NullPointer Internal LibraryNotFound)) {

@@ -1,0 +1,13 @@
+
+== fixtures match tests/fixtures/MANIFEST (standard-library check)
+fixtures: OK
+
+== generated C header
+
+== cargo fmt --check
+
+== cargo clippy -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.25s
+
+== lint standard v1
+lint standard v1: ok, 0 baseline exceptions
