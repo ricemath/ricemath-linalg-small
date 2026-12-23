@@ -99,6 +99,19 @@ RICEMATH_FIXTURES="$PWD/tests/fixtures/values.tsv" R_LIBS="$PWD/target/r-library
 
 R_LIBS="$PWD/target/r-library" Rscript --vanilla r/tests/check-page.R
 
+step "Fortran binding, fixture replay and example"
+have gfortran
+have fpm
+cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+(
+  cd fortran
+  FORTRAN_LINK="-L$PWD/../target/release -Wl,-rpath,$PWD/../target/release"
+  FORTRAN_FLAGS="-std=f2008 -Wall -Wextra -Werror -fcheck=all"
+  fpm test --compiler gfortran --flag "$FORTRAN_FLAGS" --link-flag "$FORTRAN_LINK"
+  fpm run --example determinant --compiler gfortran --flag "$FORTRAN_FLAGS" --link-flag "$FORTRAN_LINK" \
+    --runner "$PWD/test/check-example.sh"
+)
+
 step "Python lint v1"
 if have ruff; then ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort); fi
 if have ruff; then ruff check --config tools/lint/ruff.toml python; fi

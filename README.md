@@ -57,3 +57,7 @@ The Java package is in `java/`, as `com.ricemath.linalgsmall`.
 See [the Java guide](java/README.md) for setup, all six functions and errors.
 The gate needs JDK 22 or later (`javac`, `java`, and `javadoc`).
 It compiles with all warnings as errors and replays the fixtures with four threads.
+
+The Fortran module is in `fortran/`, as `ricemath_linalg_small`.
+See [the Fortran guide](fortran/README.md) for all six functions and errors.
+The gate requires gfortran and fpm. It builds the module and replays the fixtures.
