@@ -1,25 +1,25 @@
 package linalgsmall
 
 import (
- "errors"
- "fmt"
+	"errors"
+	"fmt"
 )
 
 var (
- // ErrInvalidInput identifies an argument that breaks an input rule.
- ErrInvalidInput = errors.New("invalid input")
- // ErrLength identifies a slice with the wrong length.
- ErrLength = errors.New("incorrect length")
- // ErrOverflow identifies an exact value that does not fit in its type.
- ErrOverflow = errors.New("overflow")
- // ErrSingular identifies a matrix with no single solution.
- ErrSingular = errors.New("singular matrix")
- // ErrWrite identifies an error from the caller's writer.
- ErrWrite = errors.New("write error")
+	// ErrInvalidInput identifies an argument that breaks an input rule.
+	ErrInvalidInput = errors.New("invalid input")
+	// ErrLength identifies a slice with the wrong length.
+	ErrLength = errors.New("incorrect length")
+	// ErrOverflow identifies an exact value that does not fit in its type.
+	ErrOverflow = errors.New("overflow")
+	// ErrSingular identifies a matrix with no single solution.
+	ErrSingular = errors.New("singular matrix")
+	// ErrWrite identifies an error from the caller's writer.
+	ErrWrite = errors.New("write error")
 )
 
 // InvalidInputError names an argument and the rule it breaks.
-type InvalidInputError struct { Name, Reason string }
+type InvalidInputError struct{ Name, Reason string }
 
 // Error returns "name: reason". It cannot fail. See ExampleInvalidInputError.
 func (e *InvalidInputError) Error() string { return e.Name + ": " + e.Reason }
@@ -28,19 +28,22 @@ func (e *InvalidInputError) Error() string { return e.Name + ": " + e.Reason }
 func (*InvalidInputError) Is(target error) bool { return target == ErrInvalidInput }
 
 // LengthError reports the required and actual length of an argument.
-type LengthError struct { Name string; Expected, Found int }
+type LengthError struct {
+	Name            string
+	Expected, Found int
+}
 
 // Error returns "name: length found, expected expected". It cannot fail.
 // See ExampleLengthError.
 func (e *LengthError) Error() string {
- return fmt.Sprintf("%s: length %d, expected %d", e.Name, e.Found, e.Expected)
+	return fmt.Sprintf("%s: length %d, expected %d", e.Name, e.Found, e.Expected)
 }
 
 // Is matches only ErrLength. It cannot fail. See ExampleLengthError.
 func (*LengthError) Is(target error) bool { return target == ErrLength }
 
 // OverflowError names the function whose exact value does not fit.
-type OverflowError struct { Function string }
+type OverflowError struct{ Function string }
 
 // Error returns "function: the value does not fit". It cannot fail.
 // See ExampleOverflowError.
