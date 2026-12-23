@@ -144,3 +144,26 @@ Platforms:
 - Windows: x86_64-pc-windows-msvc, aarch64-pc-windows-msvc (`.zip`).
 
 Only a `v*` or `c-v*` tag publishes. A manual start builds and tests only.
+
+## Fixture results file
+
+The program `wasm/examples/fixture_results.rs` runs every row of `tests/fixtures/values.tsv` with the Rust core. It prints the results to standard output. Other languages read this text and compare their result bits with it. Run it from the repository root:
+
+```text
+cargo run --offline --locked --quiet -p ricemath-linalg-small-wasm --example fixture_results
+```
+
+The output has one `R` line for each fixture row, then `END <number of R lines>`. The fields of an `R` line are separated by tabs:
+
+1. `R`.
+2. The type: `f64`, `f32`, or `text` (integers or text only). This library prints `text`.
+3. The function number: the position in the sorted list of function names of the fixture file, from 0.
+4. `name:case`. The fixture file has no case names, so the case is the line number of the fixture row.
+5. The arguments, a list separated by commas.
+6. The results, a list separated by commas. After an error the list is `-`.
+7. The status: the C status number (0 is success).
+8. The detail field: the name of the field `argument` that the C function sets, or `-`.
+
+A list item is one of these: `i` and the decimal digits of an integer; `t` and the UTF-8 bytes of a text as hexadecimal digits; the bits of a floating-point number as 16 (`f64`) or 8 (`f32`) hexadecimal digits. A complex number is two numbers. A slice argument is `n` and its length, then its elements. An empty list is `-`.
+
+The results of `rref` are the rank, then the numerator and the denominator of each entry. The results of `solve` are the numerators, then the common denominator. The program ends with a failure status when a result does not agree with the fixture value.
