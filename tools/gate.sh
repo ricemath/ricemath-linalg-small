@@ -59,7 +59,7 @@ if [ -z "$JS_FILES" ]; then echo "SKIPPED: no JavaScript files"; fi
 for f in $JS_FILES; do if have node; then node --check "$f"; fi; done
 if [ -n "$(find wasm/js -name '*.js' 2>/dev/null || true)" ] && have tsc; then tsc -p tools/lint/tsconfig.lint.json; fi
 step "Java 22 binding, fixtures, loader and documentation"
-for tool in javac java javadoc; do
+for tool in javac java javadoc jar; do
   command -v "$tool" >/dev/null 2>&1 || { echo "ERROR: $tool is required for the Java binding"; exit 1; }
 done
 cargo build --offline --locked $J --release -p ricemath-linalg-small-capi
@@ -75,6 +75,28 @@ JAVA_CP="target/java/classes:target/java/tests"
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) JAVA_CP="target/java/classes;target/java/tests" ;; esac
 java --enable-native-access=ALL-UNNAMED -Dricemath.linalg-small.lib="$JAVA_NATIVE" -cp "$JAVA_CP" com.ricemath.linalgsmall.BindingTest
 java --enable-native-access=ALL-UNNAMED -Dricemath.linalg-small.lib="$JAVA_NATIVE" -cp "$JAVA_CP" com.ricemath.linalgsmall.LoaderTest
+java -cp "$JAVA_CP" com.ricemath.linalgsmall.PomTest
+case "$(uname -s)" in
+  Darwin) JAVA_OS=macos ;;
+  MINGW*|MSYS*|CYGWIN*) JAVA_OS=windows ;;
+  Linux) JAVA_OS=linux ;;
+  *) echo "ERROR: unsupported Java platform"; exit 1 ;;
+esac
+case "$(uname -m)" in
+  x86_64|amd64) JAVA_ARCH=x86_64 ;;
+  aarch64|arm64) JAVA_ARCH=aarch64 ;;
+  *) echo "ERROR: unsupported Java architecture"; exit 1 ;;
+esac
+JAVA_STAGE=$(mktemp -d "$PWD/target/java/jar.XXXXXXXX")
+mkdir -p "$JAVA_STAGE/native/$JAVA_OS-$JAVA_ARCH" "$JAVA_STAGE/META-INF"
+cp "$JAVA_NATIVE" "$JAVA_STAGE/native/$JAVA_OS-$JAVA_ARCH/"
+cp LICENSE-MIT LICENSE-APACHE NOTICE "$JAVA_STAGE/META-INF/"
+jar --create --file target/java/linalg-small.jar -C target/java/classes . -C "$JAVA_STAGE" .
+JAVA_JAR_CP="target/java/linalg-small.jar:target/java/tests"
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) JAVA_JAR_CP="target/java/linalg-small.jar;target/java/tests" ;; esac
+env -u RICEMATH_LINALG_SMALL_LIB -u JAVA_TOOL_OPTIONS -u JDK_JAVA_OPTIONS -u _JAVA_OPTIONS \
+  -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH \
+  java --enable-native-access=ALL-UNNAMED -cp "$JAVA_JAR_CP" com.ricemath.linalgsmall.BindingTest
 javadoc --release 22 -Xdoclint:all -Werror -quiet -d target/java/javadoc java/src/main/java/com/ricemath/linalgsmall/*.java
 
 step "Python wheel and fixture replay"

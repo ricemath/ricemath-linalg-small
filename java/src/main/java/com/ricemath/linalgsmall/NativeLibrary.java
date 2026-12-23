@@ -2,6 +2,7 @@ package com.ricemath.linalgsmall;
 
 import java.io.IOException;
 import java.lang.foreign.SymbolLookup;
+import java.lang.foreign.Arena;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
@@ -52,8 +53,23 @@ final class NativeLibrary {
                 Path library = directory.resolve(name);
                 library.toFile().deleteOnExit();
                 Files.copy(input, library);
-                System.load(library.toAbsolutePath().toString());
-                return SymbolLookup.loaderLookup();
+                Arena arena = Arena.ofShared();
+                try {
+                    SymbolLookup lookup = SymbolLookup.libraryLookup(library.toAbsolutePath(), arena);
+                    Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                        arena.close();
+                        try {
+                            Files.deleteIfExists(library);
+                            Files.deleteIfExists(directory);
+                        } catch (IOException ignored) {
+                            // deleteOnExit retries if another process briefly holds the file.
+                        }
+                    }));
+                    return lookup;
+                } catch (RuntimeException | Error error) {
+                    arena.close();
+                    throw error;
+                }
             }
         } catch (IOException | UnsatisfiedLinkError | RuntimeException error) {
             failure.addSuppressed(error);

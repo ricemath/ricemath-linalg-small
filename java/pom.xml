@@ -15,7 +15,7 @@
     <license><name>Apache-2.0</name><url>https://www.apache.org/licenses/LICENSE-2.0</url><distribution>repo</distribution></license>
   </licenses>
   <developers>
-    <developer><id>ricemath</id><name>ricemath</name><url>https://ricemath.com</url></developer>
+    <developer><id>ricemath</id><name>Kevin J. Rice</name><url>https://ricemath.com</url></developer>
   </developers>
   <scm>
     <connection>scm:git:https://github.com/ricemath/ricemath-linalg-small.git</connection>
