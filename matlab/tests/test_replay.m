@@ -13,7 +13,7 @@ end
 %!  if isempty(path)
 %!    error('test_replay:unset', 'RICEMATH_LINALG_SMALL_RESULTS is not set');
 %!  end
-%!end
+%!endfunction
 
 %!function text = to_decimal(low, high)
 %!  % The integer high * 2^64 + low as decimal text (no MATLAB-side math on results).
@@ -51,11 +51,11 @@ end
 %!  if negative
 %!    text = ['-' text];
 %!  end
-%!end
+%!endfunction
 
 %!function d = digits_of(value)
 %!  d = double(sprintf('%u', value)) - double('0');
-%!end
+%!endfunction
 
 %!function items = int_items(x)
 %!  % Items of an integer struct (low, high), in row-major order.
@@ -65,7 +65,7 @@ end
 %!  for k = 1:numel(low)
 %!    items{k} = ['i' to_decimal(low(k), high(k))];
 %!  end
-%!end
+%!endfunction
 
 %!function tok = split_commas(text)
 %!  if strcmp(text, '-')
@@ -73,7 +73,7 @@ end
 %!  else
 %!    tok = strsplit(text, ',');
 %!  end
-%!end
+%!endfunction
 
 %!function [a, b] = parse_args(name, text)
 %!  % Row-major integer slices become matrices; the items are i<n> or n<length>.
@@ -93,7 +93,7 @@ end
 %!      dim = str2double(tok{1}(2:end));
 %!      a = take_slice(tok, 2, dim, dim);
 %!  end
-%!end
+%!endfunction
 
 %!function [m, pos] = take_slice(tok, pos, rows, cols)
 %!  count = str2double(tok{pos}(2:end));
@@ -107,7 +107,7 @@ end
 %!  else
 %!    m = reshape(values, cols, rows).';
 %!  end
-%!end
+%!endfunction
 
 %!function [items, status, field] = run_row(name, args_text)
 %!  % Call the public wrapper; return the result items, the C status and the detail field.
@@ -147,7 +147,7 @@ end
 %!    case 'solve'
 %!      items = [int_items(r.out), int_items(r.result)];
 %!  end
-%!end
+%!endfunction
 
 %!function out = replay(path)
 %!  % Replay every R line; out holds counts and the first ten differences.
@@ -160,11 +160,11 @@ end
 %!  lines = strsplit(strtrim(text), "\n");
 %!  out = struct('lines', 0, 'end_count', -1, 'diffs', {{}}, 'differences', 0, 'names', {{}});
 %!  for k = 1:numel(lines)
-%!    f = strsplit(lines{k}, "\t", 'CollapseDelimiters', false);
-%!    if strcmp(f{1}, 'END')
-%!      out.end_count = str2double(f{2});
+%!    if strncmp(lines{k}, 'END ', 4)
+%!      out.end_count = str2double(lines{k}(5:end));
 %!      continue;
 %!    end
+%!    f = strsplit(lines{k}, "\t", 'CollapseDelimiters', false);
 %!    if ! strcmp(f{1}, 'R')
 %!      continue;
 %!    end
@@ -187,7 +187,7 @@ end
 %!      end
 %!    end
 %!  end
-%!end
+%!endfunction
 
 % The variable must be set: the failure message names it.
 %!test
