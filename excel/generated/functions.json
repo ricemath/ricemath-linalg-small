@@ -1,0 +1,160 @@
+{
+  "functions": [
+    {
+      "id": "DETERMINANT",
+      "name": "DETERMINANT",
+      "description": "Exact determinant of a square integer matrix.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Matrix entries, whole numbers that fit in 64 bits, as a range of n rows and n columns.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "n",
+          "description": "Number of rows and columns, a whole number from 0 to 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "RANK",
+      "name": "RANK",
+      "description": "Rank of an integer matrix over the rationals.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Matrix entries, whole numbers that fit in 64 bits, as a range of rows by columns.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "rows",
+          "description": "Number of rows, a whole number from 0 to 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "columns",
+          "description": "Number of columns, a whole number from 0 to 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "ECHELON",
+      "name": "ECHELON",
+      "description": "Reduced row echelon form of an integer matrix over the rationals.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Matrix entries, whole numbers that fit in 64 bits, as a range of rows by columns.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "rows",
+          "description": "Number of rows, a whole number from 0 to 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "columns",
+          "description": "Number of columns, a whole number from 0 to 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "POLYNOMIAL",
+      "name": "POLYNOMIAL",
+      "description": "Coefficients of the characteristic polynomial det(x I - A), highest power first.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Matrix entries, whole numbers that fit in 64 bits, as a range of n rows and n columns.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "n",
+          "description": "Number of rows and columns, a whole number from 0 to 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "SOLVE",
+      "name": "SOLVE",
+      "description": "Exact solution of A x = b: reduced numerators, then one positive denominator.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Matrix entries, whole numbers that fit in 64 bits, as a range of n rows and n columns.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "n",
+          "description": "Number of rows and columns, a whole number from 0 to 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "b",
+          "description": "Right side, whole numbers that fit in 64 bits, as a range of n entries.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "ADJUGATE",
+      "name": "ADJUGATE",
+      "description": "Adjugate of a square integer matrix.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Matrix entries, whole numbers that fit in 64 bits, as a range of n rows and n columns.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "n",
+          "description": "Number of rows and columns, a whole number from 0 to 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    }
+  ]
+}
