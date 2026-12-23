@@ -32,6 +32,7 @@ sub find_library {
 
 # Each record is built by record_layout_1 in its own package (it reads its caller).
 # Field order and types follow capi/include/ricemath_linalg_small.h.
+## no critic (Modules::ProhibitMultiplePackages) -- record_layout_1 reads its caller package
 package Math::RiceMath::LinalgSmall::FFI::Integer;
 
 sub layout {
