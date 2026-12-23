@@ -63,6 +63,7 @@ my %CODE;
 
 sub _record {
     my ( $name, %fields ) = @_;
+    Math::RiceMath::LinalgSmall::FFI::ffi();
     return Math::RiceMath::LinalgSmall::FFI::record_class($name)->new(%fields);
 }
 
