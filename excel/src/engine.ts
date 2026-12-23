@@ -2,6 +2,18 @@
 export interface Engine {
   determinant(a: readonly number[], n: number): bigint;
   rank(a: readonly number[], rows: number, columns: number): number;
+  rref(
+    a: readonly number[],
+    rows: number,
+    columns: number,
+  ): { rank: number; entries: { numerator: bigint; denominator: bigint }[] };
+  characteristicPolynomial(a: readonly number[], n: number): bigint[];
+  solve(
+    a: readonly number[],
+    n: number,
+    b: readonly number[],
+  ): { numerators: bigint[]; denominator: bigint };
+  adjugate(a: readonly number[], n: number): bigint[];
 }
 
 /** An Excel error code. */
