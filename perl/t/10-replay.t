@@ -48,3 +48,5 @@ note($_) for @differences[ 0 .. ( @differences > 10 ? 9 : $#differences ) ];
 is( \@differences, [], 'every R line has the same status, bits and detail field' );
 
 done_testing;
+
+1;
