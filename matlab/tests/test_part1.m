@@ -1,8 +1,8 @@
 function test_part1()
-%TEST_PART1 Tests of the generated functions; run by run_tests.m.
-%
-% Copyright (c) 2026 Kevin J. Rice
-error('run_tests() runs the %%! blocks of this file');
+    % TEST_PART1 Tests of the generated functions; run by run_tests.m.
+    %
+    % Copyright (c) 2026 Kevin J. Rice
+    error('run_tests() runs the %%! blocks of this file');
 end
 
 % Expected values come from one run of the Rust core (the example of docs/c-api.md).

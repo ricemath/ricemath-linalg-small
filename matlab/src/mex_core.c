@@ -97,8 +97,8 @@ static mxArray *rm_rationals(const rm_linalgsmall_rational *data, size_t rows, s
 
 static void rm_check_status(int32_t status, const rm_mex_args *g)
 {
-    char text[160];
     if (status != 0) {
+        char text[160];
         const size_t slot = (status > 0 && status < 6) ? (size_t)status : 0U;
         (void)snprintf(text, sizeof text, "%s: %s", (const char *)g->detail.argument,
                        (const char *)g->detail.reason);
@@ -143,8 +143,8 @@ static void rm_prepare(const rm_mex_entry *e, rm_mex_args *g, const mxArray *prh
     g->a.rows = rows;
     g->a.columns = columns;
     if (e->has_b != 0) {
-        g->b.data = rm_to_int64(prhs[2], (size_t)mxGetNumberOfElements(prhs[2]), 1U);
-        g->b.len = (size_t)mxGetNumberOfElements(prhs[2]);
+        g->b.data = rm_to_int64(prhs[2], mxGetNumberOfElements(prhs[2]), 1U);
+        g->b.len = mxGetNumberOfElements(prhs[2]);
     }
     g->work.len = rm_eval(e->work, len, rows);
     g->work.data = (uint8_t *)mxCalloc(g->work.len + 1U, 1U);
@@ -184,8 +184,8 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     if (e->has_b != 0 && (mxIsDouble(prhs[2]) == 0 || mxIsComplex(prhs[2]) != 0)) {
         rm_fail("invalid_input", "b must be a real array");
     }
-    const size_t rows = (size_t)mxGetM(prhs[1]);
-    const size_t columns = (size_t)mxGetN(prhs[1]);
+    const size_t rows = mxGetM(prhs[1]);
+    const size_t columns = mxGetN(prhs[1]);
     rm_mex_args g;
     rm_prepare(e, &g, prhs, rows, columns);
     rm_check_status(rm_mex_invoke(id, &g), &g);
