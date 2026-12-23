@@ -1,3 +1,5 @@
+library(rmathlinalgsmall)
+
 # Given generated cases, when each header function is called, then values agree.
 test_that("every generated fixture is replayed", {
   fixture <- Sys.getenv("RICEMATH_FIXTURES")

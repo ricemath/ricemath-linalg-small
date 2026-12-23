@@ -3,7 +3,7 @@
 # Offline on purpose: nothing here may reach the network. The last line of a green run is
 # "GATE GREEN".
 set -euo pipefail
-export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
+export PATH="$HOME/.local/rlang/bin:$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
 cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
 J="-j 2"
@@ -55,6 +55,15 @@ if [ -n "$(find wasm/js -name '*.js' 2>/dev/null || true)" ] && have tsc; then t
 step "Python wheel and fixture replay"
 python3 -I python/build_backend.py target/python-wheel
 python3 -I python/tests/check_wheel.py
+
+step "R package build, fixture replay and examples"
+have R
+have Rscript
+Rscript --vanilla -e 'if (!requireNamespace("testthat", quietly = TRUE)) stop("testthat is required")'
+mkdir -p target/r-library
+R CMD INSTALL --preclean --clean --library=target/r-library r
+RICEMATH_FIXTURES="$PWD/tests/fixtures/values.tsv" R_LIBS="$PWD/target/r-library" \
+  Rscript --vanilla -e 'library(rmathlinalgsmall); testthat::test_dir("r/tests/testthat", reporter = "summary", stop_on_failure = TRUE); example("linalg", package = "rmathlinalgsmall", character.only = TRUE, ask = FALSE)'
 
 step "Python lint v1"
 if have ruff; then ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort); fi
