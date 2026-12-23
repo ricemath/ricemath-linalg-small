@@ -58,7 +58,8 @@ static void Replay()
             switch (name)
             {
                 case "determinant":
-                    Check(fields[2].Length == 0 && (BigInteger)LinalgSmall.Determinant(a, rows) == BigInteger.Parse(fields[3]), line);
+                    BigInteger d = LinalgSmall.Determinant(a, rows);
+                    Check(fields[2].Length == 0 && d == BigInteger.Parse(fields[3]), line);
                     break;
                 case "solve":
                     {
@@ -71,10 +72,12 @@ static void Replay()
                     }
 
                 case "adjugate":
-                    Check(fields[2].Length == 0 && Values(LinalgSmall.Adjugate(a, rows)).SequenceEqual(Integers(fields[3])), line);
+                    BigInteger[] adj = Values(LinalgSmall.Adjugate(a, rows));
+                    Check(fields[2].Length == 0 && adj.SequenceEqual(Integers(fields[3])), line);
                     break;
                 case "rank":
-                    Check(fields[2].Length == 0 && LinalgSmall.Rank(a, rows, columns) == long.Parse(fields[3]), line);
+                    long rk = LinalgSmall.Rank(a, rows, columns);
+                    Check(fields[2].Length == 0 && rk == long.Parse(fields[3]), line);
                     break;
                 case "rref":
                     {
@@ -93,7 +96,8 @@ static void Replay()
                     }
 
                 case "characteristic_polynomial":
-                    Check(fields[2].Length == 0 && Values(LinalgSmall.CharacteristicPolynomial(a, rows)).SequenceEqual(Integers(fields[3])), line);
+                    BigInteger[] cp = Values(LinalgSmall.CharacteristicPolynomial(a, rows));
+                    Check(fields[2].Length == 0 && cp.SequenceEqual(Integers(fields[3])), line);
                     break;
                 default:
                     throw new InvalidOperationException("Unknown fixture " + name);
