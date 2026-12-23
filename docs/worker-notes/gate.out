@@ -11,3 +11,118 @@ fixtures: OK
 
 == lint standard v1
 lint standard v1: ok, 0 baseline exceptions
+lint standard v1: ok, 0 baseline exceptions
+
+== C lint v1
+    Finished `release` profile [optimized] target(s) in 0.08s
+1498 warnings generated.
+
+== wasm package build, types and Node fixtures
+    Finished `release` profile [optimized] target(s) in 0.04s
+TAP version 13
+# Subtest: every public Rust function has a JavaScript function and a type
+ok 1 - every public Rust function has a JavaScript function and a type
+  ---
+  duration_ms: 12.602515
+  type: 'test'
+  ...
+# Replayed 501 fixtures
+# Subtest: Node replays all generated fixtures
+ok 2 - Node replays all generated fixtures
+  ---
+  duration_ms: 43.197596
+  type: 'test'
+  ...
+# Subtest: errors name their argument and reason; buffers are released
+ok 3 - errors name their argument and reason; buffers are released
+  ---
+  duration_ms: 12.681167
+  type: 'test'
+  ...
+# Subtest: all documented function examples and empty shapes
+ok 4 - all documented function examples and empty shapes
+  ---
+  duration_ms: 0.717939
+  type: 'test'
+  ...
+# Subtest: full width integers, overflow and rejected arguments release memory
+ok 5 - full width integers, overflow and rejected arguments release memory
+  ---
+  duration_ms: 2.584891
+  type: 'test'
+  ...
+# Subtest: package version, files and licence texts match the repository
+ok 6 - package version, files and licence texts match the repository
+  ---
+  duration_ms: 11.584233
+  type: 'test'
+  ...
+# Subtest: initialization accepts bytes and compiled modules
+ok 7 - initialization accepts bytes and compiled modules
+  ---
+  duration_ms: 4.555205
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 214.614754
+
+== JavaScript lint v1
+
+== Java 22 binding, fixtures, loader and documentation
+    Finished `release` profile [optimized] target(s) in 0.01s
+JAVA GREEN: coverage, fixtures, errors, boundaries, page, four threads
+JAVA LOADER GREEN: property, environment, resource, system, missing
+JAVA POM GREEN: metadata, version, licences, sources, javadoc, no dependencies
+JAVA GREEN: coverage, fixtures, errors, boundaries, page, four threads
+
+== Python wheel and fixture replay
+    Finished `release` profile [optimized] target(s) in 0.03s
+pyrmathlinalgsmall-0.0.0-py3-none-linux_x86_64.whl
+test_cargo_fallback_arguments (test_build_backend.BuildBackendTests.test_cargo_fallback_arguments)
+Given no staged library, Cargo is found and gets the present arguments. ... ok
+test_missing_cargo_is_clear (test_build_backend.BuildBackendTests.test_missing_cargo_is_clear)
+Given no staged library or Cargo, the build reports the missing tool. ... ok
+test_missing_library_is_clear (test_build_backend.BuildBackendTests.test_missing_library_is_clear)
+Given a package with no library, import reports the missing C library. ... ok
+test_staged_copy_wheel_works_alone (test_build_backend.BuildBackendTests.test_staged_copy_wheel_works_alone)
+Given only a staged Python copy, its wheel holds one library and works alone. ... ok
+test_staged_library_does_not_start_cargo (test_build_backend.BuildBackendTests.test_staged_library_does_not_start_cargo)
+Given a staged library, building a wheel includes it without Cargo. ... ok
+test_coverage (test_package.PackageTests.test_coverage)
+Given public Rust functions, Python provides typed documented calls. ... ok
+test_empty_shapes (test_package.PackageTests.test_empty_shapes)
+Given zero dimensions, Python preserves each Rust empty result. ... ok
+test_errors (test_package.PackageTests.test_errors)
+Given rejected input, errors retain kind, name, and reason. ... ok
+test_fixtures (test_package.PackageTests.test_fixtures)
+Given generated fixtures, Python returns the exact expected values. ... ok
+test_four_threads (test_package.PackageTests.test_four_threads)
+Given four callers, each can replay the fixtures with private buffers. ... ok
+test_integer_bounds (test_package.PackageTests.test_integer_bounds)
+Given signed 64-bit limits, Python passes entries without truncation. ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.749s
+
+OK
+
+== R package build, fixture replay and examples
+4885 warnings generated.
+* installing *source* package ‘rmathlinalgsmall’ ...
+** this is package ‘rmathlinalgsmall’ version ‘0.0.0’
+** using staged installation
+    Finished `release` profile [optimized] target(s) in 0.02s
+** libs
+using C compiler: ‘x86_64-conda-linux-gnu-cc (conda-forge gcc 15.3.0-8) 15.3.0’
+x86_64-conda-linux-gnu-cc -I"/home/kevin/.local/rlang/lib/R/include" -DNDEBUG -I../../capi/include  -DNDEBUG -D_FORTIFY_SOURCE=2 -O2 -isystem /home/kevin/.local/rlang/include -I/home/kevin/.local/rlang/include -Wl,-rpath-link,/home/kevin/.local/rlang/lib    -fpic  -march=nocona -mtune=haswell -ftree-vectorize -fPIC -fstack-protector-strong -fno-plt -O2 -ffunction-sections -pipe -fno-merge-constants -isystem /home/kevin/.local/rlang/include -fdebug-prefix-map=/home/conda/feedstock_root/build_artifacts/r-base-split_1796332145915/work=/usr/local/src/conda/r-base-4.6.2 -fdebug-prefix-map=/home/kevin/.local/rlang=/usr/local/src/conda-prefix  -c linalg.c -o linalg.o
+x86_64-conda-linux-gnu-cc -shared -L/home/kevin/.local/rlang/lib/R/lib -Wl,-O2 -Wl,--sort-common -Wl,--as-needed -Wl,-z,relro -Wl,-z,now -Wl,--disable-new-dtags -Wl,--gc-sections -Wl,--allow-shlib-undefined -Wl,-rpath,/home/kevin/.local/rlang/lib -Wl,-rpath-link,/home/kevin/.local/rlang/lib -L/home/kevin/.local/rlang/lib -o rmathlinalgsmall.so linalg.o ../../target/release/libricemath_linalg_small_capi.a -ldl -lpthread -lm -L/home/kevin/.local/rlang/lib/R/lib -lR
+installing to /home/kevin/.cache/skybuild-keeper-runs/run-149814-b8a0ec51cd6f4bed8d52e4611f3e2a55/demand-89e4a46b8d0a42c58ee1fbb5012b8599-20261223-100122/work/target/r-library/00LOCK-r/00new/rmathlinalgsmall/libs
+** R
+** byte-compile and prepare package for lazy loading
