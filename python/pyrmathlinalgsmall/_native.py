@@ -83,15 +83,14 @@ class Detail(ct.Structure):
 
 
 def _load() -> ct.CDLL:
-    """Load only the native library shipped beside this module."""
+    """Load the packaged library, first from _lib/, then beside this module."""
     folder = Path(__file__).resolve().parent
     names = (
         "libricemath_linalg_small_capi.so",
         "libricemath_linalg_small_capi.dylib",
         "ricemath_linalg_small_capi.dll",
     )
-    for name in names:
-        path = folder / name
+    for path in (base / name for base in (folder / "_lib", folder) for name in names):
         if path.is_file():
             library = ct.CDLL(str(path))
             break

@@ -1,0 +1,4 @@
+pyrmathlinalgsmall/_lib/
+*.so
+*.dylib
+*.dll

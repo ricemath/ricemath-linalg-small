@@ -1,0 +1,22 @@
+name: Python wheels
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  platform-wheels:
+    uses: ricemath/ricemath-beams/.github/workflows/platform-wheels.yml@cf8d8115f098bbce09c3b430c688cb653932723a
+    with:
+      python-package: pyrmathlinalgsmall
+      package-kind: ctypes
+      library-stem: ricemath_linalg_small_capi
+      c-library-package: ricemath-linalg-small-capi
+      c-library-dir: capi
+      replay-package: ricemath-linalg-small
+      replay-results-variable: LINALGSMALL_REPLAY_RESULTS
+      test-command: python -m unittest discover -s python/tests -p test_package.py -v
