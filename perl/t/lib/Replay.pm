@@ -6,7 +6,8 @@ use Carp qw(croak);
 use Math::BigInt;
 use Exporter 'import';
 
-our @EXPORT_OK = qw(read_results parse_list call_row int_value render bits64 bits32 double_bits single_bits);
+our @EXPORT_OK
+    = qw(read_results parse_list call_row int_value render bits64 bits32 double_bits single_bits);
 
 # One entry for each function: the number of size arguments and slice arguments in the
 # shown argument list (sizes first, then slices), and the order of the public sub arguments.
@@ -88,7 +89,7 @@ sub parse_list {
 # Splits the shown arguments and orders them for the public sub.
 sub _arguments {
     my ( $function, $text ) = @_;
-    my $spec = $TABLE{$function} or croak "no table entry for $function";
+    my $spec  = $TABLE{$function} or croak "no table entry for $function";
     my @items = @{ parse_list($text) };
     my %got;
     for my $i ( 0 .. $spec->{sizes} - 1 ) {
@@ -114,7 +115,9 @@ my %SHAPE = (
     determinant => sub { return ( int_value( $_[0] ) ) },
     rref        => sub {
         my ($out) = @_;
-        return ( $out->{rank}, map { ( int_value( $_->{numerator} ), int_value( $_->{denominator} ) ) } @{ $out->{out} } );
+        return ( $out->{rank},
+            map { ( int_value( $_->{numerator} ), int_value( $_->{denominator} ) ) }
+                @{ $out->{out} } );
     },
     solve => sub {
         my ($out) = @_;
@@ -138,7 +141,9 @@ sub call_row {
         my $detail = $caught->field;
         return ( $caught->status, ( defined $detail && length $detail ? $detail : q{-} ), q{-} );
     }
-    my $shape = $SHAPE{$function} || sub { map { int_value($_) } @{ $_[0] } };
+    my $shape = $SHAPE{$function} || sub {
+        map { int_value($_) } @{ $_[0] };
+    };
     my @values = $shape->($out);
     return ( 0, q{-}, render(@values) );
 }
