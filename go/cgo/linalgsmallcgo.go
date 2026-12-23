@@ -24,11 +24,12 @@ const singularReason = "the matrix is singular"
 type lengths map[string][2]int
 
 // ptr returns the address of the first item of s, or nil for an empty slice.
+// It is the only use of unsafe: T and U have the same layout at the C boundary.
 func ptr[T, U any](s []T) *U {
 	if len(s) == 0 {
 		return nil
 	}
-	return (*U)(unsafe.Pointer(&s[0])) //nolint:gosec // the C boundary: T and U have the same layout
+	return (*U)(unsafe.Pointer(&s[0]))
 }
 
 func nonNegative(name string, v int) error {
