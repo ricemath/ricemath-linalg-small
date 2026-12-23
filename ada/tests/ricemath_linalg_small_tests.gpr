@@ -1,0 +1,19 @@
+with "aunit";
+with "../ricemath_linalg_small.gpr";
+
+project Ricemath_Linalg_Small_Tests is
+   Obj_Dir := external ("RICEMATH_ADA_OBJ", "obj");
+
+   for Source_Dirs use (".");
+   for Object_Dir use Obj_Dir & "/tests";
+   for Exec_Dir use Obj_Dir & "/tests";
+   for Main use ("tests_main.adb");
+
+   --  -gnatwK -gnatwC: the tests keep variables so the compiler does not
+   --  fold the checks away.
+   package Compiler is
+      for Default_Switches ("Ada") use
+        ("-gnat2022", "-gnatwa", "-gnatwe", "-gnata", "-gnatVa", "-gnatVF",
+         "-gnatwK", "-gnatwC", "-ffp-contract=off", "-O1");
+   end Compiler;
+end Ricemath_Linalg_Small_Tests;

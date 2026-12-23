@@ -227,6 +227,42 @@ if have_go "cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-end
   (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
 fi
 
+[ ! -d "$HOME/.local/opt/gnatcheck/gate-bin" ] || PATH="$PATH:$HOME/.local/opt/gnatcheck/gate-bin"
+
+require_tool() {
+  command -v "$1" >/dev/null 2>&1 || {
+    echo "gate: required tool is missing: $1"
+    exit 1
+  }
+}
+
+ADA_OBJ="$PWD/target/ada"
+ADA_X="-XRICEMATH_ADA_OBJ=$ADA_OBJ"
+ADA_TESTS=ada/tests/ricemath_linalg_small_tests.gpr
+
+step "Ada: required tools (gnat gprbuild gnatformat gnatcheck gnatprove aunit)"
+for tool in gnat gprbuild gnatformat gnatcheck gnatprove; do require_tool "$tool"; done
+gprbuild -p -P "$ADA_TESTS" "$ADA_X" -q || { echo "gate: required tool is missing: aunit"; exit 1; }
+
+step "Ada: build with warnings as errors (ada/)"
+gprbuild -p -P ada/ricemath_linalg_small.gpr "$ADA_X" -q
+gprbuild -p -P "$ADA_TESTS" "$ADA_X" -q
+
+step "Ada: gnatformat --check"
+gnatformat --check -P ada/ricemath_linalg_small.gpr "$ADA_X"
+
+step "Ada: gnatcheck"
+gnatcheck -P ada/ricemath_linalg_small.gpr "$ADA_X" -q -rules -from="$PWD/ada/gnatcheck.rules"
+
+step "Ada: gnatprove level 2 silver on the SPARK units"
+gnatprove -P ada/ricemath_linalg_small.gpr "$ADA_X" --level=2 --mode=silver -j2
+
+step "Ada: AUnit tests (Float and Long_Float)"
+"$ADA_OBJ/tests/tests_main"
+
+step "Ada: the build left no file under ada/"
+test -z "$(find ada \( -name '*.ali' -o -name '*.o' -o -name '*.out' -o -name obj -o -name gnatprove \) | head -1)" || { echo "gate: the Ada build left a file under ada/"; exit 1; }
+
 JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"; PATH="$JS_TOOLS/node_modules/.bin:$PATH"
 
 step "Excel: functions.json matches the JSDoc"
