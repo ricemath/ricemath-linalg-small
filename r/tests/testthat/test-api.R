@@ -11,15 +11,15 @@ test_that("every generated fixture is replayed", {
   for (i in seq_len(nrow(cases))) {
     row <- cases[i, ]
     fields <- strsplit(row$args, ";", fixed = TRUE)[[1]]
-    rectangular <- row$function %in% c("rank", "rref")
+    rectangular <- row[["function"]] %in% c("rank", "rref")
     args <- if (rectangular) {
       list(split_values(fields[3]), as.integer(fields[1]), as.integer(fields[2]))
     } else {
       list(split_values(fields[2]), as.integer(fields[1]))
     }
-    if (row$function == "solve") args[[3]] <- split_values(fields[3])
-    call <- getExportedValue("rmathlinalgsmall", row$function)
-    covered <- union(covered, row$function)
+    if (row[["function"]] == "solve") args[[3]] <- split_values(fields[3])
+    call <- getExportedValue("rmathlinalgsmall", row[["function"]])
+    covered <- union(covered, row[["function"]])
     if (nzchar(row$error)) {
       expect_error(do.call(call, args),
                    if (row$error == "overflow") "does not fit" else "singular")
@@ -27,12 +27,12 @@ test_that("every generated fixture is replayed", {
     }
     actual <- do.call(call, args)
     expected <- split_values(row$value)
-    if (row$function == "rank") {
+    if (row[["function"]] == "rank") {
       expect_identical(actual, as.integer(expected))
-    } else if (row$function == "solve") {
+    } else if (row[["function"]] == "solve") {
       expect_identical(actual$numerators, head(expected, -1))
       expect_identical(actual$denominator, tail(expected, 1))
-    } else if (row$function == "rref") {
+    } else if (row[["function"]] == "rref") {
       parts <- strsplit(expected, "/", fixed = TRUE)
       expect_identical(actual$numerators, vapply(parts, `[`, "", 1))
       expect_identical(actual$denominators,
