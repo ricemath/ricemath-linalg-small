@@ -1,0 +1,3 @@
+LINALGSMALL-PERL-2: fix perlcritic complex map and perltidy layout
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
