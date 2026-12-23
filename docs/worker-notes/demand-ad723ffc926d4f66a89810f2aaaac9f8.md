@@ -8,3 +8,4 @@
 - 2026-12-23T20:02:24Z launcher: no commit for 61 s; 611 s elapsed. Files changed so far: ada/gnatcheck.rules, ada/ricemath_linalg_small.gpr, docs/worker-notes/demand-ad723ffc926d4f66a89810f2aaaac9f8.md, tools/gate.sh.
 - 2026-12-23T20:03:26Z launcher: no commit for 61 s; 673 s elapsed. Files changed so far: ada/gnatcheck.rules, ada/ricemath_linalg_small.gpr, docs/worker-notes/demand-ad723ffc926d4f66a89810f2aaaac9f8.md, tools/gate.sh.
 - 2026-12-23T20:04:27Z launcher: no commit for 61 s; 735 s elapsed. Files changed so far: ada/gnatcheck.rules, ada/ricemath_linalg_small.gpr, docs/worker-notes/demand-ad723ffc926d4f66a89810f2aaaac9f8.md, tools/gate.sh.
+- 2026-12-23T20:08:30Z launcher: no commit for 60 s; 978 s elapsed. Files changed so far: ada/gnatcheck.rules, ada/ricemath_linalg_small.gpr, ada/src/ricemath_linalg_small.adb, docs/worker-notes/demand-ad723ffc926d4f66a89810f2aaaac9f8.md, tools/gate.sh.
