@@ -3,8 +3,11 @@ package body Ricemath_Linalg_Small
   with SPARK_Mode => Off
 is
 
+   function Pad (S : String) return Name_Text;
+   function Img (N : Natural) return String;
+
    function Pad (S : String) return Name_Text is
-      R : Name_Text := (others => ' ');
+      R : Name_Text := [others => ' '];
    begin
       R (1 .. S'Length) := S;
       return R;

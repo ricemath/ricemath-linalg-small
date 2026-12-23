@@ -26,19 +26,19 @@ is
    type Error (Kind : Error_Kind := Singular) is record
       case Kind is
          when Invalid_Input =>
-            Input_Name     : Name_Text := (others => ' ');
+            Input_Name     : Name_Text := [others => ' '];
             Input_Name_Len : Natural range 0 .. Max_Name := 0;
-            Reason         : Name_Text := (others => ' ');
+            Reason         : Name_Text := [others => ' '];
             Reason_Len     : Natural range 0 .. Max_Name := 0;
 
          when Length =>
-            Arg_Name     : Name_Text := (others => ' ');
+            Arg_Name     : Name_Text := [others => ' '];
             Arg_Name_Len : Natural range 0 .. Max_Name := 0;
             Expected     : Natural := 0;
             Found        : Natural := 0;
 
          when Overflow =>
-            Function_Name     : Name_Text := (others => ' ');
+            Function_Name     : Name_Text := [others => ' '];
             Function_Name_Len : Natural range 0 .. Max_Name := 0;
 
          when Singular | Writer_Failed =>

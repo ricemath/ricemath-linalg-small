@@ -9,9 +9,11 @@ project Ricemath_Linalg_Small_Tests is
    for Exec_Dir use Obj_Dir & "/tests";
    for Main use ("tests_main.adb");
 
+   --  -gnatwK -gnatwC: the tests keep variables so the compiler does not
+   --  fold the checks away.
    package Compiler is
       for Default_Switches ("Ada") use
         ("-gnat2022", "-gnatwa", "-gnatwe", "-gnata", "-gnatVa", "-gnatVF",
-         "-ffp-contract=off", "-O1");
+         "-gnatwK", "-gnatwC", "-ffp-contract=off", "-O1");
    end Compiler;
 end Ricemath_Linalg_Small_Tests;

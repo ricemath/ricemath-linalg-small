@@ -55,20 +55,27 @@ procedure Tests_Main is
       Assert
         (Ratio'(others => <>) = (Numerator => 0, Denominator => 1), "ratio");
       --  Constants are the same for both float types.
-      Assert (Float_Types.Zero = 0.0 and Float_Types.One = 1.0, "float");
-      Assert (Long_Types.Zero = 0.0 and Long_Types.One = 1.0, "long float");
       Assert
-        (Long_Types.To_Real (0.1) = 0.1
-         and Float_Types.To_Real (0.1) = Float (0.1),
+        (Float_Types.Zero = Float (Zero_Long)
+         and Float_Types.One = Float (One_Long),
+         "float");
+      Assert
+        (Long_Types.Zero = Zero_Long and Long_Types.One = One_Long,
+         "long float");
+      Assert
+        (Long_Types.To_Real (Tenth) = Tenth
+         and Float_Types.To_Real (Tenth) = Float (Tenth),
          "to_real");
    end Run_Test;
 
+   The_Case  : aliased Case_Type;
+   The_Suite : aliased AUnit.Test_Suites.Test_Suite;
+
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
-      S : constant AUnit.Test_Suites.Access_Test_Suite :=
-        new AUnit.Test_Suites.Test_Suite;
    begin
-      S.Add_Test (new Case_Type);
-      return S;
+      --  Unchecked_Access: the case lives as long as the main program.
+      The_Suite.Add_Test (The_Case'Unchecked_Access);
+      return The_Suite'Unchecked_Access;
    end Suite;
 
    procedure Run is new AUnit.Run.Test_Runner (Suite);
