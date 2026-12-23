@@ -25,12 +25,17 @@ my @LINES = (
     'solve a,n,b,work,out a,b,work,out_int,res_int denominator n',
     'adjugate a,n,work,out a,work,out_int - len',
 );
-my @TABLE = map {
-    my ( $name, $names, $kinds, $result, $rule ) = split /\s+/xms;
-    [   $name, "rm_linalgsmall_$name", [ split /,/xms, $names ], [ split /,/xms, $kinds ],
+
+sub _table_line {
+    my ($line) = @_;
+    my ( $name, $names, $kinds, $result, $rule ) = split /\s+/xms, $line;
+    return [
+        $name,                             "rm_linalgsmall_$name",
+        [ split /,/xms, $names ],          [ split /,/xms, $kinds ],
         $result eq q{-} ? undef : $result, $DEFAULT{$rule}
-    ]
-} @LINES;
+    ];
+}
+my @TABLE = map { _table_line($_) } @LINES;
 
 our @EXPORT_OK = map { $_->[0] } @TABLE;
 
@@ -70,14 +75,14 @@ sub _region {
 }
 
 sub _plain_text {
-    my ($text) = @_;
+    my ($text)  = @_;
     my ($plain) = split /\0/xms, $text // q{};
     return $plain // q{};
 }
 
 sub _throw {
-    my ( $status, $detail ) = @_;
-    my ( $class, $kind_name ) = @{ $STATUS_CLASS{$status} // [ 'Internal', 'internal' ] };
+    my ( $status, $detail )    = @_;
+    my ( $class,  $kind_name ) = @{ $STATUS_CLASS{$status} // [ 'Internal', 'internal' ] };
     return "Math::RiceMath::LinalgSmall::Error::$class"->throw(
         status    => $status,
         kind      => $detail->kind,
@@ -102,7 +107,7 @@ sub _unpack_out {
     my @words = unpack '(QqQq)*', $bytes;
     return [
         map {
-            {   numerator   => _integer( @words[ 4 * $_, 4 * $_ + 1 ] ),
+            {   numerator   => _integer( @words[ 4 * $_,     4 * $_ + 1 ] ),
                 denominator => _integer( @words[ 4 * $_ + 2, 4 * $_ + 3 ] ),
             }
         } 0 .. @words / 4 - 1
@@ -132,20 +137,21 @@ sub _matrix_argument {
 
 sub _work_argument {
     my ( $v, $state ) = @_;
-    my $n    = $state->{n};
-    my $size = $v->{work} // ( 64 * ( $state->{len} + $n + 2 ) + 16 * $n * ( $n + 1 ) + 15 );
+    my $n       = $state->{n};
+    my $size    = $v->{work} // ( 64 * ( $state->{len} + $n + 2 ) + 16 * $n * ( $n + 1 ) + 15 );
     my $pointer = _region( "\0" x $size, $state->{keep} );
     return _record( 'Buffer', data => $pointer, len => $size );
 }
 
 sub _out_argument {
     my ( $kind, $v, $state ) = @_;
-    my $count = $v->{out} // $state->{default}->( $state->{len}, $state->{n} );
-    my $width = $kind eq 'out_int' ? 16 : 32;
+    my $count   = $v->{out} // $state->{default}->( $state->{len}, $state->{n} );
+    my $width   = $kind eq 'out_int' ? 16 : 32;
     my $pointer = _region( "\0" x ( $width * $count ), $state->{keep} );
     $state->{out_kind}  = $kind;
     $state->{out_index} = $#{ $state->{keep} };
-    return _record( $kind eq 'out_int' ? 'Integers' : 'Rationals', data => $pointer, len => $count );
+    return _record( $kind eq 'out_int' ? 'Integers' : 'Rationals', data => $pointer,
+        len => $count );
 }
 
 # Builds the C argument of one kind.
@@ -187,8 +193,8 @@ sub _call {
     my $state = {
         keep    => [],
         len     => scalar @{ $v{a} // [] },
-        n       => $v{n} // $v{rows} // 0,
-        default => $default // sub { 0 },
+        n       => $v{n}    // $v{rows} // 0,
+        default => $default // sub {0},
     };
     my @args   = map { _argument( $_, \%v, $state ) } @{$kinds};
     my $detail = _record('Detail');
