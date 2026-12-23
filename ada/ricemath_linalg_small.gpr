@@ -10,8 +10,4 @@ project Ricemath_Linalg_Small is
         ("-gnat2022", "-gnatwa", "-gnatwe", "-gnata", "-gnatVa", "-gnatVF",
          "-gnaty", "-ffp-contract=off", "-O1");
    end Compiler;
-
-   package Check is
-      for Default_Switches ("Ada") use ("-rules", "-from=gnatcheck.rules");
-   end Check;
 end Ricemath_Linalg_Small;

@@ -252,7 +252,7 @@ step "Ada: gnatformat --check"
 gnatformat --check -P ada/ricemath_linalg_small.gpr "$ADA_X"
 
 step "Ada: gnatcheck"
-gnatcheck -P ada/ricemath_linalg_small.gpr "$ADA_X" -q -rules -from=ada/gnatcheck.rules
+gnatcheck -P ada/ricemath_linalg_small.gpr "$ADA_X" -q -rules -from="$PWD/ada/gnatcheck.rules"
 
 step "Ada: gnatprove level 2 silver on the SPARK units"
 gnatprove -P ada/ricemath_linalg_small.gpr "$ADA_X" --level=2 --mode=silver -j2
