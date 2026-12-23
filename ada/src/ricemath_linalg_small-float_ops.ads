@@ -5,6 +5,12 @@ generic
    type Real is digits <>;
 package Ricemath_Linalg_Small.Float_Ops with SPARK_Mode => Off is
 
+   function Pos_Inf return Real;
+   --  Positive infinity.
+
+   function Nan return Real;
+   --  A value that is not a number.
+
    function Is_Nan (X : Real) return Boolean;
    --  True when X is not a number.
 
