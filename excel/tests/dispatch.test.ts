@@ -16,11 +16,13 @@ const A = [
 const FLAT = [2, 1, 7, 5];
 let wrapper: Wrapper;
 
-describe('dispatch', () => {
-  it('engine() throws before setEngine', () => {
+void describe('no engine', () => {
+  void it('engine() throws before setEngine', () => {
     assert.throws(() => engine(), /setEngine/);
   });
+});
 
+void describe('dispatch', () => {
   before(async (): Promise<void> => {
     const path = process.env['RICEMATH_LINALG_SMALL_WASM'];
     assert.ok(path, 'RICEMATH_LINALG_SMALL_WASM must be set');
@@ -30,12 +32,12 @@ describe('dispatch', () => {
     setErrorFactory((code: string, message: string): Error => new Error(`${code} ${message}`));
   });
 
-  it('determinant equals the wrapper', () => {
+  void it('determinant equals the wrapper', () => {
     assert.equal(determinant(A, 2), Number(wrapper.determinant(FLAT, 2)));
     assert.equal(determinant(A, 2), 3);
   });
 
-  it('rank equals the wrapper', () => {
+  void it('rank equals the wrapper', () => {
     const singular = [
       [1, 2],
       [2, 4],
@@ -44,13 +46,13 @@ describe('dispatch', () => {
     assert.equal(rank(singular, 2, 2), 1);
   });
 
-  it('an invalid input throws #NUM! naming the input', () => {
+  void it('an invalid input throws #NUM! naming the input', () => {
     assert.throws(() => determinant(A, 3), /#NUM! a/);
     assert.throws(() => determinant(A, 1.5), /#NUM! n/);
     assert.throws(() => rank([[Number.NaN]], 1, 1), /#NUM! a/);
   });
 
-  it('a result above 2^53 is digit text', () => {
+  void it('a result above 2^53 is digit text', () => {
     const big = 2 ** 52;
     const m = [
       [big, 0],
