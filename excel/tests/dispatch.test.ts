@@ -24,9 +24,10 @@ void describe('no engine', () => {
 
 void describe('dispatch', () => {
   before(async (): Promise<void> => {
-    const path = process.env['RICEMATH_LINALG_SMALL_WASM'];
+    const path = process.env.RICEMATH_LINALG_SMALL_WASM;
     assert.ok(path, 'RICEMATH_LINALG_SMALL_WASM must be set');
-    wrapper = (await import('../../wasm/js/linalg.js')) as unknown as Wrapper;
+    const loaded: unknown = await import('../../wasm/js/linalg.js');
+    wrapper = loaded as Wrapper;
     await wrapper.init(readFileSync(path));
     setEngine(wrapper);
     setErrorFactory((code: string, message: string): Error => new Error(`${code} ${message}`));
