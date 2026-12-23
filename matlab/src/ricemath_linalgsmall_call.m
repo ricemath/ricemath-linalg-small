@@ -22,7 +22,7 @@ function [r, err] = ricemath_linalgsmall_call(name, varargin)
         r = ricemath_linalgsmall_mex(name, args{:});
     catch caught
         prefix = 'ricemath:linalgsmall:';
-        if ! strncmp(caught.identifier, prefix, numel(prefix))
+        if ~strncmp(caught.identifier, prefix, numel(prefix))
             rethrow(caught);
         end
         % Octave puts the name of the MEX file before the message text.
@@ -45,12 +45,12 @@ function err = error_struct(kind_name, message)
     err = struct('status', status, 'kind_name', kind_name, 'message', message, ...
                  'argument', '', 'reason', '');
     tok = regexp(message, '^([^:]*): (.*)$', 'tokens', 'once');
-    if ! isempty(tok)
+    if ~isempty(tok)
         err.argument = tok{1};
         err.reason = tok{2};
     end
     tok = regexp(err.reason, '^length (\d+), expected (\d+)$', 'tokens', 'once');
-    if ! isempty(tok)
+    if ~isempty(tok)
         err.found = str2double(tok{1});
         err.expected = str2double(tok{2});
     end
