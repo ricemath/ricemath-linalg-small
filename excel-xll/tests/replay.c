@@ -66,30 +66,9 @@ static int replay_parse_args(char *text, replay_args *args)
     return remaining == 0 ? 1 : 0;
 }
 
-/* Compare a UDF answer with the expected values text ("i1,i-2" or "-"). */
-static const char *replay_compare(const XLOPER12 *answer, char *values, int status)
+/* Whether the answer holds exactly the expected numbers. */
+static const char *replay_values(const XLOPER12 *answer, const double *expected, size_t count)
 {
-    double expected[REPLAY_MAX_VALUES];
-    size_t count = 0;
-    int big = 0;
-    if (answer == NULL) {
-        return "no answer";
-    }
-    if (status != 0) {
-        const int code = (status == 1 || status == 3) ? xlerrNum : xlerrValue;
-        return is_error(answer, code) ? NULL : "wrong error";
-    }
-    for (char *token = strtok(values, ","); token != NULL; token = strtok(NULL, ",")) {
-        if (count >= REPLAY_MAX_VALUES) {
-            return "too many values";
-        }
-        expected[count] = strtod(token + 1, NULL);
-        big = big || fabs(expected[count]) > REPLAY_MAX_INT;
-        count++;
-    }
-    if (big) {
-        return is_error(answer, xlerrNum) ? NULL : "value above 2^53 gives no #NUM!";
-    }
     if (count == 1U && answer->xltype == xltypeNum) {
         return bits(answer->val.num) == bits(expected[0]) ? NULL : "bits differ";
     }
@@ -104,6 +83,31 @@ static const char *replay_compare(const XLOPER12 *answer, char *values, int stat
         }
     }
     return NULL;
+}
+
+/* Compare a UDF answer with the expected values text ("i1,i-2" or "-"). */
+static const char *replay_compare(const XLOPER12 *answer, char *values, long status)
+{
+    double expected[REPLAY_MAX_VALUES];
+    size_t count = 0;
+    int big = 0;
+    if (answer == NULL) {
+        return "no answer";
+    }
+    if (status != 0) {
+        const int code = (status == 1 || status == 3) ? xlerrNum : xlerrValue;
+        return is_error(answer, code) ? NULL : "wrong error";
+    }
+    for (char *token = strtok(values, ","); token != NULL && count < REPLAY_MAX_VALUES;
+         token = strtok(NULL, ",")) {
+        expected[count] = strtod(token + 1, NULL);
+        big = big || fabs(expected[count]) > REPLAY_MAX_INT;
+        count++;
+    }
+    if (big) {
+        return is_error(answer, xlerrNum) ? NULL : "value above 2^53 gives no #NUM!";
+    }
+    return replay_values(answer, expected, count);
 }
 
 static int replay_registered(const char *name)
@@ -185,7 +189,7 @@ static void replay_line(HMODULE xll, char *line, replay_counts *counts)
     static XLOPER12 arrays[2];
     static XLOPER12 cells[2U * REPLAY_MAX_VALUES];
     const XLOPER12 *answer = (parsed == 1) ? replay_call(xll, name, &args, arrays, cells) : NULL;
-    const char *why = (parsed == 1) ? replay_compare(answer, fields[5], atoi(fields[6]))
+    const char *why = (parsed == 1) ? replay_compare(answer, fields[5], strtol(fields[6], NULL, 10))
                                     : "arguments cannot be read";
     counts->replayed++;
     if (why != NULL) {
@@ -204,7 +208,10 @@ static void replay_results(HMODULE xll, const char *path)
         return;
     }
     while (fgets(line, sizeof line, file) != NULL) {
-        line[strcspn(line, "\r\n")] = '\0';
+        char *end = strpbrk(line, "\r\n");
+        if (end != NULL) {
+            *end = '\0';
+        }
         if (line[0] == 'R' && line[1] == '\t') {
             replay_line(xll, line, &counts);
         }

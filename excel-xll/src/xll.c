@@ -283,7 +283,7 @@ static int32_t job_prepare(job *work_job, const XLOPER12 *a, double rows, double
     if (code >= 0) {
         return code;
     }
-    if (out_len > XLL_MAX_OUT / 2U) {
+    if (out_len >= XLL_MAX_OUT / 2U) {
         return xlerrNum;
     }
     work_job->out_len = out_len;
