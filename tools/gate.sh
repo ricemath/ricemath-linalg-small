@@ -330,7 +330,7 @@ if ! have octave || ! have mkoctfile; then
 else
   cargo build --offline --locked $J --release -p ricemath-linalg-small-capi
   mkdir -p target/matlab
-  CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_linalg_small_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_linalgsmall_mex.mex
+  CFLAGS="-std=c99 -O2 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_linalg_small_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_linalgsmall_mex.mex
   if [ -f wasm/examples/fixture_results.rs ]; then
     cargo run --offline --locked $J --quiet -p ricemath-linalg-small-wasm --example fixture_results > target/matlab/fixture_results.tsv
   else
