@@ -77,3 +77,86 @@ ok 7 - initialization accepts bytes and compiled modules
 
 == Java 22 binding, fixtures, loader and documentation
     Finished `release` profile [optimized] target(s) in 0.01s
+JAVA GREEN: coverage, fixtures, errors, boundaries, page, four threads
+JAVA LOADER GREEN: property, environment, resource, system, missing
+JAVA POM GREEN: metadata, version, licences, sources, javadoc, no dependencies
+JAVA GREEN: coverage, fixtures, errors, boundaries, page, four threads
+
+== Python wheel and fixture replay
+    Finished `release` profile [optimized] target(s) in 0.03s
+pyrmathlinalgsmall-0.0.0-py3-none-linux_x86_64.whl
+test_cargo_fallback_arguments (test_build_backend.BuildBackendTests.test_cargo_fallback_arguments)
+Given no staged library, Cargo is found and gets the present arguments. ... ok
+test_missing_cargo_is_clear (test_build_backend.BuildBackendTests.test_missing_cargo_is_clear)
+Given no staged library or Cargo, the build reports the missing tool. ... ok
+test_missing_library_is_clear (test_build_backend.BuildBackendTests.test_missing_library_is_clear)
+Given a package with no library, import reports the missing C library. ... ok
+test_staged_copy_wheel_works_alone (test_build_backend.BuildBackendTests.test_staged_copy_wheel_works_alone)
+Given only a staged Python copy, its wheel holds one library and works alone. ... ok
+test_staged_library_does_not_start_cargo (test_build_backend.BuildBackendTests.test_staged_library_does_not_start_cargo)
+Given a staged library, building a wheel includes it without Cargo. ... ok
+test_coverage (test_package.PackageTests.test_coverage)
+Given public Rust functions, Python provides typed documented calls. ... ok
+test_empty_shapes (test_package.PackageTests.test_empty_shapes)
+Given zero dimensions, Python preserves each Rust empty result. ... ok
+test_errors (test_package.PackageTests.test_errors)
+Given rejected input, errors retain kind, name, and reason. ... ok
+test_fixtures (test_package.PackageTests.test_fixtures)
+Given generated fixtures, Python returns the exact expected values. ... ok
+test_four_threads (test_package.PackageTests.test_four_threads)
+Given four callers, each can replay the fixtures with private buffers. ... ok
+test_integer_bounds (test_package.PackageTests.test_integer_bounds)
+Given signed 64-bit limits, Python passes entries without truncation. ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.743s
+
+OK
+
+== R package build, fixture replay and examples
+4885 warnings generated.
+* installing *source* package ‘rmathlinalgsmall’ ...
+** this is package ‘rmathlinalgsmall’ version ‘0.0.0’
+** using staged installation
+    Finished `release` profile [optimized] target(s) in 0.01s
+** libs
+using C compiler: ‘x86_64-conda-linux-gnu-cc (conda-forge gcc 15.3.0-8) 15.3.0’
+x86_64-conda-linux-gnu-cc -I"/home/kevin/.local/rlang/lib/R/include" -DNDEBUG -I../../capi/include  -DNDEBUG -D_FORTIFY_SOURCE=2 -O2 -isystem /home/kevin/.local/rlang/include -I/home/kevin/.local/rlang/include -Wl,-rpath-link,/home/kevin/.local/rlang/lib    -fpic  -march=nocona -mtune=haswell -ftree-vectorize -fPIC -fstack-protector-strong -fno-plt -O2 -ffunction-sections -pipe -fno-merge-constants -isystem /home/kevin/.local/rlang/include -fdebug-prefix-map=/home/conda/feedstock_root/build_artifacts/r-base-split_1796332145915/work=/usr/local/src/conda/r-base-4.6.2 -fdebug-prefix-map=/home/kevin/.local/rlang=/usr/local/src/conda-prefix  -c linalg.c -o linalg.o
+x86_64-conda-linux-gnu-cc -shared -L/home/kevin/.local/rlang/lib/R/lib -Wl,-O2 -Wl,--sort-common -Wl,--as-needed -Wl,-z,relro -Wl,-z,now -Wl,--disable-new-dtags -Wl,--gc-sections -Wl,--allow-shlib-undefined -Wl,-rpath,/home/kevin/.local/rlang/lib -Wl,-rpath-link,/home/kevin/.local/rlang/lib -L/home/kevin/.local/rlang/lib -o rmathlinalgsmall.so linalg.o ../../target/release/libricemath_linalg_small_capi.a -ldl -lpthread -lm -L/home/kevin/.local/rlang/lib/R/lib -lR
+installing to /home/kevin/.cache/skybuild-keeper-runs/run-149814-b8a0ec51cd6f4bed8d52e4611f3e2a55/demand-89e4a46b8d0a42c58ee1fbb5012b8599-20261223-100122/work/target/r-library/00LOCK-r/00new/rmathlinalgsmall/libs
+** R
+** byte-compile and prepare package for lazy loading
+** help
+*** installing help indices
+** building package indices
+** testing if installed package can be loaded from temporary location
+** checking absolute paths in shared objects and dynamic libraries
+** testing if installed package can be loaded from final location
+** testing if installed package keeps a record of temporary installation path
+* DONE (rmathlinalgsmall)
+
+Attaching package: ‘rmathlinalgsmall’
+
+The following objects are masked from ‘package:base’:
+
+    determinant, rank, solve
+
+api: ......................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+
+══ DONE ════════════════════════════════════════════════════════════════════════
+
+linalg> stopifnot(identical(rmathlinalgsmall::determinant(c(3, 8, 4, 6), 2), "-14"))
+
+linalg> stopifnot(identical(rmathlinalgsmall::solve("2", 1, "3"),
+linalg+                    list(numerators = "3", denominator = "2")))
+
+linalg> stopifnot(identical(rmathlinalgsmall::adjugate("2", 1), "1"))
+
+linalg> stopifnot(identical(rmathlinalgsmall::characteristic_polynomial("2", 1),
+linalg+                    c("1", "-2")))
+
+linalg> stopifnot(identical(rmathlinalgsmall::rank(c(1, 2, 2, 4), 2, 2), 1L))
+
+linalg> stopifnot(identical(rmathlinalgsmall::rref(c(1, 2), 1, 2),
+linalg+                    list(rank = 1L, numerators = c("1", "2"),
+linalg+                         denominators = c("1", "1"))))
