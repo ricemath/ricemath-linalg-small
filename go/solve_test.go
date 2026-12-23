@@ -2,6 +2,7 @@ package linalgsmall
 
 import (
 	"errors"
+	"io/fs"
 	"math"
 	"math/big"
 	"os"
@@ -166,7 +167,7 @@ func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	re := regexp.MustCompile(`(?m)^pub fn (\w+)`)
 	var found []string
 	for _, file := range []string{"determinant", "echelon", "polynomial", "solve"} {
-		data, err := os.ReadFile("../src/" + file + ".rs") //nolint:gosec // the names come from the list above
+		data, err := fs.ReadFile(os.DirFS("../src"), file+".rs")
 		if err != nil {
 			t.Fatal(err)
 		}

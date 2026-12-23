@@ -57,7 +57,9 @@ func CharacteristicPolynomial(a []int64, n int, work, out []big.Int) error {
 		if err := c.err(); err != nil {
 			return err
 		}
-		out[k].Set(coef) //nolint:gosec // out has n+1 items and k <= n
+		if k < len(out) {
+			out[k].Set(coef)
+		}
 		if k < n {
 			nextMatrix(c, m, p, n, coef)
 			if err := c.err(); err != nil {
