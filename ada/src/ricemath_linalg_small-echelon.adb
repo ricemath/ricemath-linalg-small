@@ -158,7 +158,7 @@ is
    end Product;
 
    procedure Difference (A, B : Ratio; R : out Ratio; Ok : out Boolean) is
-      Common : U128 :=
+      Common : constant U128 :=
         Gcd (Magnitude (A.Denominator), Magnitude (B.Denominator));
       C      : Int128;
       Left   : Int128;
