@@ -1,0 +1,168 @@
+package com.ricemath.linalgsmall;
+
+import java.math.BigInteger;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+
+/** Plain Java acceptance checks. No external test library is used. */
+public final class BindingTest {
+    private BindingTest() {}
+
+    /** Run coverage, fixture, error, page, and concurrent replay checks.
+     * @param args unused
+     * @throws Exception if a check fails
+     */
+    public static void main(String[] args) throws Exception {
+        coverage();
+        replay();
+        errors();
+        boundaries();
+        page();
+        var start = new CyclicBarrier(4);
+        try (var pool = Executors.newFixedThreadPool(4)) {
+            Callable<Void> task = () -> { start.await(); replay(); return null; };
+            for (var result : pool.invokeAll(List.of(task, task, task, task))) result.get();
+        }
+        System.out.println("JAVA GREEN: coverage, fixtures, errors, boundaries, page, four threads");
+    }
+
+    private static void check(boolean condition, String message) {
+        if (!condition) throw new AssertionError(message);
+    }
+
+    private static void coverage() throws Exception {
+        // Given the header, when exports are read, then each has a method or a named exception.
+        var header = Files.readString(Path.of("capi/include/ricemath_linalg_small.h"));
+        var page = Files.readString(Path.of("java/README.md"));
+        Set<String> methods = Arrays.stream(LinalgSmall.class.getDeclaredMethods())
+            .filter(m -> java.lang.reflect.Modifier.isPublic(m.getModifiers()))
+            .map(m -> m.getName()).collect(Collectors.toSet());
+        var matcher = Pattern.compile("int32_t rm_linalgsmall_(\\w+)\\(").matcher(header);
+        int count = 0;
+        while (matcher.find()) {
+            String export = matcher.group(1);
+            var words = export.split("_");
+            var camel = new StringBuilder(words[0]);
+            for (int i = 1; i < words.length; i++) {
+                camel.append(Character.toUpperCase(words[i].charAt(0))).append(words[i].substring(1));
+            }
+            check(methods.contains(camel.toString()) || page.contains("Unavailable: `" + export + "` — "), export);
+            check(page.contains("`" + camel + "("), "Page omits " + export);
+            count++;
+        }
+        check(count > 0, "No header functions found");
+    }
+
+    private static long[] longs(String text) {
+        return text.isEmpty() ? new long[0] : Arrays.stream(text.split(",")).mapToLong(Long::parseLong).toArray();
+    }
+
+    private static List<BigInteger> integers(String text) {
+        return text.isEmpty() ? List.of() : Arrays.stream(text.split(",")).map(BigInteger::new).toList();
+    }
+
+    private static List<BigInteger> values(List<LinalgSmall.Integer128> list) {
+        return list.stream().map(LinalgSmall.Integer128::value).toList();
+    }
+
+    private static void replay() throws Exception {
+        // Given generated fixtures, when Java calls C, then all values agree exactly.
+        var lines = Files.readAllLines(Path.of("tests/fixtures/values.tsv"));
+        for (String line : lines.subList(2, lines.size())) {
+            var fields = line.split("\t", -1);
+            var args = fields[1].split(";", -1);
+            String name = fields[0];
+            int rows = Integer.parseInt(args[0]);
+            boolean rectangular = name.equals("rank") || name.equals("rref");
+            int columns = rectangular ? Integer.parseInt(args[1]) : rows;
+            long[] a = longs(args[rectangular ? 2 : 1]);
+            try {
+                Object actual = switch (name) {
+                    case "determinant" -> LinalgSmall.determinant(a, rows).value();
+                    case "solve" -> LinalgSmall.solve(a, rows, longs(args[2]));
+                    case "adjugate" -> values(LinalgSmall.adjugate(a, rows));
+                    case "rank" -> BigInteger.valueOf(LinalgSmall.rank(a, rows, columns));
+                    case "rref" -> LinalgSmall.rref(a, rows, columns);
+                    case "characteristic_polynomial" -> values(LinalgSmall.characteristicPolynomial(a, rows));
+                    default -> throw new AssertionError("Unknown fixture " + name);
+                };
+                check(fields[2].isEmpty(), "Expected error: " + line);
+                if (actual instanceof LinalgSmall.Solution solution) {
+                    var expected = integers(fields[3]);
+                    check(values(solution.numerators()).equals(expected.subList(0, expected.size() - 1)), line);
+                    check(solution.denominator().value().equals(expected.getLast()), line);
+                } else if (actual instanceof LinalgSmall.RowReduction reduced) {
+                    var expected = fields[3].isEmpty() ? new String[0] : fields[3].split(",");
+                    check(reduced.values().size() == expected.length, line);
+                    for (int i = 0; i < expected.length; i++) {
+                        var pair = expected[i].split("/");
+                        var ratio = reduced.values().get(i);
+                        check(ratio.numerator().value().equals(new BigInteger(pair[0])), line);
+                        check(ratio.denominator().value().equals(pair.length == 1 ? BigInteger.ONE : new BigInteger(pair[1])), line);
+                    }
+                    check(reduced.rank() == LinalgSmall.rank(a, rows, columns), line);
+                } else {
+                    Object expected = actual instanceof BigInteger ? new BigInteger(fields[3]) : integers(fields[3]);
+                    check(actual.equals(expected), line);
+                }
+            } catch (LinalgException error) {
+                check(!fields[2].isEmpty(), "Unexpected error: " + line + " " + error);
+                check(error.kind() == (fields[2].equals("overflow") ? LinalgException.Kind.OVERFLOW : LinalgException.Kind.INPUT), line);
+                check(error.argument().equals(fields[2].equals("overflow") ? name : "a"), line);
+                check(error.reason().equals(fields[2].equals("overflow") ? "the value does not fit" : "the matrix is singular"), line);
+            }
+        }
+    }
+
+    private static void rejected(Runnable call, LinalgException.Kind kind, String argument, String reason) {
+        try { call.run(); } catch (LinalgException error) {
+            check(error.kind() == kind && error.argument().equals(argument) && error.reason().equals(reason), error.toString());
+            check(error.getMessage().contains(kind.name()) && error.getMessage().contains(argument) && error.getMessage().contains(reason), error.toString());
+            return;
+        }
+        throw new AssertionError("Invalid input accepted");
+    }
+
+    private static void errors() {
+        // Given C rejects input, when Java calls it, then the error retains each detail field.
+        rejected(() -> LinalgSmall.determinant(new long[0], 1), LinalgException.Kind.LENGTH, "a", "wrong length");
+        rejected(() -> LinalgSmall.solve(new long[]{0}, 1, new long[]{1}), LinalgException.Kind.INPUT, "a", "the matrix is singular");
+        rejected(() -> LinalgSmall.solve(new long[]{1}, 1, new long[0]), LinalgException.Kind.LENGTH, "b", "wrong length");
+        rejected(() -> LinalgSmall.determinant(new long[0], -1), LinalgException.Kind.INPUT, "rows", "must be nonnegative");
+        rejected(() -> LinalgSmall.rank(new long[0], 0, -1), LinalgException.Kind.INPUT, "columns", "must be nonnegative");
+        rejected(() -> LinalgSmall.determinant(null, 0), LinalgException.Kind.NULL_POINTER, "a", "must not be null");
+        check(LinalgSmall.determinant(new long[]{2}, 1).value().equals(BigInteger.TWO), "Process continues after errors");
+    }
+
+    private static void boundaries() {
+        for (long value : new long[]{Long.MIN_VALUE, Long.MAX_VALUE}) {
+            check(LinalgSmall.determinant(new long[]{value}, 1).value().equals(BigInteger.valueOf(value)), "i64 boundary");
+        }
+        check(LinalgSmall.determinant(new long[0], 0).value().equals(BigInteger.ONE), "Empty determinant");
+        check(LinalgSmall.solve(new long[0], 0, new long[0]).numerators().isEmpty(), "Empty solve");
+        check(LinalgSmall.adjugate(new long[0], 0).isEmpty(), "Empty adjugate");
+        check(values(LinalgSmall.characteristicPolynomial(new long[0], 0)).equals(List.of(BigInteger.ONE)), "Empty polynomial");
+        for (int[] shape : new int[][]{{0, 0}, {0, 3}, {3, 0}}) {
+            check(LinalgSmall.rank(new long[0], shape[0], shape[1]) == 0, "Empty rank");
+            var result = LinalgSmall.rref(new long[0], shape[0], shape[1]);
+            check(result.rank() == 0 && result.values().isEmpty(), "Empty rref");
+        }
+    }
+
+    private static void page() throws Exception {
+        // Given the user page, when its example is run, then its printed results match.
+        var text = Files.readString(Path.of("java/README.md"));
+        check(text.contains("<!-- user-page -->") && text.contains("Languages:"), "Page frame");
+        check(text.contains("## Errors") && text.contains("## Release notes"), "Page sections");
+        String output = LinalgSmall.determinant(new long[]{3, 8, 4, 6}, 2).value().toString();
+        check(text.contains("```text\n" + output + "\n```"), "Example output");
+    }
+}
