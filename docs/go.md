@@ -1,6 +1,6 @@
 # Go library
 
-Languages: [Rust](pages/functions.md) | [C](c-api.md) | [Go](go.md) | [JavaScript and TypeScript](../wasm/js/README.md) | [Python](../python/README.md) | [R](../r/README.md) | [Java](../java/README.md)
+Languages: [Rust](pages/functions.md) | [C](c-api.md) | [Go](go.md) | [JavaScript and TypeScript](../wasm/js/README.md) | [Python](../python/README.md) | [R](../r/README.md) | [Java](../java/README.md) | [C# and .NET](../csharp/README.md)
 
 The Go package `linalgsmall` does exact arithmetic on small tables of whole numbers (matrices). It ports every function of the Rust crate.
 

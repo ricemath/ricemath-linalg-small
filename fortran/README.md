@@ -2,7 +2,7 @@
 
 Languages: [Rust](../docs/pages/functions.md) | [C](../docs/c-api.md) |
 [JavaScript and TypeScript](../wasm/js/README.md) | [Python](../python/README.md) |
-[R](../r/README.md) | Fortran
+[R](../r/README.md) | Fortran | [C# and .NET](../csharp/README.md)
 
 Exact linear algebra for small integer matrices. This module calls the C library
 with `iso_c_binding`. It gives exact answers and never rounds.
