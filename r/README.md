@@ -1,5 +1,8 @@
 # rmathlinalgsmall
 
+Languages: [Rust](../docs/pages/functions.md) | [C](../docs/c-api.md) |
+[JavaScript and TypeScript](../wasm/js/README.md) | [Python](../python/README.md) | R
+
 Exact linear algebra for small integer matrices. The package calls the C library.
 It gives exact answers and never rounds.
 
@@ -60,7 +63,7 @@ The result is one decimal string. The determinant of the 0 by 0 matrix is 1.
 
 ### solve(a, n, b)
 
-It solves a square system of linear equations with whole-number coefficients. You need it to get an exact answer as fractions, with no rounding.
+It solves a system of linear equations `A x = b` exactly. You need it when the answers must be exact fractions, not rounded decimals.
 
 `a` has `n * n` entries. `n` counts rows and columns. `b` has `n` entries.
 The result is a list with `numerators` and `denominator`, as decimal strings.

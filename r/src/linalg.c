@@ -167,7 +167,7 @@ SEXP rm_compute(SEXP op, SEXP entries, SEXP rows, SEXP columns, SEXP rhs)
 }
 
 static const R_CallMethodDef calls[] = {
-    {"rm_compute", (DL_FUNC) &rm_compute, 5},
+    {"rm_compute", (DL_FUNC) (void (*)(void)) &rm_compute, 5},
     {NULL, NULL, 0}
 };
 
