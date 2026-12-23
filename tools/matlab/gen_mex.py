@@ -121,8 +121,12 @@ def table(bound: list[tuple[str, list[str]]], version: str) -> str:
     ]
     for index, (name, types) in enumerate(bound):
         args = [ARG_EXPR[kind] for kind in types]
-        lines.append(f"    case {index}U:")
-        lines.append(f"        return {PREFIX}{name}({', '.join(args)});")
+        lines.extend(
+            (
+                f"    case {index}U:",
+                f"        return {PREFIX}{name}({', '.join(args)});",
+            )
+        )
     lines += ["    default:", "        return 5;", "    }", "}", "", "#endif", ""]
     return "\n".join(lines)
 
@@ -181,7 +185,10 @@ def build() -> tuple[dict[Path, str], list[tuple[str, list[str]]], list[str]]:
     """Return a dict of relative path to text."""
     bound, skipped = parse(HEADER.read_text())
     cargo = (ROOT / "Cargo.toml").read_text()
-    version = re.search(r'^version = "([^"]+)"', cargo, re.MULTILINE).group(1)
+    found = re.search(r'^version = "([^"]+)"', cargo, re.MULTILINE)
+    if found is None:
+        raise SystemExit("gen_mex: no version in Cargo.toml")
+    version = found.group(1)
     mit = (ROOT / "LICENSE-MIT").read_text().splitlines()
     copyright_line = next(x for x in mit if x.startswith("Copyright"))
     files = {
