@@ -70,8 +70,8 @@ sub read_results {
                 detail          => $f[7],
                 };
         }
-        elsif ( $f[0] eq 'END' ) {
-            $end = $f[1];
+        elsif ( $line =~ /\AEND[ ](\d+)\z/xms ) {
+            $end = $1;
         }
         else {
             croak "unknown line: $f[0]";
