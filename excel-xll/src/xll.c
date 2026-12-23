@@ -283,6 +283,15 @@ static void make_missing(XLOPER12 *oper)
     oper->xltype = xltypeMissing;
 }
 
+/* Give a value that the host allocated back to the host. */
+static void release(XLOPER12 *oper)
+{
+    XLOPER12 *arguments[1] = {oper};
+    XLOPER12 ignored;
+    memset(&ignored, 0, sizeof ignored);
+    (void)excel12v(xlFree, &ignored, 1, arguments);
+}
+
 static int register_row(const XLOPER12 *module, const udf_row *row)
 {
     static _Thread_local XCHAR rooms[XLL_MAX_REG_ARGS][XLL_STR_UNITS];
@@ -312,7 +321,7 @@ static int register_row(const XLOPER12 *module, const udf_row *row)
     }
     memset(&answer, 0, sizeof answer);
     const int code = excel12v(xlfRegister, &answer, (int)count, pointers);
-    (void)excel12v(xlFree, NULL, 1, (XLOPER12 *[]){&answer});
+    release(&answer);
     return code == xlretSuccess;
 }
 
@@ -327,7 +336,7 @@ __declspec(dllexport) int __stdcall xlAutoOpen(void)
     for (size_t i = 0; i < sizeof g_rows / sizeof g_rows[0]; i++) {
         ok = register_row(&module, &g_rows[i]) && ok;
     }
-    (void)excel12v(xlFree, NULL, 1, (XLOPER12 *[]){&module});
+    release(&module);
     return ok;
 }
 
