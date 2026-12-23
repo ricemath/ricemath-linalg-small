@@ -131,8 +131,10 @@ package body Fixture_Reader is
 
    function Parse_Float (Text : String) return Long_Float is
       Lower : constant String := Ada.Characters.Handling.To_Lower (Text);
-      Inf   : constant Long_Float := Long_Float'Last * 2.0;
+      Big   : Long_Float := Long_Float'Last;
+      Inf   : Long_Float;
    begin
+      Inf := Big * Big;
       if Lower = "inf" or else Lower = "+inf" then
          return Inf;
       elsif Lower = "-inf" then

@@ -1,4 +1,8 @@
+with Ada.Exceptions;
+with Ada.Strings.Fixed;
 with AUnit.Assertions; use AUnit.Assertions;
+with Fixture_Reader; use Fixture_Reader;
+with Replay;
 with AUnit.Reporter.Text;
 with AUnit.Run;
 with AUnit.Simple_Test_Cases;
