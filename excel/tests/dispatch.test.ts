@@ -48,7 +48,8 @@ void describe("dispatch", () => {
   });
 
   void it("an invalid input throws #NUM! naming the input", () => {
-    assert.throws(() => determinant(A, 3), /#NUM! a/);
+    assert.throws(() => determinant([[1e20]], 1), /#NUM! a/);
+    assert.throws(() => determinant(A, 3), /#VALUE! a/);
     assert.throws(() => determinant(A, 1.5), /#NUM! n/);
     assert.throws(() => rank([[Number.NaN]], 1, 1), /#NUM! a/);
   });
