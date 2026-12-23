@@ -40,12 +40,15 @@ public final class LoaderTest {
         probe(classes, List.of("-Djava.library.path=" + missing), null, false);
         Path jar = temporary.resolve("native.jar");
         try (var output = new JarOutputStream(Files.newOutputStream(jar))) {
-            output.putNextEntry(new JarEntry("native/" + library.getFileName()));
+            output.putNextEntry(new JarEntry("native/" + NativeLibrary.platform() + "/" + library.getFileName()));
             Files.copy(library, output);
             output.closeEntry();
         }
         // Given a jar resource, when no file source works, then its extracted library loads.
         probe(classes + java.io.File.pathSeparator + jar, List.of("-Djava.library.path=" + missing), null, true);
+        // Given an absent platform, when loading, then the error names it and the property.
+        probe(classes + java.io.File.pathSeparator + jar,
+            List.of("-Dos.arch=absent-cpu", "-Djava.library.path=" + missing), null, false);
         Files.delete(jar);
         Files.delete(temporary);
         System.out.println("JAVA LOADER GREEN: property, environment, resource, system, missing");
@@ -70,7 +73,8 @@ public final class LoaderTest {
         if (success) {
             if (process.exitValue() != 0 || !output.contains("LOADED")) throw new AssertionError(output);
         } else if (process.exitValue() == 0 || !output.contains("ricemath.linalg-small.lib")
-            || !output.contains(System.mapLibraryName("ricemath_linalg_small_capi"))) {
+            || !output.contains(System.mapLibraryName("ricemath_linalg_small_capi"))
+            || (options.contains("-Dos.arch=absent-cpu") && !output.contains("absent-cpu"))) {
             throw new AssertionError(output);
         }
     }
