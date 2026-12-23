@@ -46,7 +46,9 @@ is
          Function_Name_Len => Function_Name'Length);
    end Make_Overflow;
 
-   function Img (N : Natural) return String is
+   function Img (N : Natural) return String
+   with SPARK_Mode => Off
+   is
       S : constant String := Natural'Image (N);
    begin
       return S (S'First + 1 .. S'Last);
