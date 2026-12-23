@@ -1,4 +1,5 @@
 --  SPARK_Mode is Off in this body: string building is outside the subset.
+
 package body Ricemath_Linalg_Small
   with SPARK_Mode => Off
 is
@@ -57,7 +58,7 @@ is
               & ": "
               & E.Reason (1 .. E.Reason_Len);
 
-         when Length =>
+         when Length        =>
             return
               E.Arg_Name (1 .. E.Arg_Name_Len)
               & ": length "
@@ -65,12 +66,12 @@ is
               & ", expected "
               & Img (E.Expected);
 
-         when Overflow =>
+         when Overflow      =>
             return
               E.Function_Name (1 .. E.Function_Name_Len)
               & ": the value does not fit";
 
-         when Singular =>
+         when Singular      =>
             return "a: the matrix is singular";
 
          when Writer_Failed =>

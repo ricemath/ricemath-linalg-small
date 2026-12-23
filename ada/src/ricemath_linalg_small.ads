@@ -1,5 +1,6 @@
 --  Exact linear algebra for small integer matrices: shared types.
 --  SPARK_Mode is On: this unit has no float arithmetic.
+
 package Ricemath_Linalg_Small
   with SPARK_Mode => On, Pure
 is
