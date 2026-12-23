@@ -1,6 +1,6 @@
 # ricemath-linalg-small
 
-Languages: [Rust](functions.md) | [C](../c-api.md) | [JavaScript and TypeScript](../../wasm/js/README.md) | [Python](../../python/README.md) | [R](../../r/README.md) | [Java](../../java/README.md)
+Languages: [Rust](functions.md) | [C](../c-api.md) | [JavaScript and TypeScript](../../wasm/js/README.md) | [Python](../../python/README.md) | [R](../../r/README.md) | [Java](../../java/README.md) | [C# and .NET](../../csharp/README.md)
 
 ## In plain words
 

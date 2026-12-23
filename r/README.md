@@ -1,7 +1,7 @@
 # rmathlinalgsmall
 
 Languages: [Rust](../docs/pages/functions.md) | [C](../docs/c-api.md) |
-[JavaScript and TypeScript](../wasm/js/README.md) | [Python](../python/README.md) | R
+[JavaScript and TypeScript](../wasm/js/README.md) | [Python](../python/README.md) | R | [C# and .NET](../csharp/README.md)
 
 Exact linear algebra for small integer matrices. The package calls the C library.
 It gives exact answers and never rounds.
