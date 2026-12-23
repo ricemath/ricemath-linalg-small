@@ -1,0 +1,348 @@
+/* Excel add-in (XLL) over the static library of capi/. 64-bit Windows only.
+ * Results are written to a thread-local XLOPER12 and never carry xlbitDLLFree. */
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+#include <windows.h>
+
+#include "ricemath_linalg_small.h"
+#include "xll_abi.h"
+
+#define XLL_CATEGORY "ricemath linalgsmall"
+#define XLL_STR_UNITS 256U
+#define XLL_MAX_ENTRIES (1U << 24)
+#define XLL_MAX_WORK (1U << 28)
+#define XLL_MAX_INT 9007199254740992.0
+#define XLL_MAX_DIM 4294967295.0
+#define XLL_MAX_REG_ARGS 16U
+
+static _Thread_local XLOPER12 g_result;
+
+/* ---- Excel12v ---- */
+
+static Excel12vProc excel12v_proc(void)
+{
+    Excel12vProc proc = NULL;
+    HMODULE host = GetModuleHandleW(NULL);
+    FARPROC found = (host == NULL) ? NULL : GetProcAddress(host, "MdCallBack12");
+    if (found != NULL) {
+        memcpy(&proc, &found, sizeof proc);
+    }
+    return proc;
+}
+
+static int excel12v(int function, XLOPER12 *result, int count, XLOPER12 **opers)
+{
+    Excel12vProc proc = excel12v_proc();
+    if (proc == NULL) {
+        return xlretFailed;
+    }
+    return proc(function, count, opers, result);
+}
+
+/* ---- results ---- */
+
+static XLOPER12 *fail(int32_t code)
+{
+    g_result.val.err = code;
+    g_result.xltype = xltypeErr;
+    return &g_result;
+}
+
+static XLOPER12 *succeed(double value)
+{
+    g_result.val.num = value;
+    g_result.xltype = xltypeNum;
+    return &g_result;
+}
+
+/* Status 1 (invalid input) and 3 (overflow) give no value: #NUM!. Others: #VALUE!. */
+static XLOPER12 *fail_status(int32_t status)
+{
+    return fail((status == 1 || status == 3) ? xlerrNum : xlerrValue);
+}
+
+/* ---- arguments ---- */
+
+typedef struct {
+    int64_t *data;
+    size_t len;
+} cells;
+
+static int dimension(double value, size_t *out)
+{
+    if (!(value >= 0.0 && value <= XLL_MAX_DIM) || value != floor(value)) {
+        return 0;
+    }
+    *out = (size_t)value;
+    return 1;
+}
+
+/* Read the entries of a Multi (or one number) row by row. Returns an error code or -1. */
+static int32_t read_cells(const XLOPER12 *arg, cells *out)
+{
+    const XLOPER12 *items = arg;
+    size_t count = 1;
+    if ((arg->xltype & 0x0fffU) == xltypeMulti) {
+        items = arg->val.array.lparray;
+        if (arg->val.array.rows < 0 || arg->val.array.columns < 0) {
+            return xlerrValue;
+        }
+        count = (size_t)arg->val.array.rows * (size_t)arg->val.array.columns;
+    } else if ((arg->xltype & 0x0fffU) != xltypeNum) {
+        return xlerrValue;
+    }
+    if (count > XLL_MAX_ENTRIES || (count > 0 && items == NULL)) {
+        return xlerrNum;
+    }
+    out->data = malloc((count == 0 ? 1 : count) * sizeof(int64_t));
+    if (out->data == NULL) {
+        return xlerrValue;
+    }
+    out->len = count;
+    for (size_t i = 0; i < count; i++) {
+        const double value = items[i].val.num;
+        if ((items[i].xltype & 0x0fffU) != xltypeNum) {
+            return xlerrValue;
+        }
+        if (!(fabs(value) <= XLL_MAX_INT) || value != floor(value)) {
+            return xlerrNum;
+        }
+        out->data[i] = (int64_t)value;
+    }
+    return -1;
+}
+
+/* Scratch bytes: a whole number of at most XLL_MAX_WORK. Returns an error code or -1. */
+static int32_t alloc_work(double bytes, rm_linalgsmall_buffer *work)
+{
+    size_t size = 0;
+    if (!dimension(bytes, &size) || size > XLL_MAX_WORK) {
+        return xlerrNum;
+    }
+    work->len = size;
+    work->data = (size == 0) ? NULL : malloc(size);
+    return (size != 0 && work->data == NULL) ? xlerrValue : -1;
+}
+
+/* Whether a library integer is a whole number that a cell holds exactly. */
+static int integer_to_double(rm_linalgsmall_integer value, double *out)
+{
+    int64_t narrow = 0;
+    if (value.high == 0 && value.low <= (uint64_t)INT64_MAX) {
+        narrow = (int64_t)value.low;
+    } else if (value.high == -1 && value.low > (uint64_t)INT64_MAX) {
+        narrow = (int64_t)(value.low - INT64_MAX - 1U) + INT64_MIN;
+    } else {
+        return 0;
+    }
+    if (narrow > (int64_t)XLL_MAX_INT || narrow < -(int64_t)XLL_MAX_INT) {
+        return 0;
+    }
+    *out = (double)narrow;
+    return 1;
+}
+
+/* ---- one helper for each shape ---- */
+
+typedef int32_t (*integer_fn)(rm_linalgsmall_matrix, rm_linalgsmall_buffer,
+                              rm_linalgsmall_integer *, rm_linalgsmall_detail *);
+typedef int32_t (*count_fn)(rm_linalgsmall_matrix, rm_linalgsmall_buffer, size_t *,
+                            rm_linalgsmall_detail *);
+
+static XLOPER12 *shape_square_integer(integer_fn function, const XLOPER12 *a, double n, double work)
+{
+    cells entries = {NULL, 0};
+    rm_linalgsmall_buffer scratch = {NULL, 0};
+    rm_linalgsmall_integer value = {0, 0};
+    rm_linalgsmall_detail detail;
+    size_t size = 0;
+    double result = 0.0;
+    int32_t code = read_cells(a, &entries);
+    XLOPER12 *answer = NULL;
+    if (code < 0) {
+        code = dimension(n, &size) ? alloc_work(work, &scratch) : xlerrNum;
+    }
+    if (code >= 0) {
+        answer = fail(code);
+    } else {
+        const rm_linalgsmall_matrix matrix = {entries.data, entries.len, size, size};
+        const int32_t status = function(matrix, scratch, &value, &detail);
+        if (status != 0) {
+            answer = fail_status(status);
+        } else {
+            answer = integer_to_double(value, &result) ? succeed(result) : fail(xlerrNum);
+        }
+    }
+    free(entries.data);
+    free(scratch.data);
+    return answer;
+}
+
+static XLOPER12 *shape_rect_count(count_fn function, const XLOPER12 *a, double rows,
+                                  double columns, double work)
+{
+    cells entries = {NULL, 0};
+    rm_linalgsmall_buffer scratch = {NULL, 0};
+    rm_linalgsmall_detail detail;
+    size_t row_count = 0;
+    size_t column_count = 0;
+    size_t value = 0;
+    int32_t code = read_cells(a, &entries);
+    XLOPER12 *answer = NULL;
+    if (code < 0) {
+        code = (dimension(rows, &row_count) && dimension(columns, &column_count))
+                   ? alloc_work(work, &scratch)
+                   : xlerrNum;
+    }
+    if (code >= 0) {
+        answer = fail(code);
+    } else {
+        const rm_linalgsmall_matrix matrix = {entries.data, entries.len, row_count, column_count};
+        const int32_t status = function(matrix, scratch, &value, &detail);
+        answer = (status != 0) ? fail_status(status) : succeed((double)value);
+    }
+    free(entries.data);
+    free(scratch.data);
+    return answer;
+}
+
+/* ---- exports and registration rows, from udf_list.h ---- */
+
+#define RM_DECL_SQUARE_INTEGER(fn) XLOPER12 *xll_##fn(XLOPER12 *a, double n, double work)
+#define RM_BODY_SQUARE_INTEGER(fn) return shape_square_integer(rm_linalgsmall_##fn, a, n, work)
+#define RM_DECL_RECT_COUNT(fn) \
+    XLOPER12 *xll_##fn(XLOPER12 *a, double rows, double columns, double work)
+#define RM_BODY_RECT_COUNT(fn) \
+    return shape_rect_count(rm_linalgsmall_##fn, a, rows, columns, work)
+
+#define RM_UDF(fn, id, shape, help) __declspec(dllexport) RM_DECL_##shape(fn);
+#include "udf_list.h"
+#undef RM_UDF
+
+#define RM_UDF(fn, id, shape, help) \
+    RM_DECL_##shape(fn)             \
+    {                               \
+        RM_BODY_##shape(fn);        \
+    }
+#include "udf_list.h"
+#undef RM_UDF
+
+typedef struct {
+    const char *procedure;
+    const char *type_text;
+    const char *name;
+    const char *arguments;
+    const char *help;
+    const char *const *argument_help;
+    size_t argument_help_count;
+} udf_row;
+
+#define RM_UDF(fn, id, shape, help)                                                       \
+    static const char *const arghelp_##fn[] = {RM_ARGHELP_##shape};
+#include "udf_list.h"
+#undef RM_UDF
+
+#define RM_UDF(fn, id, shape, help)                                                       \
+    {"xll_" #fn,                                                                          \
+     RM_TYPE_##shape,                                                                     \
+     "LINALGSMALL." id,                                                                   \
+     RM_ARGS_##shape,                                                                     \
+     help,                                                                                \
+     arghelp_##fn,                                                                        \
+     sizeof arghelp_##fn / sizeof arghelp_##fn[0]},
+static const udf_row g_rows[] = {
+#include "udf_list.h"
+};
+#undef RM_UDF
+
+/* Write text as a length-prefixed string of 16-bit units (ASCII only, cut to the room). */
+static void make_text(XLOPER12 *oper, XCHAR *room, const char *text)
+{
+    size_t length = 0;
+    while (text[length] != '\0' && length < XLL_STR_UNITS - 2U) {
+        room[length + 1U] = (XCHAR)(unsigned char)text[length];
+        length++;
+    }
+    room[0] = (XCHAR)length;
+    memset(oper, 0, sizeof *oper);
+    oper->val.str = room;
+    oper->xltype = xltypeStr;
+}
+
+static void make_number(XLOPER12 *oper, double value)
+{
+    memset(oper, 0, sizeof *oper);
+    oper->val.num = value;
+    oper->xltype = xltypeNum;
+}
+
+static void make_missing(XLOPER12 *oper)
+{
+    memset(oper, 0, sizeof *oper);
+    oper->xltype = xltypeMissing;
+}
+
+static int register_row(const XLOPER12 *module, const udf_row *row)
+{
+    static _Thread_local XCHAR rooms[XLL_MAX_REG_ARGS][XLL_STR_UNITS];
+    XLOPER12 opers[XLL_MAX_REG_ARGS];
+    XLOPER12 *pointers[XLL_MAX_REG_ARGS];
+    XLOPER12 answer;
+    const size_t fixed = 10;
+    size_t count = fixed + row->argument_help_count;
+    if (count > XLL_MAX_REG_ARGS) {
+        return 0;
+    }
+    opers[0] = *module;
+    make_text(&opers[1], rooms[1], row->procedure);
+    make_text(&opers[2], rooms[2], row->type_text);
+    make_text(&opers[3], rooms[3], row->name);
+    make_text(&opers[4], rooms[4], row->arguments);
+    make_number(&opers[5], 1.0);
+    make_text(&opers[6], rooms[6], XLL_CATEGORY);
+    make_missing(&opers[7]);
+    make_missing(&opers[8]);
+    make_text(&opers[9], rooms[9], row->help);
+    for (size_t i = 0; i < row->argument_help_count; i++) {
+        make_text(&opers[fixed + i], rooms[fixed + i], row->argument_help[i]);
+    }
+    for (size_t i = 0; i < count; i++) {
+        pointers[i] = &opers[i];
+    }
+    memset(&answer, 0, sizeof answer);
+    const int code = excel12v(xlfRegister, &answer, (int)count, pointers);
+    (void)excel12v(xlFree, NULL, 1, (XLOPER12 *[]){&answer});
+    return code == xlretSuccess;
+}
+
+__declspec(dllexport) int __stdcall xlAutoOpen(void)
+{
+    XLOPER12 module;
+    memset(&module, 0, sizeof module);
+    if (excel12v_proc() == NULL || excel12v(xlGetName, &module, 0, NULL) != xlretSuccess) {
+        return 0;
+    }
+    int ok = 1;
+    for (size_t i = 0; i < sizeof g_rows / sizeof g_rows[0]; i++) {
+        ok = register_row(&module, &g_rows[i]) && ok;
+    }
+    (void)excel12v(xlFree, NULL, 1, (XLOPER12 *[]){&module});
+    return ok;
+}
+
+__declspec(dllexport) int __stdcall xlAutoClose(void)
+{
+    return 1;
+}
+
+__declspec(dllexport) XLOPER12 *__stdcall xlAddInManagerInfo12(XLOPER12 *action)
+{
+    static _Thread_local XCHAR name[XLL_STR_UNITS];
+    static _Thread_local XLOPER12 info;
+    if (action != NULL && action->xltype == xltypeNum && action->val.num == 1.0) {
+        make_text(&info, name, "ricemath linalgsmall");
+        return &info;
+    }
+    return fail(xlerrValue);
+}
