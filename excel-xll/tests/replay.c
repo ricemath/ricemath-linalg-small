@@ -133,7 +133,7 @@ static const XLOPER12 *replay_call(HMODULE xll, const char *name, const replay_a
     if (entry.found == NULL || args->slice_count == 0) {
         return NULL;
     }
-    const size_t rows = (args->size_count == 2U) ? (size_t)args->sizes[0] : (size_t)args->sizes[0];
+    const size_t rows = (size_t)args->sizes[0];
     const size_t columns = (args->size_count == 2U) ? (size_t)args->sizes[1] : rows;
     if (rows * columns != args->slice_len[0] || rows * columns > REPLAY_MAX_VALUES) {
         return NULL;

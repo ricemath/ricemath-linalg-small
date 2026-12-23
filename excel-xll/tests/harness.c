@@ -1,5 +1,6 @@
 /* Console harness for the XLL. It plays the Excel host: it exports MdCallBack12, loads the
  * XLL, calls xlAutoOpen and then each UDF. Usage: harness <xll> <results.tsv> <fixtures dir>. */
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -205,6 +206,119 @@ static void check_rank(HMODULE xll)
     check(is_error(udf(&array, 2.0, 2.0, 1e300), xlerrNum), "huge scratch: #NUM!");
 }
 
+/* Every C export of the header in scope (no callback) must have a UDF row. */
+static void check_export_rows(void)
+{
+    static const char *const exports[] = {"determinant", "solve", "adjugate", "rank", "rref",
+                                          "characteristic_polynomial"};
+    for (size_t i = 0; i < sizeof exports / sizeof exports[0]; i++) {
+        char procedure[NAME_SIZE];
+        int seen = 0;
+        (void)snprintf(procedure, sizeof procedure, "xll_%s", exports[i]);
+        for (size_t j = 0; j < g_call_count; j++) {
+            seen = seen || strcmp(g_calls[j].procedure, procedure) == 0;
+        }
+        if (!seen) {
+            (void)printf("missing UDF row for the C export rm_linalgsmall_%s\n", exports[i]);
+        }
+        check(seen != 0, "each C export has a UDF row");
+    }
+}
+
+/* Compare the cells of a one-row answer with integers of the C library. */
+static int row_equals(const XLOPER12 *answer, const double *want, size_t count)
+{
+    if (answer == NULL || answer->xltype != xltypeMulti || answer->val.array.rows != 1 ||
+        (size_t)answer->val.array.columns != count) {
+        return 0;
+    }
+    for (size_t i = 0; i < count; i++) {
+        if (bits(answer->val.array.lparray[i].val.num) != bits(want[i])) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+static void check_structs(HMODULE xll)
+{
+    const double values[4] = {3, 8, 4, 6};
+    const double right[2] = {5, 7};
+    const int64_t entries[4] = {3, 8, 4, 6};
+    const int64_t rhs[2] = {5, 7};
+    XLOPER12 cells[4];
+    XLOPER12 right_cells[2];
+    XLOPER12 array;
+    XLOPER12 right_array;
+    uint8_t scratch[1024];
+    const rm_linalgsmall_buffer work = {scratch, sizeof scratch};
+    const rm_linalgsmall_matrix matrix = {entries, 4, 2, 2};
+    const rm_linalgsmall_input input = {rhs, 2};
+    rm_linalgsmall_integer ints[4];
+    rm_linalgsmall_rational rats[4];
+    rm_linalgsmall_integer den = {0, 0};
+    size_t rank = 0;
+    rm_linalgsmall_detail detail;
+    double want[16];
+    union {
+        FARPROC found;
+        shape_a_fn square;
+        shape_b_fn rect;
+        XLOPER12 *(*solve)(const XLOPER12 *, double, const XLOPER12 *, double);
+    } entry;
+    make_matrix(&array, cells, values, 2, 2);
+    make_matrix(&right_array, right_cells, right, 1, 2);
+
+    entry.found = GetProcAddress(xll, "xll_characteristic_polynomial");
+    check(entry.found != NULL, "xll_characteristic_polynomial is exported");
+    if (entry.found != NULL) {
+        const rm_linalgsmall_integers out = {ints, 3};
+        check(rm_linalgsmall_characteristic_polynomial(matrix, work, out, &detail) == 0, "C polynomial");
+        for (size_t i = 0; i < 3; i++) {
+            want[i] = (double)(int64_t)ints[i].low;
+        }
+        check(row_equals(entry.square(&array, 2.0, 1024.0), want, 3), "polynomial bits equal the C function");
+        check(is_error(entry.square(&array, -1.0, 1024.0), xlerrNum), "polynomial negative n: #NUM!");
+    }
+    entry.found = GetProcAddress(xll, "xll_adjugate");
+    check(entry.found != NULL, "xll_adjugate is exported");
+    if (entry.found != NULL) {
+        const rm_linalgsmall_integers out = {ints, 4};
+        check(rm_linalgsmall_adjugate(matrix, work, out, &detail) == 0, "C adjugate");
+        for (size_t i = 0; i < 4; i++) {
+            want[i] = (double)(int64_t)ints[i].low;
+        }
+        check(row_equals(entry.square(&array, 2.0, 1024.0), want, 4), "adjugate bits equal the C function");
+        check(is_error(entry.square(&array, 3.0, 1024.0), xlerrValue), "adjugate wrong size: #VALUE!");
+    }
+    entry.found = GetProcAddress(xll, "xll_solve");
+    check(entry.found != NULL, "xll_solve is exported");
+    if (entry.found != NULL) {
+        const rm_linalgsmall_integers out = {ints, 2};
+        check(rm_linalgsmall_solve(matrix, input, work, out, &den, &detail) == 0, "C solve");
+        want[0] = (double)(int64_t)ints[0].low;
+        want[1] = (double)(int64_t)ints[1].low;
+        want[2] = (double)(int64_t)den.low;
+        check(row_equals(entry.solve(&array, 2.0, &right_array, 1024.0), want, 3), "solve bits equal the C function");
+        check(is_error(entry.solve(&array, 2.0, &right_array, 1e300), xlerrNum), "solve huge scratch: #NUM!");
+    }
+    entry.found = GetProcAddress(xll, "xll_rref");
+    check(entry.found != NULL, "xll_rref is exported");
+    if (entry.found != NULL) {
+        const rm_linalgsmall_rationals out = {rats, 4};
+        check(rm_linalgsmall_rref(matrix, work, out, &rank, &detail) == 0, "C rref");
+        want[0] = (double)rank;
+        for (size_t i = 0; i < 4; i++) {
+            want[1U + 2U * i] = (double)(int64_t)rats[i].numerator.low;
+            want[2U + 2U * i] = (double)(int64_t)rats[i].denominator.low;
+        }
+        check(row_equals(entry.rect(&array, 2.0, 2.0, 1024.0), want, 9), "rref bits equal the C function");
+        check(is_error(entry.rect(&array, -1.0, 2.0, 1024.0), xlerrNum), "rref negative rows: #NUM!");
+    }
+}
+
+#include "replay.c" // NOLINT(bugprone-suspicious-include): the replay is a part of this unit
+
 static void check_results_file(const char *path)
 {
     char line[4096];
@@ -242,6 +356,9 @@ int main(int argc, char **argv)
             check_registration();
             check_determinant(xll);
             check_rank(xll);
+            check_export_rows();
+            check_structs(xll);
+            replay_results(xll, argv[2]);
         }
     }
     check_results_file(argv[2]);
