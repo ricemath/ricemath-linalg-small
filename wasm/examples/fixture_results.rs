@@ -309,7 +309,7 @@ pub(crate) fn report() -> Report {
             }
         }
     }
-    text.push_str(&format!("END {count}\n"));
+    text.push_str(&["END ", &count.to_string(), "\n"].concat());
     Report { text, failures }
 }
 

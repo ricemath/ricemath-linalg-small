@@ -24,7 +24,7 @@ fn every_row_has_one_line_and_end_counts_them() {
 
 #[test]
 fn the_list_of_exceptions_is_exact() {
-    assert!(program::EXCEPTIONS.is_empty());
+    assert_eq!(program::EXCEPTIONS, []);
 }
 
 #[test]
