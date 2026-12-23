@@ -146,6 +146,8 @@ public final class LinalgSmall {
         static final MemoryLayout MATRIX = MemoryLayout.structLayout(ValueLayout.ADDRESS, SIZE, SIZE, SIZE);
         static final MethodHandle[] CALLS = calls();
 
+        // FFM requires this restricted entry point. Layouts follow the generated C header.
+        @SuppressWarnings("restricted")
         private static MethodHandle[] calls() {
             var lookup = NativeLibrary.load();
             var address = ValueLayout.ADDRESS;
