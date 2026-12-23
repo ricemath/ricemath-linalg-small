@@ -9,28 +9,28 @@ use Math::RiceMath::LinalgSmall::FFI;
 
 our $VERSION = '0.0.0';
 
-# One line for each public function:
-# name, C name, argument names, C argument kinds, name of the scalar result, default out count.
-my @TABLE = (
-    [   'determinant', 'rm_linalgsmall_determinant', [qw(a n work)],
-        [qw(a work res_int)], undef, undef
-    ],
-    [   'rank', 'rm_linalgsmall_rank', [qw(a rows columns work)],
-        [qw(a work res_size)], undef, undef
-    ],
-    [   'rref', 'rm_linalgsmall_rref', [qw(a rows columns out)],
-        [qw(a work out_rat res_size)], 'rank', sub { $_[0] }
-    ],
-    [   'characteristic_polynomial', 'rm_linalgsmall_characteristic_polynomial',
-        [qw(a n work out)], [qw(a work out_int)], undef, sub { $_[1] + 1 }
-    ],
-    [   'solve', 'rm_linalgsmall_solve', [qw(a n b work out)],
-        [qw(a b work out_int res_int)], 'denominator', sub { $_[1] }
-    ],
-    [   'adjugate', 'rm_linalgsmall_adjugate', [qw(a n work out)],
-        [qw(a work out_int)], undef, sub { $_[0] }
-    ],
+# One line for each public function: name, argument names, C argument kinds,
+# name of the scalar result (- for none), and the rule of the default out count (- for none).
+my %DEFAULT = (
+    q{-}   => sub { return 0 },
+    len    => sub { return $_[0] },
+    n      => sub { return $_[1] },
+    n_plus => sub { return $_[1] + 1 },
 );
+my @LINES = (
+    'determinant a,n,work a,work,res_int - -',
+    'rank a,rows,columns,work a,work,res_size - -',
+    'rref a,rows,columns,out a,work,out_rat,res_size rank len',
+    'characteristic_polynomial a,n,work,out a,work,out_int - n_plus',
+    'solve a,n,b,work,out a,b,work,out_int,res_int denominator n',
+    'adjugate a,n,work,out a,work,out_int - len',
+);
+my @TABLE = map {
+    my ( $name, $names, $kinds, $result, $rule ) = split /\s+/xms;
+    [   $name, "rm_linalgsmall_$name", [ split /,/xms, $names ], [ split /,/xms, $kinds ],
+        $result eq q{-} ? undef : $result, $DEFAULT{$rule}
+    ]
+} @LINES;
 
 our @EXPORT_OK = map { $_->[0] } @TABLE;
 
