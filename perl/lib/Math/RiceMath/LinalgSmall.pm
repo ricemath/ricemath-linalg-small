@@ -150,8 +150,11 @@ sub _out_argument {
     my $pointer = _region( "\0" x ( $width * $count ), $state->{keep} );
     $state->{out_kind}  = $kind;
     $state->{out_index} = $#{ $state->{keep} };
-    return _record( $kind eq 'out_int' ? 'Integers' : 'Rationals', data => $pointer,
-        len => $count );
+    return _record(
+        $kind eq 'out_int' ? 'Integers' : 'Rationals',
+        data => $pointer,
+        len  => $count
+    );
 }
 
 # Builds the C argument of one kind.
