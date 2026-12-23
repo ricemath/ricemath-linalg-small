@@ -189,4 +189,47 @@ if have_go "cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-end
   (cd go && CGO_ENABLED=0 GOOS=linux GOARCH=s390x go vet ./...)
 fi
 
+PATH="$PATH:$HOME/perl5/bin"; export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
+PERL_FILES=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort)
+PERL_PMS=$(find perl -type f -name '*.pm' | sort)
+
+step "Perl: perl -c and podchecker (perl/)"
+for f in $PERL_FILES; do perl -Iperl/lib -c "$f"; done
+if ! have podchecker; then echo "FAILED: podchecker is required"; exit 1; fi
+for f in $PERL_PMS; do
+  pod_out=$(podchecker -warnings -warnings "$f" 2>&1) || { printf '%s\n' "$pod_out"; exit 1; }
+  if printf '%s\n' "$pod_out" | grep -q '^\*\*\* \(ERROR\|WARNING\)'; then printf '%s\n' "$pod_out"; exit 1; fi
+done
+
+step "Perl: perlcritic severity 3 with perl/.perlcriticrc"
+if have perlcritic; then
+  for f in $PERL_FILES; do perlcritic --profile perl/.perlcriticrc "$f"; done
+else
+  echo "FAILED: perlcritic is required"; exit 1
+fi
+if grep -rnE '## *no critic' perl | grep -vE '## *no critic \([A-Za-z:]+\) -- .+'; then
+  echo "a no critic line needs a named policy and a reason"; exit 1
+fi
+
+step "Perl: perltidy -st shows no change"
+if have perltidy; then
+  for f in $PERL_FILES; do perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" -; done
+else
+  echo "FAILED: perltidy is required"; exit 1
+fi
+
+step "Perl: tests under prove"
+if ! perl -MFFI::Platypus=2.00 -e1 2>/dev/null; then
+  echo "SKIPPED: perl module FFI::Platypus 2.00 is not installed"
+elif ! perl -MTest2::V0 -e1 2>/dev/null; then
+  echo "SKIPPED: perl module Test2::V0 is not installed"
+else
+  cargo build --offline --locked $J --release -p ricemath-linalg-small-capi
+  mkdir -p target/perl
+  if [ -f wasm/examples/fixture_results.rs ]; then
+    cargo run --offline --locked $J --quiet -p ricemath-linalg-small-wasm --example fixture_results > target/perl/fixture_results.tsv
+  fi
+  RICEMATH_LINALG_SMALL_LIB="$PWD/target/release/libricemath_linalg_small_capi.so" RICEMATH_LINALG_SMALL_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
+fi
+
 printf '\nGATE GREEN\n'
