@@ -14,7 +14,7 @@ program errors
   type(rm_linalgsmall_buffer) :: work
   type(rm_linalgsmall_integers) :: out
   type(rm_linalgsmall_rationals) :: ratios
-  integer(c_int32_t) :: status
+  integer(c_int32_t) :: status, expected_status
   integer :: op, failure
   type(c_ptr) :: result, detail_ptr
 
@@ -78,7 +78,11 @@ program errors
         status = rm_linalgsmall_characteristic_polynomial(a, work, out, detail_ptr)
       end select
       if (failure < 7) then
-        call require(status /= RM_SUCCESS, 'invalid input status')
+        expected_status = RM_LENGTH
+        if (failure == 2 .or. failure == 4) expected_status = RM_NULL_POINTER
+        if (failure == 5 .and. op /= 4 .and. op /= 5) expected_status = RM_INVALID_INPUT
+        if (failure == 6 .and. (op == 1 .or. op == 4)) expected_status = RM_NULL_POINTER
+        call require(status == expected_status, 'invalid input status')
         call require(detail%kind == status, 'detail agrees')
         call require(any(detail%argument == c_null_char), 'argument terminates')
         call require(any(detail%reason == c_null_char), 'reason terminates')

@@ -1,4 +1,4 @@
-! C-compatible types and calls. See ../README.md for buffer rules and examples.
+! C-compatible types and calls. See fortran/README.md for buffer rules and examples.
 module ricemath_linalg_small
   use, intrinsic :: iso_c_binding
   implicit none
@@ -48,7 +48,8 @@ module ricemath_linalg_small
   interface
     ! Return the exact determinant of square a, including 1 for an empty matrix.
     ! Return RM_SUCCESS or a status code. On error, outputs stay unchanged.
-    ! Detail may be c_null_ptr. The fixture test exercises this call.
+    ! Detail may be c_null_ptr. Tested in test/fixtures.f90:
+    ! status = rm_linalgsmall_determinant(a, work, result, detail)
     function rm_linalgsmall_determinant(a, work, result, detail) &
         bind(c, name="rm_linalgsmall_determinant") result(status)
       import
@@ -61,7 +62,8 @@ module ricemath_linalg_small
 
     ! Solve A x = b. Write numerators to out and the positive denominator to result.
     ! Return RM_SUCCESS or a status code. On error, outputs stay unchanged.
-    ! Detail may be c_null_ptr. The fixture test exercises this call.
+    ! Detail may be c_null_ptr. Tested in test/fixtures.f90:
+    ! status = rm_linalgsmall_solve(a, b, work, out, result, detail)
     function rm_linalgsmall_solve(a, b, work, out, result, detail) &
         bind(c, name="rm_linalgsmall_solve") result(status)
       import
@@ -76,7 +78,8 @@ module ricemath_linalg_small
 
     ! Write the adjugate of square a to out, in row order.
     ! Return RM_SUCCESS or a status code. On error, outputs stay unchanged.
-    ! Detail may be c_null_ptr. The fixture test exercises this call.
+    ! Detail may be c_null_ptr. Tested in test/fixtures.f90:
+    ! status = rm_linalgsmall_adjugate(a, work, out, detail)
     function rm_linalgsmall_adjugate(a, work, out, detail) &
         bind(c, name="rm_linalgsmall_adjugate") result(status)
       import
@@ -89,7 +92,8 @@ module ricemath_linalg_small
 
     ! Write the rational rank of rectangular a to a c_size_t result.
     ! Return RM_SUCCESS or a status code. On error, outputs stay unchanged.
-    ! Detail may be c_null_ptr. The fixture test exercises this call.
+    ! Detail may be c_null_ptr. Tested in test/fixtures.f90:
+    ! status = rm_linalgsmall_rank(a, work, result, detail)
     function rm_linalgsmall_rank(a, work, result, detail) &
         bind(c, name="rm_linalgsmall_rank") result(status)
       import
@@ -102,7 +106,8 @@ module ricemath_linalg_small
 
     ! Write reduced fractions in row order and the rank to a c_size_t result.
     ! Return RM_SUCCESS or a status code. On error, outputs stay unchanged.
-    ! Detail may be c_null_ptr. The fixture test exercises this call.
+    ! Detail may be c_null_ptr. Tested in test/fixtures.f90:
+    ! status = rm_linalgsmall_rref(a, work, out, result, detail)
     function rm_linalgsmall_rref(a, work, out, result, detail) &
         bind(c, name="rm_linalgsmall_rref") result(status)
       import
@@ -116,7 +121,8 @@ module ricemath_linalg_small
 
     ! Write coefficients of det(x I - A), highest power first, to out.
     ! Return RM_SUCCESS or a status code. On error, outputs stay unchanged.
-    ! Detail may be c_null_ptr. The fixture test exercises this call.
+    ! Detail may be c_null_ptr. Tested in test/fixtures.f90:
+    ! status = rm_linalgsmall_characteristic_polynomial(a, work, out, detail)
     function rm_linalgsmall_characteristic_polynomial(a, work, out, detail) &
         bind(c, name="rm_linalgsmall_characteristic_polynomial") result(status)
       import
