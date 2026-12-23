@@ -63,7 +63,7 @@ public static unsafe class LinalgSmall
     /// <exception cref="LinalgException">The input is invalid, a length is wrong, or a value overflows.</exception>
     public static Int128[] Adjugate(ReadOnlySpan<long> a, int n)
     {
-        using var call = new Call(a, n, n, a.Length, a.Length, 16);
+        using var call = new Call(a, n, n, a.Length, 2L * a.Length, 16);
         call.Check(Native.Adjugate(call.Matrix, call.Work, call.Integers, call.Detail));
         return call.ReadIntegers();
     }
