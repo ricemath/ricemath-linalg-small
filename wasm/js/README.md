@@ -1,6 +1,6 @@
 # @ricemath/linalg-small
 
-Languages: [Rust](../../docs/pages/functions.md) | [C](../../docs/c-api.md) | [JavaScript and TypeScript](README.md) | [Python](../../python/README.md) | [R](../../r/README.md) | [Java](../../java/README.md)
+Languages: [Rust](../../docs/pages/functions.md) | [C](../../docs/c-api.md) | [JavaScript and TypeScript](README.md) | [Python](../../python/README.md) | [R](../../r/README.md) | [Java](../../java/README.md) | [C# and .NET](../../csharp/README.md)
 
 Exact linear algebra for small integer matrices, for browsers and Node.
 The Rust code computes with signed 128-bit integers. It reports overflow.

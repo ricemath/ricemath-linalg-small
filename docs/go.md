@@ -1,6 +1,6 @@
 # Go library
 
-Languages: [Rust](pages/functions.md) | [C](c-api.md) | [Go](go.md) | [JavaScript and TypeScript](../wasm/js/README.md) | [Python](../python/README.md) | [R](../r/README.md) | [Java](../java/README.md)
+Languages: [Rust](pages/functions.md) | [C](c-api.md) | [Go](go.md) | [JavaScript and TypeScript](../wasm/js/README.md) | [Python](../python/README.md) | [R](../r/README.md) | [Java](../java/README.md) | [C# and .NET](../csharp/README.md)
 
 The Go package `linalgsmall` does exact arithmetic on small tables of whole numbers (matrices). It ports every function of the Rust crate.
 
@@ -11,7 +11,7 @@ The Go package `linalgsmall` does exact arithmetic on small tables of whole numb
 | 1 | Module, errors, fixture reader | done |
 | 2 | Replay helper and all 6 functions | done |
 | 3 | This document, the example, the README line | done |
-| 4 | cgo package | planned |
+| 4 | cgo package | done |
 
 ## Use
 
@@ -41,6 +41,31 @@ All matrices are `[]int64` in row order. There are no physical units.
 | `Error::Overflow` | `OverflowError`, `ErrOverflow` |
 | `Error::Singular` | `SingularError`, `ErrSingular` |
 | `Error::Write` | `WriteError`, `ErrWrite` |
+
+## cgo package
+
+The optional package `linalgsmallcgo` calls the Rust code through the C library. Import path: `github.com/ricemath/ricemath-linalg-small/go/cgo`.
+
+Build the static library first, from the repository root:
+
+```sh
+cargo build --release -p ricemath-linalg-small-capi
+```
+
+Then build and test with cgo on: `cd go && go test ./cgo/`. It needs `cc`. With `CGO_ENABLED=0` only the package comment is built.
+
+It gives the exact Rust results through the C library. The 6 functions have the names, the signatures and the errors of package `linalgsmall`. The tests run every fixture row with both packages and check that the results are equal.
+
+Results of one run of `go test -bench . ./cgo/` (Intel Xeon E5-2699 v4):
+
+| Benchmark | ns/op |
+|---|---|
+| `BenchmarkDeterminantGo` | 286 |
+| `BenchmarkDeterminantCgo` | 1096 |
+| `BenchmarkRankGo` | 70 |
+| `BenchmarkRankCgo` | 1262 |
+
+Which package to choose: use the pure Go package `linalgsmall` by default. It is faster for small matrices, because each cgo call has a fixed cost. Use `linalgsmallcgo` only when you need the results of the Rust code itself.
 
 ## Errors
 

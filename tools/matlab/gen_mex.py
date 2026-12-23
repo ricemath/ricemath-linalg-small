@@ -187,7 +187,8 @@ def build() -> tuple[dict[Path, str], list[tuple[str, list[str]]], list[str]]:
     cargo = (ROOT / "Cargo.toml").read_text()
     found = re.search(r'^version = "([^"]+)"', cargo, re.MULTILINE)
     if found is None:
-        raise SystemExit("gen_mex: no version in Cargo.toml")
+        message = "gen_mex: no version in Cargo.toml"
+        raise SystemExit(message)
     version = found.group(1)
     mit = (ROOT / "LICENSE-MIT").read_text().splitlines()
     copyright_line = next(x for x in mit if x.startswith("Copyright"))

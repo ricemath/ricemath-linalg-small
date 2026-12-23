@@ -1,6 +1,6 @@
 # ricemath-linalg-small
 
-Languages: [Rust](docs/pages/functions.md) | [C](docs/c-api.md) | [JavaScript and TypeScript](wasm/js/README.md) | [Python](python/README.md) | [R](r/README.md) | [Java](java/README.md)
+Languages: [Rust](docs/pages/functions.md) | [C](docs/c-api.md) | [JavaScript and TypeScript](wasm/js/README.md) | [Python](python/README.md) | [R](r/README.md) | [Java](java/README.md) | [C# and .NET](csharp/README.md)
 
 This library does exact arithmetic on small tables of whole numbers, called [matrices](https://en.wikipedia.org/wiki/Matrix_(mathematics)). It gives exact answers: it never rounds, it needs no heap memory, and it works in `no_std` code.
 
