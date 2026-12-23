@@ -38,23 +38,10 @@ sub throw {
     die $class->new(%args);
 }
 
-package Math::RiceMath::LinalgSmall::Error::InvalidInput;
-use parent -norequire, 'Math::RiceMath::LinalgSmall::Error';
-
-package Math::RiceMath::LinalgSmall::Error::Length;
-use parent -norequire, 'Math::RiceMath::LinalgSmall::Error';
-
-package Math::RiceMath::LinalgSmall::Error::Overflow;
-use parent -norequire, 'Math::RiceMath::LinalgSmall::Error';
-
-package Math::RiceMath::LinalgSmall::Error::NullPointer;
-use parent -norequire, 'Math::RiceMath::LinalgSmall::Error';
-
-package Math::RiceMath::LinalgSmall::Error::Internal;
-use parent -norequire, 'Math::RiceMath::LinalgSmall::Error';
-
-package Math::RiceMath::LinalgSmall::Error::LibraryNotFound;
-use parent -norequire, 'Math::RiceMath::LinalgSmall::Error';
+for my $kind (qw(InvalidInput Length Overflow NullPointer Internal LibraryNotFound)) {
+    no strict 'refs';    ## no critic (TestingAndDebugging::ProhibitNoStrict) -- one loop makes the subclasses
+    @{"Math::RiceMath::LinalgSmall::Error::${kind}::ISA"} = ('Math::RiceMath::LinalgSmall::Error');
+}
 
 1;
 
