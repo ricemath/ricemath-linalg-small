@@ -13,8 +13,11 @@ public final class LinalgException extends RuntimeException {
         /** An internal native error occurred. */ INTERNAL
     }
 
+    /** C error category. */
     private final Kind kind;
+    /** C argument name. */
     private final String argument;
+    /** C reason text. */
     private final String reason;
 
     LinalgException(Kind kind, String argument, String reason) {

@@ -58,6 +58,25 @@ JS_FILES=$(find wasm js tools \( -name '*.js' -o -name '*.mjs' \) 2>/dev/null | 
 if [ -z "$JS_FILES" ]; then echo "SKIPPED: no JavaScript files"; fi
 for f in $JS_FILES; do if have node; then node --check "$f"; fi; done
 if [ -n "$(find wasm/js -name '*.js' 2>/dev/null || true)" ] && have tsc; then tsc -p tools/lint/tsconfig.lint.json; fi
+step "Java 22 binding, fixtures, loader and documentation"
+for tool in javac java javadoc; do
+  command -v "$tool" >/dev/null 2>&1 || { echo "ERROR: $tool is required for the Java binding"; exit 1; }
+done
+cargo build --offline --locked $J --release -p ricemath-linalg-small-capi
+mkdir -p target/java/classes target/java/tests
+javac --release 22 -Xlint:all -Werror -d target/java/classes java/src/main/java/com/ricemath/linalgsmall/*.java
+javac --release 22 -Xlint:all -Werror -cp target/java/classes -d target/java/tests java/src/test/java/com/ricemath/linalgsmall/*.java
+case "$(uname -s)" in
+  Darwin) JAVA_NATIVE="$PWD/target/release/libricemath_linalg_small_capi.dylib" ;;
+  MINGW*|MSYS*|CYGWIN*) JAVA_NATIVE="$PWD/target/release/ricemath_linalg_small_capi.dll" ;;
+  *) JAVA_NATIVE="$PWD/target/release/libricemath_linalg_small_capi.so" ;;
+esac
+JAVA_CP="target/java/classes:target/java/tests"
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) JAVA_CP="target/java/classes;target/java/tests" ;; esac
+java --enable-native-access=ALL-UNNAMED -Dricemath.linalg-small.lib="$JAVA_NATIVE" -cp "$JAVA_CP" com.ricemath.linalgsmall.BindingTest
+java --enable-native-access=ALL-UNNAMED -Dricemath.linalg-small.lib="$JAVA_NATIVE" -cp "$JAVA_CP" com.ricemath.linalgsmall.LoaderTest
+javadoc --release 22 -Xdoclint:all -Werror -quiet -d target/java/javadoc java/src/main/java/com/ricemath/linalgsmall/*.java
+
 step "Python wheel and fixture replay"
 python3 -I python/build_backend.py target/python-wheel
 python3 -I python/tests/check_wheel.py
