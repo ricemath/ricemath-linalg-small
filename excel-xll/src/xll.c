@@ -249,149 +249,152 @@ typedef int32_t (*solve_fn)(rm_linalgsmall_matrix, rm_linalgsmall_input, rm_lina
 typedef int32_t (*rref_fn)(rm_linalgsmall_matrix, rm_linalgsmall_buffer,
                            rm_linalgsmall_rationals, size_t *, rm_linalgsmall_detail *);
 
+typedef struct {
+    cells entries;
+    cells right;
+    rm_linalgsmall_buffer scratch;
+    void *out;
+    size_t out_len;
+    size_t rows;
+    size_t columns;
+} job;
+
+static void job_free(job *work_job)
+{
+    free(work_job->entries.data);
+    free(work_job->right.data);
+    free(work_job->scratch.data);
+    free(work_job->out);
+}
+
+/* Read the arguments that all struct UDFs share and the output room.
+ * Returns an error code or -1. */
+static int32_t job_prepare(job *work_job, const XLOPER12 *a, double rows, double columns,
+                           double work, size_t out_len, size_t element)
+{
+    int32_t code = read_cells(a, &work_job->entries);
+    if (code >= 0) {
+        return code;
+    }
+    if (!dimension(rows, &work_job->rows) || !dimension(columns, &work_job->columns)) {
+        return xlerrNum;
+    }
+    code = alloc_work(work, &work_job->scratch);
+    if (code >= 0) {
+        return code;
+    }
+    if (out_len > XLL_MAX_OUT / 2U) {
+        return xlerrNum;
+    }
+    work_job->out_len = out_len;
+    work_job->out = malloc((out_len + 1U) * element);
+    return (work_job->out == NULL) ? xlerrValue : -1;
+}
+
+static rm_linalgsmall_matrix job_matrix(const job *work_job)
+{
+    const rm_linalgsmall_matrix matrix = {work_job->entries.data, work_job->entries.len,
+                                          work_job->rows, work_job->columns};
+    return matrix;
+}
+
+/* Put count library integers in the cells; the result is a row, or #NUM!. */
+static XLOPER12 *emit_integers(const rm_linalgsmall_integer *items, size_t count)
+{
+    size_t done = 0;
+    while (done < count && put_integer(done, items[done])) {
+        done++;
+    }
+    return (done == count) ? finish_row(count) : fail(xlerrNum);
+}
+
 /* Output entries of a square matrix: n + 1 for the polynomial, n * n for the adjugate. */
 static XLOPER12 *shape_square_integers(integers_fn function, const XLOPER12 *a, double n,
                                        double work, int is_adjugate)
 {
-    cells entries = {NULL, 0};
-    rm_linalgsmall_buffer scratch = {NULL, 0};
-    rm_linalgsmall_integers out = {NULL, 0};
-    rm_linalgsmall_detail detail;
+    job state = {{NULL, 0}, {NULL, 0}, {NULL, 0}, NULL, 0, 0, 0};
     size_t size = 0;
-    int32_t code = read_cells(a, &entries);
     XLOPER12 *answer = NULL;
-    if (code < 0) {
-        code = dimension(n, &size) ? alloc_work(work, &scratch) : xlerrNum;
-    }
-    if (code < 0) {
-        out.len = is_adjugate ? size * size : size + 1U;
-        code = (out.len > XLL_MAX_OUT) ? xlerrNum : -1;
-    }
+    const int32_t code =
+        dimension(n, &size)
+            ? job_prepare(&state, a, n, n, work, is_adjugate ? size * size : size + 1U,
+                          sizeof(rm_linalgsmall_integer))
+            : xlerrNum;
     if (code >= 0) {
         answer = fail(code);
     } else {
-        out.data = malloc(out.len * sizeof *out.data);
-        if (out.data == NULL) {
-            answer = fail(xlerrValue);
-        } else {
-            const rm_linalgsmall_matrix matrix = {entries.data, entries.len, size, size};
-            const int32_t status = function(matrix, scratch, out, &detail);
-            size_t done = 0;
-            if (status != 0) {
-                answer = fail_status(status);
-            } else {
-                while (done < out.len && put_integer(done, out.data[done])) {
-                    done++;
-                }
-                answer = (done == out.len) ? finish_row(out.len) : fail(xlerrNum);
-            }
-        }
+        rm_linalgsmall_detail detail;
+        const rm_linalgsmall_integers out = {state.out, state.out_len};
+        const int32_t status = function(job_matrix(&state), state.scratch, out, &detail);
+        answer = (status != 0) ? fail_status(status) : emit_integers(out.data, out.len);
     }
-    free(out.data);
-    free(entries.data);
-    free(scratch.data);
+    job_free(&state);
     return answer;
 }
 
 static XLOPER12 *shape_solve(solve_fn function, const XLOPER12 *a, double n, const XLOPER12 *b,
                              double work)
 {
-    cells entries = {NULL, 0};
-    cells right = {NULL, 0};
-    rm_linalgsmall_buffer scratch = {NULL, 0};
-    rm_linalgsmall_integers out = {NULL, 0};
-    rm_linalgsmall_integer denominator = {0, 0};
-    rm_linalgsmall_detail detail;
+    job state = {{NULL, 0}, {NULL, 0}, {NULL, 0}, NULL, 0, 0, 0};
     size_t size = 0;
-    int32_t code = read_cells(a, &entries);
     XLOPER12 *answer = NULL;
+    int32_t code = dimension(n, &size) ? job_prepare(&state, a, n, n, work, size, sizeof(rm_linalgsmall_integer))
+                                       : xlerrNum;
     if (code < 0) {
-        code = read_cells(b, &right);
-    }
-    if (code < 0) {
-        code = dimension(n, &size) ? alloc_work(work, &scratch) : xlerrNum;
-    }
-    if (code < 0) {
-        out.len = size;
-        code = (size >= XLL_MAX_OUT) ? xlerrNum : -1;
+        code = read_cells(b, &state.right);
     }
     if (code >= 0) {
         answer = fail(code);
     } else {
-        out.data = malloc((out.len + 1U) * sizeof *out.data);
-        if (out.data == NULL) {
-            answer = fail(xlerrValue);
-        } else {
-            const rm_linalgsmall_matrix matrix = {entries.data, entries.len, size, size};
-            const rm_linalgsmall_input input = {right.data, right.len};
-            const int32_t status = function(matrix, input, scratch, out, &denominator, &detail);
-            size_t done = 0;
-            if (status != 0) {
-                answer = fail_status(status);
-            } else {
-                out.data[out.len] = denominator;
-                while (done <= out.len && put_integer(done, out.data[done])) {
-                    done++;
-                }
-                answer = (done == out.len + 1U) ? finish_row(done) : fail(xlerrNum);
-            }
+        rm_linalgsmall_detail detail;
+        rm_linalgsmall_integer denominator = {0, 0};
+        rm_linalgsmall_integer *items = state.out;
+        const rm_linalgsmall_integers out = {items, state.out_len};
+        const rm_linalgsmall_input input = {state.right.data, state.right.len};
+        const int32_t status =
+            function(job_matrix(&state), input, state.scratch, out, &denominator, &detail);
+        if (status == 0) {
+            items[state.out_len] = denominator;
         }
+        answer = (status != 0) ? fail_status(status) : emit_integers(items, state.out_len + 1U);
     }
-    free(out.data);
-    free(entries.data);
-    free(right.data);
-    free(scratch.data);
+    job_free(&state);
     return answer;
+}
+
+static XLOPER12 *emit_rref(size_t rank, const rm_linalgsmall_rationals *out)
+{
+    int good = 1;
+    put_cell(0, (double)rank);
+    for (size_t i = 0; i < out->len && good; i++) {
+        good = put_integer(1U + 2U * i, out->data[i].numerator) &&
+               put_integer(2U + 2U * i, out->data[i].denominator);
+    }
+    return good ? finish_row(1U + 2U * out->len) : fail(xlerrNum);
 }
 
 /* The result is the rank, then the numerator and the denominator of each entry. */
 static XLOPER12 *shape_rref(rref_fn function, const XLOPER12 *a, double rows, double columns,
                             double work)
 {
-    cells entries = {NULL, 0};
-    rm_linalgsmall_buffer scratch = {NULL, 0};
-    rm_linalgsmall_rationals out = {NULL, 0};
-    rm_linalgsmall_detail detail;
+    job state = {{NULL, 0}, {NULL, 0}, {NULL, 0}, NULL, 0, 0, 0};
     size_t row_count = 0;
     size_t column_count = 0;
-    size_t rank = 0;
-    int32_t code = read_cells(a, &entries);
     XLOPER12 *answer = NULL;
-    if (code < 0) {
-        code = (dimension(rows, &row_count) && dimension(columns, &column_count))
-                   ? alloc_work(work, &scratch)
-                   : xlerrNum;
-    }
-    if (code < 0) {
-        out.len = row_count * column_count;
-        code = (out.len >= XLL_MAX_OUT / 2U) ? xlerrNum : -1;
-    }
+    const int32_t code = (dimension(rows, &row_count) && dimension(columns, &column_count))
+                             ? job_prepare(&state, a, rows, columns, work, row_count * column_count,
+                                           sizeof(rm_linalgsmall_rational))
+                             : xlerrNum;
     if (code >= 0) {
         answer = fail(code);
     } else {
-        out.data = malloc((out.len == 0 ? 1U : out.len) * sizeof *out.data);
-        if (out.data == NULL) {
-            answer = fail(xlerrValue);
-        } else {
-            const rm_linalgsmall_matrix matrix = {entries.data, entries.len, row_count,
-                                                  column_count};
-            const int32_t status = function(matrix, scratch, out, &rank, &detail);
-            int good = 1;
-            if (status != 0) {
-                answer = fail_status(status);
-            } else {
-                put_cell(0, (double)rank);
-                for (size_t i = 0; i < out.len && good; i++) {
-                    good = put_integer(1U + 2U * i, out.data[i].numerator) &&
-                           put_integer(2U + 2U * i, out.data[i].denominator);
-                }
-                answer = good ? finish_row(1U + 2U * out.len) : fail(xlerrNum);
-            }
-        }
+        rm_linalgsmall_detail detail;
+        size_t rank = 0;
+        const rm_linalgsmall_rationals out = {state.out, state.out_len};
+        const int32_t status = function(job_matrix(&state), state.scratch, out, &rank, &detail);
+        answer = (status != 0) ? fail_status(status) : emit_rref(rank, &out);
     }
-    free(out.data);
-    free(entries.data);
-    free(scratch.data);
+    job_free(&state);
     return answer;
 }
 
