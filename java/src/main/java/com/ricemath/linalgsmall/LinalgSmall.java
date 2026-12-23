@@ -177,7 +177,7 @@ public final class LinalgSmall {
         if (b == null) throw new LinalgException(LinalgException.Kind.NULL_POINTER, "b", "must not be null");
         // Bound output and scratch by actual input lengths. C checks shape before use.
         long count = switch (op) {
-            case SOLVE -> b.length;
+            case SOLVE -> rows;
             case ADJUGATE, RREF -> a.length;
             case POLYNOMIAL -> (long) rows + 1;
             default -> 0;
