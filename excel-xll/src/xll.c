@@ -15,8 +15,10 @@
 #define XLL_MAX_INT 9007199254740992.0
 #define XLL_MAX_DIM 4294967295.0
 #define XLL_MAX_REG_ARGS 16U
+#define XLL_MAX_OUT 4096U
 
 static _Thread_local XLOPER12 g_result;
+static _Thread_local XLOPER12 g_cells[XLL_MAX_OUT];
 
 /* ---- Excel12v ---- */
 
@@ -209,6 +211,190 @@ static XLOPER12 *shape_rect_count(count_fn function, const XLOPER12 *a, double r
     return answer;
 }
 
+/* ---- struct results: a one-row Multi in thread-local cells ---- */
+
+static void put_cell(size_t index, double value)
+{
+    memset(&g_cells[index], 0, sizeof g_cells[index]);
+    g_cells[index].val.num = value;
+    g_cells[index].xltype = xltypeNum;
+}
+
+/* Put a library integer in a cell. Returns 0 when a cell cannot hold it exactly. */
+static int put_integer(size_t index, rm_linalgsmall_integer value)
+{
+    double number = 0.0;
+    if (!integer_to_double(value, &number)) {
+        return 0;
+    }
+    put_cell(index, number);
+    return 1;
+}
+
+static XLOPER12 *finish_row(size_t count)
+{
+    memset(&g_result, 0, sizeof g_result);
+    g_result.val.array.lparray = g_cells;
+    g_result.val.array.rows = 1;
+    g_result.val.array.columns = (int32_t)count;
+    g_result.xltype = xltypeMulti;
+    return &g_result;
+}
+
+typedef int32_t (*integers_fn)(rm_linalgsmall_matrix, rm_linalgsmall_buffer,
+                               rm_linalgsmall_integers, rm_linalgsmall_detail *);
+typedef int32_t (*solve_fn)(rm_linalgsmall_matrix, rm_linalgsmall_input, rm_linalgsmall_buffer,
+                            rm_linalgsmall_integers, rm_linalgsmall_integer *,
+                            rm_linalgsmall_detail *);
+typedef int32_t (*rref_fn)(rm_linalgsmall_matrix, rm_linalgsmall_buffer,
+                           rm_linalgsmall_rationals, size_t *, rm_linalgsmall_detail *);
+
+/* Output entries of a square matrix: n + 1 for the polynomial, n * n for the adjugate. */
+static XLOPER12 *shape_square_integers(integers_fn function, const XLOPER12 *a, double n,
+                                       double work, int is_adjugate)
+{
+    cells entries = {NULL, 0};
+    rm_linalgsmall_buffer scratch = {NULL, 0};
+    rm_linalgsmall_integers out = {NULL, 0};
+    rm_linalgsmall_detail detail;
+    size_t size = 0;
+    int32_t code = read_cells(a, &entries);
+    XLOPER12 *answer = NULL;
+    if (code < 0) {
+        code = dimension(n, &size) ? alloc_work(work, &scratch) : xlerrNum;
+    }
+    if (code < 0) {
+        out.len = is_adjugate ? size * size : size + 1U;
+        code = (out.len > XLL_MAX_OUT) ? xlerrNum : -1;
+    }
+    if (code >= 0) {
+        answer = fail(code);
+    } else {
+        out.data = malloc(out.len * sizeof *out.data);
+        if (out.data == NULL) {
+            answer = fail(xlerrValue);
+        } else {
+            const rm_linalgsmall_matrix matrix = {entries.data, entries.len, size, size};
+            const int32_t status = function(matrix, scratch, out, &detail);
+            size_t done = 0;
+            if (status != 0) {
+                answer = fail_status(status);
+            } else {
+                while (done < out.len && put_integer(done, out.data[done])) {
+                    done++;
+                }
+                answer = (done == out.len) ? finish_row(out.len) : fail(xlerrNum);
+            }
+        }
+    }
+    free(out.data);
+    free(entries.data);
+    free(scratch.data);
+    return answer;
+}
+
+static XLOPER12 *shape_solve(solve_fn function, const XLOPER12 *a, double n, const XLOPER12 *b,
+                             double work)
+{
+    cells entries = {NULL, 0};
+    cells right = {NULL, 0};
+    rm_linalgsmall_buffer scratch = {NULL, 0};
+    rm_linalgsmall_integers out = {NULL, 0};
+    rm_linalgsmall_integer denominator = {0, 0};
+    rm_linalgsmall_detail detail;
+    size_t size = 0;
+    int32_t code = read_cells(a, &entries);
+    XLOPER12 *answer = NULL;
+    if (code < 0) {
+        code = read_cells(b, &right);
+    }
+    if (code < 0) {
+        code = dimension(n, &size) ? alloc_work(work, &scratch) : xlerrNum;
+    }
+    if (code < 0) {
+        out.len = size;
+        code = (size >= XLL_MAX_OUT) ? xlerrNum : -1;
+    }
+    if (code >= 0) {
+        answer = fail(code);
+    } else {
+        out.data = malloc((out.len + 1U) * sizeof *out.data);
+        if (out.data == NULL) {
+            answer = fail(xlerrValue);
+        } else {
+            const rm_linalgsmall_matrix matrix = {entries.data, entries.len, size, size};
+            const rm_linalgsmall_input input = {right.data, right.len};
+            const int32_t status = function(matrix, input, scratch, out, &denominator, &detail);
+            size_t done = 0;
+            if (status != 0) {
+                answer = fail_status(status);
+            } else {
+                out.data[out.len] = denominator;
+                while (done <= out.len && put_integer(done, out.data[done])) {
+                    done++;
+                }
+                answer = (done == out.len + 1U) ? finish_row(done) : fail(xlerrNum);
+            }
+        }
+    }
+    free(out.data);
+    free(entries.data);
+    free(right.data);
+    free(scratch.data);
+    return answer;
+}
+
+/* The result is the rank, then the numerator and the denominator of each entry. */
+static XLOPER12 *shape_rref(rref_fn function, const XLOPER12 *a, double rows, double columns,
+                            double work)
+{
+    cells entries = {NULL, 0};
+    rm_linalgsmall_buffer scratch = {NULL, 0};
+    rm_linalgsmall_rationals out = {NULL, 0};
+    rm_linalgsmall_detail detail;
+    size_t row_count = 0;
+    size_t column_count = 0;
+    size_t rank = 0;
+    int32_t code = read_cells(a, &entries);
+    XLOPER12 *answer = NULL;
+    if (code < 0) {
+        code = (dimension(rows, &row_count) && dimension(columns, &column_count))
+                   ? alloc_work(work, &scratch)
+                   : xlerrNum;
+    }
+    if (code < 0) {
+        out.len = row_count * column_count;
+        code = (out.len >= XLL_MAX_OUT / 2U) ? xlerrNum : -1;
+    }
+    if (code >= 0) {
+        answer = fail(code);
+    } else {
+        out.data = malloc((out.len == 0 ? 1U : out.len) * sizeof *out.data);
+        if (out.data == NULL) {
+            answer = fail(xlerrValue);
+        } else {
+            const rm_linalgsmall_matrix matrix = {entries.data, entries.len, row_count,
+                                                  column_count};
+            const int32_t status = function(matrix, scratch, out, &rank, &detail);
+            int good = 1;
+            if (status != 0) {
+                answer = fail_status(status);
+            } else {
+                put_cell(0, (double)rank);
+                for (size_t i = 0; i < out.len && good; i++) {
+                    good = put_integer(1U + 2U * i, out.data[i].numerator) &&
+                           put_integer(2U + 2U * i, out.data[i].denominator);
+                }
+                answer = good ? finish_row(1U + 2U * out.len) : fail(xlerrNum);
+            }
+        }
+    }
+    free(out.data);
+    free(entries.data);
+    free(scratch.data);
+    return answer;
+}
+
 /* ---- exports and registration rows, from udf_list.h ---- */
 
 // NOLINTNEXTLINE(bugprone-macro-parentheses): a declaration cannot be in parentheses
@@ -218,6 +404,19 @@ static XLOPER12 *shape_rect_count(count_fn function, const XLOPER12 *a, double r
 #define RM_DECL_RECT_COUNT(fn) XLOPER12 *xll_##fn(const XLOPER12 *a, double rows, double columns, double work)
 #define RM_BODY_RECT_COUNT(fn) \
     return shape_rect_count(rm_linalgsmall_##fn, a, rows, columns, work)
+
+#define RM_DECL_SQUARE_POLYNOMIAL RM_DECL_SQUARE_INTEGER
+#define RM_BODY_SQUARE_POLYNOMIAL(fn) \
+    return shape_square_integers(rm_linalgsmall_##fn, a, n, work, 0)
+#define RM_DECL_SQUARE_ADJUGATE RM_DECL_SQUARE_INTEGER
+#define RM_BODY_SQUARE_ADJUGATE(fn) \
+    return shape_square_integers(rm_linalgsmall_##fn, a, n, work, 1)
+#define RM_DECL_RECT_RREF RM_DECL_RECT_COUNT
+#define RM_BODY_RECT_RREF(fn) return shape_rref(rm_linalgsmall_##fn, a, rows, columns, work)
+// NOLINTNEXTLINE(bugprone-macro-parentheses): a declaration cannot be in parentheses
+#define RM_DECL_SOLVE_SYSTEM(fn) \
+    XLOPER12 *xll_##fn(const XLOPER12 *a, double n, const XLOPER12 *b, double work)
+#define RM_BODY_SOLVE_SYSTEM(fn) return shape_solve(rm_linalgsmall_##fn, a, n, b, work)
 
 #define RM_UDF(fn, id, shape, help) __declspec(dllexport) RM_DECL_##shape(fn);
 #include "udf_list.h"
