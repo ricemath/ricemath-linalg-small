@@ -1,6 +1,12 @@
 package com.ricemath.linalgsmall;
 
 import java.math.BigInteger;
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
+import java.net.URL;
+import java.net.URLClassLoader;
+import java.nio.charset.StandardCharsets;
+import javax.tools.ToolProvider;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -162,7 +168,41 @@ public final class BindingTest {
         var text = Files.readString(Path.of("java/README.md"));
         check(text.contains("<!-- user-page -->") && text.contains("Languages:"), "Page frame");
         check(text.contains("## Errors") && text.contains("## Release notes"), "Page sections");
-        String output = LinalgSmall.determinant(new long[]{3, 8, 4, 6}, 2).value().toString();
-        check(text.contains("```text\n" + output + "\n```"), "Example output");
+        var examples = Pattern.compile("```java\n(.*?)```", Pattern.DOTALL).matcher(text);
+        var outputs = Pattern.compile("```text\n(.*?)```", Pattern.DOTALL).matcher(text);
+        check(examples.find() && outputs.find(), "Complete example missing");
+        runExample("Example", examples.group(1), outputs.group(1));
+        check(examples.find() && outputs.find(), "Error example missing");
+        String snippet = examples.group(1);
+        int importsEnd = snippet.lastIndexOf("import ");
+        importsEnd = snippet.indexOf(';', importsEnd) + 1;
+        String source = snippet.substring(0, importsEnd)
+            + "\npublic final class ErrorExample { private ErrorExample() {}\n"
+            + "public static void main(String[] args) {\n" + snippet.substring(importsEnd) + "\n}}\n";
+        runExample("ErrorExample", source, outputs.group(1));
+    }
+
+    private static void runExample(String name, String source, String expected) throws Exception {
+        Path directory = Files.createTempDirectory(Path.of("target"), "java-page-");
+        Path file = directory.resolve(name + ".java");
+        Files.writeString(file, source);
+        var compiler = ToolProvider.getSystemJavaCompiler();
+        check(compiler != null, "A JDK is required for page examples");
+        check(compiler.run(null, null, null, "--release", "22", "-Xlint:all", "-Werror",
+            "-cp", System.getProperty("java.class.path"), "-d", directory.toString(), file.toString()) == 0,
+            "Page example did not compile");
+        var bytes = new ByteArrayOutputStream();
+        PrintStream previous = System.out;
+        try (var loader = new URLClassLoader(new URL[]{directory.toUri().toURL()});
+             var capture = new PrintStream(bytes, true, StandardCharsets.UTF_8)) {
+            System.setOut(capture);
+            loader.loadClass(name).getMethod("main", String[].class).invoke(null, (Object) new String[0]);
+        } finally {
+            System.setOut(previous);
+        }
+        check(bytes.toString(StandardCharsets.UTF_8).replace("\r\n", "\n").equals(expected), "Page output: " + name);
+        Files.delete(directory.resolve(name + ".class"));
+        Files.delete(file);
+        Files.delete(directory);
     }
 }
