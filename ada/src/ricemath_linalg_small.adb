@@ -7,6 +7,9 @@ is
    function Pad (S : String) return Name_Text
    with Pre => S'Length <= Max_Name;
 
+   function Img (N : Natural) return String
+   with SPARK_Mode => Off;
+
    function Pad (S : String) return Name_Text is
       R : Name_Text := [others => ' '];
    begin
@@ -43,9 +46,7 @@ is
          Function_Name_Len => Function_Name'Length);
    end Make_Overflow;
 
-   function Img (N : Natural) return String
-   with SPARK_Mode => Off
-   is
+   function Img (N : Natural) return String is
       S : constant String := Natural'Image (N);
    begin
       return S (S'First + 1 .. S'Last);
