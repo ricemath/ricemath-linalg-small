@@ -85,6 +85,9 @@ fn release_and_wheels_call_pinned_shared_workflows() {
     assert!(wheels.contains("      c-library-dir: capi\n"));
     assert!(wheels.contains("      library-stem: ricemath_linalg_small_capi\n"));
     assert!(wheels.contains("      replay-results-variable: LINALGSMALL_REPLAY_RESULTS\n"));
+    assert!(wheels.contains(
+        "      test-command: python -m unittest discover -s python/tests -p test_package.py -v\n"
+    ));
     let capi = std::fs::read_to_string(repository().join("capi/Cargo.toml")).unwrap();
     assert!(capi.contains("name = \"ricemath_linalg_small_capi\""));
 }

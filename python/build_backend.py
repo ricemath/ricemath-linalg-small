@@ -11,6 +11,7 @@ import csv
 import hashlib
 import io
 import re
+import shutil
 import subprocess
 import sys
 import sysconfig
@@ -25,25 +26,39 @@ NAME = "pyrmathlinalgsmall"
 def _version() -> str:
     """Check the package version against the Rust package without TOML dependencies."""
     versions = []
-    for path in (ROOT / "Cargo.toml", HERE / "pyproject.toml"):
+    paths = [HERE / "pyproject.toml"]
+    if (ROOT / "Cargo.toml").is_file():
+        paths.append(ROOT / "Cargo.toml")
+    for path in paths:
         match = re.search(r'^version = "([^"]+)"$', path.read_text(), re.MULTILINE)
         if match is None:
             message = "Missing package version"
             raise ValueError(message)
         versions.append(match.group(1))
-    if versions[0] != versions[1]:
+    if len(set(versions)) != 1:
         message = "Python and Rust versions differ"
         raise ValueError(message)
     return versions[0]
 
 
 def _library() -> Path:
-    """Build the native library offline with Cargo."""
-    # Fixed arguments use the Unix environment launcher without a shell.
+    """Use the staged native library, or build it offline with Cargo."""
+    if sys.platform == "win32":
+        name = "ricemath_linalg_small_capi.dll"
+    elif sys.platform == "darwin":
+        name = "libricemath_linalg_small_capi.dylib"
+    else:
+        name = "libricemath_linalg_small_capi.so"
+    staged = HERE / NAME / "_lib" / name
+    if staged.is_file():
+        return staged
+    cargo = shutil.which("cargo")
+    if cargo is None:
+        message = "cargo is missing. Stage the C library in pyrmathlinalgsmall/_lib/."
+        raise FileNotFoundError(message)
     subprocess.run(
         [
-            "/usr/bin/env",
-            "cargo",
+            cargo,
             "build",
             "--offline",
             "--locked",
@@ -58,12 +73,6 @@ def _library() -> Path:
         cwd=ROOT,
         check=True,
     )
-    if sys.platform == "win32":
-        name = "ricemath_linalg_small_capi.dll"
-    elif sys.platform == "darwin":
-        name = "libricemath_linalg_small_capi.dylib"
-    else:
-        name = "libricemath_linalg_small_capi.so"
     return ROOT / "target/release" / name
 
 
@@ -84,7 +93,7 @@ def build_wheel(
         f"{NAME}/{name}": (HERE / NAME / name).read_bytes()
         for name in ("__init__.py", "_native.py", "py.typed")
     }
-    payload[f"{NAME}/{library.name}"] = library.read_bytes()
+    payload[f"{NAME}/_lib/{library.name}"] = library.read_bytes()
     for name in ("LICENSE-MIT", "LICENSE-APACHE"):
         payload[f"{info}/licenses/{name}"] = (HERE / name).read_bytes()
     payload[f"{info}/METADATA"] = (

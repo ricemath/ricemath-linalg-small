@@ -19,3 +19,4 @@ jobs:
       c-library-dir: capi
       replay-package: ricemath-linalg-small
       replay-results-variable: LINALGSMALL_REPLAY_RESULTS
+      test-command: python -m unittest discover -s python/tests -p test_package.py -v
