@@ -17,7 +17,8 @@ program fixtures
   type(rm_linalgsmall_buffer) :: work
   type(rm_linalgsmall_integers) :: out
   type(rm_linalgsmall_rationals) :: ratios
-  character(65536) :: line, fields(5), args(3), items(4096), path
+  character(65536) :: line, fields(5), args(3), path
+  character(128) :: items(4096)
   integer(wide) :: expected, denominator
 
   path = '../tests/fixtures/values.tsv'
