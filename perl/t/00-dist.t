@@ -42,7 +42,7 @@ while ( my $line = <$ch> ) {
 }
 close $ch or croak "Cargo.toml: $!";
 
-require_ok('Math::RiceMath::LinalgSmall');
+ok( lives { require Math::RiceMath::LinalgSmall }, 'module loads' );
 is( $Math::RiceMath::LinalgSmall::VERSION, $version, 'VERSION equals Cargo.toml version' );
 
 done_testing;
