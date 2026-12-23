@@ -98,7 +98,11 @@ function direct(row: FixtureRow): string[] {
     default:
       return wrapper
         .rref(a(2), n, Number(parts[1]))
-        .entries.map((e) => (e.denominator === 1n ? text(e.numerator) : `${String(e.numerator)}/${String(e.denominator)}`));
+        .entries.map((e) =>
+          e.denominator === 1n
+            ? text(e.numerator)
+            : `${String(e.numerator)}/${String(e.denominator)}`,
+        );
   }
 }
 
