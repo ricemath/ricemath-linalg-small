@@ -27,9 +27,9 @@ sub new {
 
 sub _default_message {
     my ($self) = @_;
-    my $name = $self->{kind_name} // 'error';
-    my $text = "linalgsmall $name";
-    $text .= " in $self->{field}" if defined $self->{field} && length $self->{field};
+    my $name   = $self->{kind_name} // 'error';
+    my $text   = "linalgsmall $name";
+    $text .= " in $self->{field}" if defined $self->{field}  && length $self->{field};
     $text .= ": $self->{reason}"  if defined $self->{reason} && length $self->{reason};
     return $text;
 }
