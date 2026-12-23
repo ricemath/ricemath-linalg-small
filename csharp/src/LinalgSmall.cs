@@ -49,7 +49,7 @@ public static unsafe class LinalgSmall
     /// <exception cref="LinalgException">The input is invalid, the matrix is singular, a length is wrong, or a value overflows.</exception>
     public static Solution Solve(ReadOnlySpan<long> a, int n, ReadOnlySpan<long> b)
     {
-        using var call = new Call(a, n, n, n, 2L * n, 16);
+        using var call = new Call(a, n, n, n, a.Length + (2L * n), 16);
         NativeInput input = call.CopyInput(b);
         NativeInteger result = default;
         call.Check(Native.Solve(call.Matrix, input, call.Work, call.Integers, &result, call.Detail));
@@ -180,8 +180,8 @@ public static unsafe class LinalgSmall
                 return;
             }
 
-            ReadOnlySpan<byte> argument = new(Detail->Argument.ToArrayBytes());
-            ReadOnlySpan<byte> reason = new(Detail->Reason.ToArrayBytes());
+            ReadOnlySpan<byte> argument = Detail->Argument;
+            ReadOnlySpan<byte> reason = Detail->Reason;
             throw new LinalgException(
                 LinalgException.KindFromCode(Detail->Kind),
                 LinalgException.Text(argument),
