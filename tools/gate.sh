@@ -89,8 +89,8 @@ cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
   FORTRAN_LINK="-L$PWD/../target/release -Wl,-rpath,$PWD/../target/release"
   FORTRAN_FLAGS="-std=f2008 -Wall -Wextra -Werror -fcheck=all"
   fpm test --compiler gfortran --flag "$FORTRAN_FLAGS" --link-flag "$FORTRAN_LINK"
-  FORTRAN_EXAMPLE=$(fpm run --example determinant --compiler gfortran --flag "$FORTRAN_FLAGS" --link-flag "$FORTRAN_LINK" --quiet)
-  test "$FORTRAN_EXAMPLE" = "2"
+  fpm run --example determinant --compiler gfortran --flag "$FORTRAN_FLAGS" --link-flag "$FORTRAN_LINK" \
+    --runner "$PWD/test/check-example.sh"
 )
 
 step "Python lint v1"
