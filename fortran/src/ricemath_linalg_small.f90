@@ -35,7 +35,7 @@ module ricemath_linalg_small
   end type
   type, bind(c), public :: rm_linalgsmall_detail
     integer(c_int32_t) :: kind
-    character(c_char) :: argument(32), reason(96)
+    character(kind=c_char) :: argument(32), reason(96)
   end type
 
   public :: rm_linalgsmall_determinant

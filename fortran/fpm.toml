@@ -12,3 +12,6 @@ link = ["ricemath_linalg_small_capi", "dl", "pthread", "m"]
 
 [library]
 source-dir = "src"
+
+[install]
+library = true

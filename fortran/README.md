@@ -18,7 +18,8 @@ cargo build --offline --locked --release --manifest-path capi/Cargo.toml
 cd fortran
 fpm test --compiler gfortran \
   --link-flag "-L$PWD/../target/release -Wl,-rpath,$PWD/../target/release"
-fpm install --prefix "$HOME/.local"
+fpm install --compiler gfortran --prefix "$HOME/.local" \
+  --link-flag "-L$PWD/../target/release -Wl,-rpath,$PWD/../target/release"
 ```
 
 Use `ricemath_linalg_small` in your Fortran program.
