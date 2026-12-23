@@ -2,7 +2,7 @@
 
 Languages: [Rust](../docs/pages/functions.md) | [C](../docs/c-api.md) |
 [JavaScript and TypeScript](../wasm/js/README.md) | [Python](../python/README.md) |
-[R](../r/README.md) | Java
+[R](../r/README.md) | [Java](../java/README.md) | [C# and .NET](../csharp/README.md)
 
 Exact linear algebra for small integer matrices. Find determinants, solve systems,
 and reduce matrices with exact fractions. Results do not round. An exact result

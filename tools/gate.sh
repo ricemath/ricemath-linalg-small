@@ -99,6 +99,22 @@ env -u RICEMATH_LINALG_SMALL_LIB -u JAVA_TOOL_OPTIONS -u JDK_JAVA_OPTIONS -u _JA
   java --enable-native-access=ALL-UNNAMED -cp "$JAVA_JAR_CP" com.ricemath.linalgsmall.BindingTest
 javadoc --release 22 -Xdoclint:all -Werror -quiet -d target/java/javadoc java/src/main/java/com/ricemath/linalgsmall/*.java
 
+step "C# binding, format, fixtures and page"
+command -v dotnet >/dev/null 2>&1 || { echo "ERROR: dotnet is required for the C# binding"; exit 1; }
+cargo build --offline --locked $J --release -p ricemath-linalg-small-capi
+mkdir -p target/csharp/nosource
+export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1
+CS_SOURCES="-p:RestoreSources=$PWD/target/csharp/nosource"
+dotnet build csharp/tests/RiceMath.LinalgSmall.Tests.csproj -c Release "$CS_SOURCES" -nologo -v quiet
+dotnet format csharp/tests/RiceMath.LinalgSmall.Tests.csproj --verify-no-changes --no-restore
+dotnet format csharp/src/RiceMath.LinalgSmall.csproj --verify-no-changes --no-restore
+case "$(uname -s)" in
+  Darwin) CS_NATIVE="$PWD/target/release/libricemath_linalg_small_capi.dylib" ;;
+  MINGW*|MSYS*|CYGWIN*) CS_NATIVE="$PWD/target/release/ricemath_linalg_small_capi.dll" ;;
+  *) CS_NATIVE="$PWD/target/release/libricemath_linalg_small_capi.so" ;;
+esac
+RICEMATH_LINALG_SMALL_LIB="$CS_NATIVE" dotnet target/csharp/bin/RiceMath.LinalgSmall.Tests/Release/net10.0/RiceMath.LinalgSmall.Tests.dll
+
 step "Python wheel and fixture replay"
 python3 -I python/build_backend.py target/python-wheel
 python3 -I python/tests/check_wheel.py
@@ -329,6 +345,53 @@ else
   RICEMATH_LINALG_SMALL_LIB="$PWD/target/release/libricemath_linalg_small_capi.so" RICEMATH_LINALG_SMALL_RESULTS="$PWD/target/perl/fixture_results.tsv" prove -I perl/lib -r perl/t
 fi
 
+step "MATLAB: generated files match the C header"
+python3 -I tools/matlab/gen_mex.py --check
+
+step "MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)"
+MATLAB_START=$(date +%s)
+if grep -rnE 'mh:ignore_style' matlab --include='*.m' | grep -vE 'mh:ignore_style -- .+'; then
+  echo "an mh:ignore_style line needs a reason after --"; exit 1
+fi
+if grep -rnE 'pragma Justify' matlab --include='*.m' | grep -vE 'pragma Justify\([a-z_]+, "[^"]+", "[^"]+"\)'; then
+  echo "a pragma Justify line needs a metric and a reason"; exit 1
+fi
+for t in mh_style mh_lint; do
+  if have "$t"; then "$t" matlab; fi
+done
+if have mh_metric; then mh_metric --ci matlab; fi
+
+step "MATLAB: MEX gateway C lint"
+if ! have mkoctfile; then
+  echo "SKIPPED: MEX gateway C lint needs mkoctfile"
+else
+  MEX_INC="$(mkoctfile -p OCTINCLUDEDIR)"
+  MEX_FLAGS="-Icapi/include -Imatlab/src -Imatlab/generated -isystem $MEX_INC -isystem $MEX_INC/octave"
+  W="-Wall -Wextra -Wpedantic -Werror"
+  # shellcheck disable=SC2086
+  gcc -std=c99 $W -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer $MEX_FLAGS -c matlab/src/mex_core.c -o /dev/null
+  # shellcheck disable=SC2086
+  if have clang-tidy; then clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet matlab/src/mex_core.c -- -std=c99 $MEX_FLAGS; fi
+  # shellcheck disable=SC2086
+  if have cppcheck; then cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c; fi
+fi
+
+step "MATLAB: mkoctfile --mex build and Octave tests"
+if ! have octave || ! have mkoctfile; then
+  echo "SKIPPED: octave and mkoctfile are required for the MEX build"
+else
+  cargo build --offline --locked $J --release -p ricemath-linalg-small-capi
+  mkdir -p target/matlab
+  CFLAGS="-std=c99 -O2 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_linalg_small_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_linalgsmall_mex.mex
+  if [ -f wasm/examples/fixture_results.rs ]; then
+    cargo run --offline --locked $J --quiet -p ricemath-linalg-small-wasm --example fixture_results > target/matlab/fixture_results.tsv
+  else
+    echo "NOTE: wasm/examples/fixture_results.rs is not present; the results file is empty"
+    : > target/matlab/fixture_results.tsv
+  fi
+  RICEMATH_LINALG_SMALL_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
+fi
+echo "MATLAB steps: $(( $(date +%s) - MATLAB_START )) seconds"
 # XLL (Excel C API add-in over the static library of capi/). A missing tool fails the step.
 XLL_CC=x86_64-w64-mingw32-gcc
 XLL_TARGET=x86_64-pc-windows-gnu
