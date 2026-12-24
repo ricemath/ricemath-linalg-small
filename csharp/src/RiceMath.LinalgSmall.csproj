@@ -18,6 +18,6 @@
   </ItemGroup>
   <!-- The C library files come from NATIVE_DIR, a folder with one runtimes/RID/native subfolder per platform. -->
   <ItemGroup Condition="'$(NativeDir)' != ''">
-    <Content Include="$(NativeDir)/runtimes/**/*" Pack="true" PackagePath="runtimes/%(RecursiveDir)"CopyToOutputDirectory="Never" />
+    <Content Include="$(NativeDir)/runtimes/**/*" Pack="true" PackagePath="runtimes" CopyToOutputDirectory="Never" />
   </ItemGroup>
 </Project>
