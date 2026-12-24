@@ -4,6 +4,14 @@
 //! standard output. All results of this crate are exact, so each record has the type `exact`:
 //! one difference ends the program with an error, and `worst` is 0.
 
+#![expect(
+    clippy::indexing_slicing,
+    clippy::unwrap_used,
+    clippy::print_stdout,
+    clippy::print_stderr,
+    reason = "a command-line tool that reads the fixtures; the reader in tests/common is shared"
+)]
+
 #[path = "../tests/common/mod.rs"]
 mod common;
 
@@ -12,6 +20,7 @@ use ricemath_linalg_small::determinant::determinant;
 use ricemath_linalg_small::echelon::{Ratio, rank, rref};
 use ricemath_linalg_small::polynomial::characteristic_polynomial;
 use ricemath_linalg_small::solve::{adjugate, solve};
+use std::fmt::Write as _;
 use std::process::ExitCode;
 
 /// The counts of one fixture function.
@@ -39,12 +48,86 @@ fn num<T: core::str::FromStr>(text: &str) -> Result<T, String> {
 }
 
 /// Compare one result with its expected value.
-fn same<T: PartialEq + core::fmt::Debug>(got: T, want: T, what: &str) -> Result<(), String> {
+fn same<T: PartialEq + core::fmt::Debug>(got: &T, want: &T, what: &str) -> Result<(), String> {
     if got == want {
         Ok(())
     } else {
         Err(format!("{what}: got {got:?}, expected {want:?}"))
     }
+}
+
+/// Replay one row.
+fn check_row(name: &str, r: &common::Row) -> Result<(), String> {
+    let tag = format!("{name} {:?}", r.args);
+    match name {
+        "determinant" => {
+            let n: usize = num(r.args[0])?;
+            let a: Vec<i64> = common::list(r.args[1]);
+            let got = determinant(&a, n, &mut vec![0; n * n]);
+            if r.error == "overflow" {
+                if !matches!(got, Err(Error::Overflow { .. })) {
+                    return Err(format!("{tag}: expected overflow, got {got:?}"));
+                }
+            } else {
+                same(&got, &Ok(num(r.value)?), &tag)?;
+            }
+        }
+        "adjugate" => {
+            let n: usize = num(r.args[0])?;
+            let a: Vec<i64> = common::list(r.args[1]);
+            let mut out = vec![0; n * n];
+            same(
+                &adjugate(&a, n, &mut vec![0; n * n], &mut out),
+                &Ok(()),
+                &tag,
+            )?;
+            same(&out, &common::list::<i128>(r.value), &tag)?;
+        }
+        "characteristic_polynomial" => {
+            let n: usize = num(r.args[0])?;
+            let a: Vec<i64> = common::list(r.args[1]);
+            let mut out = vec![0; n + 1];
+            let got = characteristic_polynomial(&a, n, &mut vec![0; 2 * n * n], &mut out);
+            same(&got, &Ok(()), &tag)?;
+            same(&out, &common::list::<i128>(r.value), &tag)?;
+        }
+        "rank" => {
+            let (m, c): (usize, usize) = (num(r.args[0])?, num(r.args[1])?);
+            let a: Vec<i64> = common::list(r.args[2]);
+            let got = rank(&a, m, c, &mut vec![0; a.len()]);
+            same(&got, &Ok(num(r.value)?), &tag)?;
+        }
+        "rref" => {
+            let (m, c): (usize, usize) = (num(r.args[0])?, num(r.args[1])?);
+            let a: Vec<i64> = common::list(r.args[2]);
+            let mut out = vec![ratio("0")?; a.len()];
+            let want = r
+                .value
+                .split(',')
+                .map(ratio)
+                .collect::<Result<Vec<_>, _>>()?;
+            let want_rank = rank(&a, m, c, &mut vec![0; a.len()]);
+            same(&rref(&a, m, c, &mut out), &want_rank, &tag)?;
+            same(&out, &want, &tag)?;
+        }
+        "solve" => {
+            let n: usize = num(r.args[0])?;
+            let a: Vec<i64> = common::list(r.args[1]);
+            let b: Vec<i64> = common::list(r.args[2]);
+            let mut out = vec![7; n];
+            let got = solve(&a, n, &b, &mut vec![0; n * (n + 1)], &mut out);
+            if r.error == "singular" {
+                same(&got, &Err(Error::Singular), &tag)?;
+            } else {
+                let mut want: Vec<i128> = common::list(r.value);
+                let den = want.pop().ok_or_else(|| format!("{tag}: empty value"))?;
+                same(&got, &Ok(den), &tag)?;
+                same(&out, &want, &tag)?;
+            }
+        }
+        _ => return Err(format!("no replay for {name}")),
+    }
+    Ok(())
 }
 
 /// Replay the rows of one function.
@@ -58,71 +141,7 @@ fn replay(name: &'static str) -> Result<Record, String> {
         if !r.error.is_empty() {
             error_rows += 1;
         }
-        let tag = format!("{name} {:?}", r.args);
-        match name {
-            "determinant" => {
-                let n: usize = num(r.args[0])?;
-                let a: Vec<i64> = common::list(r.args[1]);
-                let got = determinant(&a, n, &mut vec![0; n * n]);
-                if r.error == "overflow" {
-                    if !matches!(got, Err(Error::Overflow { .. })) {
-                        return Err(format!("{tag}: expected overflow, got {got:?}"));
-                    }
-                } else {
-                    same(got, Ok(num(r.value)?), &tag)?;
-                }
-            }
-            "adjugate" => {
-                let n: usize = num(r.args[0])?;
-                let a: Vec<i64> = common::list(r.args[1]);
-                let mut out = vec![0; n * n];
-                same(adjugate(&a, n, &mut vec![0; n * n], &mut out), Ok(()), &tag)?;
-                same(out, common::list::<i128>(r.value), &tag)?;
-            }
-            "characteristic_polynomial" => {
-                let n: usize = num(r.args[0])?;
-                let a: Vec<i64> = common::list(r.args[1]);
-                let mut out = vec![0; n + 1];
-                let got = characteristic_polynomial(&a, n, &mut vec![0; 2 * n * n], &mut out);
-                same(got, Ok(()), &tag)?;
-                same(out, common::list::<i128>(r.value), &tag)?;
-            }
-            "rank" => {
-                let (m, c): (usize, usize) = (num(r.args[0])?, num(r.args[1])?);
-                let a: Vec<i64> = common::list(r.args[2]);
-                let got = rank(&a, m, c, &mut vec![0; a.len()]);
-                same(got, Ok(num(r.value)?), &tag)?;
-            }
-            "rref" => {
-                let (m, c): (usize, usize) = (num(r.args[0])?, num(r.args[1])?);
-                let a: Vec<i64> = common::list(r.args[2]);
-                let mut out = vec![ratio("0")?; a.len()];
-                let want = r
-                    .value
-                    .split(',')
-                    .map(ratio)
-                    .collect::<Result<Vec<_>, _>>()?;
-                let want_rank = rank(&a, m, c, &mut vec![0; a.len()]);
-                same(rref(&a, m, c, &mut out), want_rank, &tag)?;
-                same(out, want, &tag)?;
-            }
-            "solve" => {
-                let n: usize = num(r.args[0])?;
-                let a: Vec<i64> = common::list(r.args[1]);
-                let b: Vec<i64> = common::list(r.args[2]);
-                let mut out = vec![7; n];
-                let got = solve(&a, n, &b, &mut vec![0; n * (n + 1)], &mut out);
-                if r.error == "singular" {
-                    same(got, Err(Error::Singular), &tag)?;
-                } else {
-                    let mut want: Vec<i128> = common::list(r.value);
-                    let den = want.pop().ok_or_else(|| format!("{tag}: empty value"))?;
-                    same(got, Ok(den), &tag)?;
-                    same(out, want, &tag)?;
-                }
-            }
-            _ => return Err(format!("no replay for {name}")),
-        }
+        check_row(name, r)?;
     }
     Ok(Record {
         name,
@@ -145,18 +164,19 @@ fn run() -> Result<(), String> {
     for (i, name) in names.iter().enumerate() {
         let r = replay(name)?;
         let comma = if i + 1 == names.len() { "" } else { "," };
-        text.push_str(&format!(
-            "  {{\"name\":\"{}\",\"type\":\"exact\",\"rows\":{},\"error_rows\":{},\"worst\":0}}{comma}\n",
+        writeln!(
+            text,
+            "  {{\"name\":\"{}\",\"type\":\"exact\",\"rows\":{},\"error_rows\":{},\"worst\":0}}{comma}",
             r.name, r.rows, r.error_rows
-        ));
+        )
+        .map_err(|e| e.to_string())?;
     }
     text.push_str("]\n");
-    match std::env::args().nth(1) {
-        Some(path) => std::fs::write(&path, text).map_err(|e| format!("{path}: {e}")),
-        None => {
-            print!("{text}");
-            Ok(())
-        }
+    if let Some(path) = std::env::args().nth(1) {
+        std::fs::write(&path, text).map_err(|e| format!("{path}: {e}"))
+    } else {
+        print!("{text}");
+        Ok(())
     }
 }
 
