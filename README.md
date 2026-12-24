@@ -1,6 +1,6 @@
 # ricemath-linalg-small
 
-Languages: [Rust](docs/pages/functions.md) | [C](docs/c-api.md) | [JavaScript and TypeScript](wasm/js/README.md) | [Python](python/README.md) | [R](r/README.md) | [Java](java/README.md) | [C# and .NET](csharp/README.md)
+Languages: [Rust](docs/pages/functions.md) | [C](docs/c-api.md) | [JavaScript and TypeScript](wasm/js/README.md) | [Python](python/README.md) | [R](r/README.md) | [Java](java/README.md) | [C# and .NET](csharp/README.md) | [COBOL](cobol/README.md)
 
 This library does exact arithmetic on small tables of whole numbers, called [matrices](https://en.wikipedia.org/wiki/Matrix_(mathematics)). It gives exact answers: it never rounds, it needs no heap memory, and it works in `no_std` code.
 
@@ -68,6 +68,10 @@ A pure Go port of every function is in `go/` (package `linalgsmall`, standard li
 The Fortran module is in `fortran/`, as `ricemath_linalg_small`.
 See [the Fortran guide](fortran/README.md) for all six functions and errors.
 The gate requires gfortran and fpm. It builds the module and replays the fixtures.
+
+The COBOL binding is in `cobol/` (GnuCOBOL 3 or later, copybooks and `CALL`).
+See [the COBOL guide](cobol/README.md) for all six functions and errors.
+The gate requires `cobc`. It builds the binding and replays the fixtures.
 
 A native Ada 2022 port of every function is in `ada/` (crate `ricemath_linalg_small`); see [docs/ada.md](docs/ada.md).
 

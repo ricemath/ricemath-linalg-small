@@ -18,6 +18,9 @@
 - Bundle the C library and both licences in an offline platform wheel.
 - Replay fixtures, test error fields and run four Python callers in the gate.
 
+- Add the COBOL binding `cobol/` for GnuCOBOL: copybooks, a flat call layer over the C library and a user page.
+- Replay the fixtures, test status codes and run the COBOL example in the gate.
+
 - Add the Fortran `iso_c_binding` module with all six C functions and an fpm package.
 - Replay the fixtures and test status codes, empty shapes and the Fortran example in the gate.
 - Add the `c-release.yml` workflow: prebuilt C archives for Linux, macOS and Windows (x86_64 and aarch64).
