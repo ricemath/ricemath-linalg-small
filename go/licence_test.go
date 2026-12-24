@@ -8,11 +8,11 @@ import (
 
 func TestGoDirectoryHoldsTheLicenceFiles(t *testing.T) {
 	for _, name := range []string{"LICENSE-MIT", "LICENSE-APACHE", "NOTICE"} {
-		root, err := os.ReadFile("../" + name)
+		root, err := os.ReadFile("../" + name) //nolint:gosec // fixed names
 		if err != nil {
 			t.Fatal(err)
 		}
-		own, err := os.ReadFile(name)
+		own, err := os.ReadFile(name) //nolint:gosec // fixed names
 		if err != nil {
 			t.Fatal(err)
 		}
