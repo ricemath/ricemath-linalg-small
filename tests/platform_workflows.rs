@@ -39,9 +39,8 @@ fn assert_trigger_and_publish(file: &str, text: &str) {
 }
 
 #[test]
-fn release_and_wheels_call_pinned_shared_workflows() {
+fn release_and_wheels_call_own_workflows() {
     // Given the packages in the base, when callers are read, then their inputs match.
-    let pin = "cf8d8115f098bbce09c3b430c688cb653932723a";
     for (file, workflow, inputs) in [
         (
             "release-ci.yml",
@@ -80,9 +79,7 @@ fn release_and_wheels_call_pinned_shared_workflows() {
     ] {
         let text =
             std::fs::read_to_string(repository().join(".github/workflows").join(file)).unwrap();
-        assert!(text.contains(&format!(
-            "    uses: ricemath/ricemath-beams/.github/workflows/{workflow}@{pin}\n"
-        )));
+        assert!(text.contains(&format!("    uses: ./.github/workflows/{workflow}\n")));
         for (input, name, manifest) in inputs {
             let package = std::fs::read_to_string(repository().join(manifest)).unwrap();
             assert!(package.contains(&format!("name = \"{name}\"")));
@@ -177,4 +174,36 @@ fn repository_checks_skip_with_reasons_when_tools_are_missing() {
             "SKIPPED: repository tool check needs {tool}; it is not installed"
         )));
     }
+}
+
+#[test]
+fn every_uses_line_is_local_or_pinned_to_a_commit() {
+    // Given the workflow files, when each `uses:` line is read, then it is local or has a 40-hex commit id.
+    let dir = repository().join(".github/workflows");
+    let mut seen = 0;
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().and_then(|e| e.to_str()) != Some("yml") {
+            continue;
+        }
+        let text = std::fs::read_to_string(&path).unwrap();
+        for line in text.lines() {
+            let trimmed = line.trim_start().trim_start_matches("- ");
+            let Some(target) = trimmed.strip_prefix("uses:") else {
+                continue;
+            };
+            let target = target.split('#').next().unwrap().trim();
+            seen += 1;
+            assert!(!target.contains("ricemath"), "{path:?}: {line}");
+            if target.starts_with("./") {
+                continue;
+            }
+            let id = target.rsplit_once('@').map_or("", |(_, id)| id);
+            assert!(
+                id.len() == 40 && id.bytes().all(|b| b.is_ascii_hexdigit()),
+                "{path:?}: {line}"
+            );
+        }
+    }
+    assert!(seen > 0);
 }

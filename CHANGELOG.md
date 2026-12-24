@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Nothing yet.
+- The Python wheel and release test workflows now call `platform-wheels.yml` and `platform-tests.yml` of this repository.
 
 ## 0.1.0 - 2026-12-24
 
