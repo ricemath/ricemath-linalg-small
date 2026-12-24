@@ -35,7 +35,7 @@ jobs:
             exit 1
           fi
       - run: bash wasm/build-npm.sh
-      - name: Package test (npm pack, file list)
+      - name: Package test (wasm/tests/package.mjs)
         run: node --test wasm/tests/package.mjs
       - name: Dry run of the publish (manual run only)
         if: github.event_name == 'workflow_dispatch'

@@ -22,7 +22,13 @@ fn workflows_have_no_registry_secret_and_publish_for_their_own_tag() {
     assert!(cpan.contains("startsWith(github.ref, 'refs/tags/perl-v')"));
     for text in [&release, &npm, &cpan] {
         for line in text.lines().filter(|l| l.contains("uses:")) {
-            let id = line.split('@').nth(1).unwrap().split_whitespace().next().unwrap();
+            let id = line
+                .split('@')
+                .nth(1)
+                .unwrap()
+                .split_whitespace()
+                .next()
+                .unwrap();
             assert_eq!(id.len(), 40, "{line}");
         }
     }
@@ -32,7 +38,16 @@ fn workflows_have_no_registry_secret_and_publish_for_their_own_tag() {
 fn release_page_names_each_registry_tag_and_check() {
     // Given docs/release-first.md, when read, then each registry has its tag and a check.
     let text = read("docs/release-first.md");
-    for want in ["crates.io", "v<version>", "npm-v<version>", "perl-v<version>", "go/v<version>", "go list -m", "npm view", "metacpan.org"] {
+    for want in [
+        "crates.io",
+        "v<version>",
+        "npm-v<version>",
+        "perl-v<version>",
+        "go/v<version>",
+        "go list -m",
+        "npm view",
+        "metacpan.org",
+    ] {
         assert!(text.contains(want), "{want}");
     }
 }

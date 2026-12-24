@@ -18,7 +18,8 @@ Do the steps in this order. Do not tag before the step before it is done.
 
 ## 2. npm (tag `npm-v<version>`, workflow `npm.yml`)
 
-1. In `wasm/js/package.json` remove `"private": true` and set the version.
+1. In `wasm/js/package.json` remove `"private": true` and set the version. Change the `private` check in
+   `wasm/tests/package.mjs` too.
 2. On npm add a trusted publisher for `@ricemath/linalg-small`: workflow `npm.yml`, environment `npm`.
    Create the GitHub environment `npm`.
 3. Start `npm` by hand. This is a dry run.
