@@ -4,7 +4,7 @@ with "../ricemath_linalg_small.gpr";
 project Ricemath_Linalg_Small_Tests is
    Obj_Dir := external ("RICEMATH_ADA_OBJ", "obj");
 
-   for Source_Dirs use (".");
+   for Source_Dirs use (".", "../examples");
    for Object_Dir use Obj_Dir & "/tests";
    for Exec_Dir use Obj_Dir & "/tests";
    for Main use ("tests_main.adb");
