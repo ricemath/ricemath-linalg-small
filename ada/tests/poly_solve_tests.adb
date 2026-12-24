@@ -224,7 +224,7 @@ package body Poly_Solve_Tests is
                      Acc (I * N + I) := Acc (I * N + I) + Coefficient;
                   end loop;
                end loop;
-               Assert (for all X of Acc => X = 0, "Cayley-Hamilton");
+               Assert ((for all X of Acc => X = 0), "Cayley-Hamilton");
             end;
          end loop;
       end loop;
@@ -350,7 +350,7 @@ package body Poly_Solve_Tests is
       Result : Int128_Result;
       Unit   : Unit_Result;
    begin
-      Solve.Solve (Big, 3, [others => Int64'First], W12, O3, Result);
+      Solve.Solve (Big, 3, [Int64'First, Int64'First, Int64'First], W12, O3, Result);
       Solve.Adjugate (Big, 3, W9, O9, Unit);
       Solve.Solve (Wide, 4, [1, 1, 1, 1], W20, O4, Result);
       Assert
