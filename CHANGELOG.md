@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Each public function has a file in `spec/`; `examples/validation_report.rs` makes `docs/validation-report.json` and the gate compares it with a fresh run.
 - The Python wheel and release test workflows now call `platform-wheels.yml` and `platform-tests.yml` of this repository.
 
 ## 0.1.0 - 2026-12-24
