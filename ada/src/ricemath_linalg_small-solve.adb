@@ -18,6 +18,45 @@ is
    is (if X < 0 then U128 (-(X + 1)) + 1 else U128 (X));
    --  The magnitude of X; it fits for Int128'First too.
 
+   function Gcd (A, B : U128) return U128;
+   --  The greatest common divisor.
+
+   procedure Eliminate
+     (Work     : in out Int128_Array;
+      Row      : Natural;
+      Pivot_At : Natural;
+      Width    : Natural;
+      K        : Natural;
+      Previous : Int128);
+   --  One fraction-free step on one row.
+
+   procedure Bring_Pivot
+     (Work  : in out Int128_Array;
+      N     : Natural;
+      Width : Natural;
+      K     : Natural;
+      Found : out Boolean);
+   --  Moves a row with a non-zero item in column K to row K.
+
+   procedure Normalize
+     (Work     : in out Int128_Array;
+      N        : Natural;
+      Previous : Int128;
+      Divisor  : out Int128;
+      Sign     : out Int128);
+   --  Divides the last column by its common factor with the determinant.
+
+   procedure Determinant_In_Place
+     (Work : in out Int128_Array; N : Natural; Value : out Int128);
+   --  The Bareiss determinant of the matrix at the start of Work.
+
+   procedure Fill_Minor
+     (A                  : Int64_Array;
+      N                  : Natural;
+      Work               : in out Int128_Array;
+      Skip_Row, Skip_Col : Natural);
+   --  The minor of A without one row and one column.
+
    function Gcd (A, B : U128) return U128 is
       X : U128 := A;
       Y : U128 := B;

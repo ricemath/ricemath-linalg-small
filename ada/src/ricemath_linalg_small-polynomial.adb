@@ -31,6 +31,9 @@ is
       end loop;
    end Multiply;
 
+   function Trace_Of (Work : Int128_Array; N : Natural) return Int128;
+   --  The trace of P, the second matrix in Work.
+
    function Trace_Of (Work : Int128_Array; N : Natural) return Int128 is
       Base  : constant Natural := Work'First + N * N;
       Trace : Int128 := 0;
@@ -94,7 +97,7 @@ is
       end loop;
       for K in 1 .. N loop
          Multiply (A, Work, N);
-         C := -Trace_Of (Work, N) / Int128 (K);
+         C := (-Trace_Of (Work, N)) / Int128 (K);
          Output (Out_Base + K) := C;
          if K < N then
             for I in 0 .. Size - 1 loop
