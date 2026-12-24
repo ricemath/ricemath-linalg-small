@@ -22,6 +22,16 @@ end
 %! root = pwd();
 %! mex_file = which('ricemath_linalgsmall_mex');
 %! assert(! isempty(mex_file));
+%! % The install step changes the folder: make every path entry absolute first.
+%! entries = strsplit(path(), pathsep());
+%! for k = 1:numel(entries)
+%!   absolute = make_absolute_filename(entries{k});
+%!   if ! strcmp(absolute, entries{k}) && ! strcmp(entries{k}, '.')
+%!     rmpath(entries{k});
+%!     addpath(absolute);
+%!   end
+%! end
+%! mex_file = which('ricemath_linalgsmall_mex');
 %! pkg_dir = fullfile(root, 'matlab', 'pkg');
 %! addpath(pkg_dir);
 %! [~, before] = system(sprintf('find "%s" -type f | sort', fullfile(root, 'matlab')));
@@ -38,9 +48,13 @@ end
 %! suffix = ['-' tok{1} '.tar.gz'];
 %! assert(exist(tarball, 'file'), 2);
 %! assert(tarball(end - numel(suffix) + 1:end), suffix);
-%! rmpath(fileparts(mex_file));
-%! rmpath(fullfile(root, 'matlab', 'src'));
-%! rmpath(fullfile(root, 'matlab', 'generated'));
+%! drop = {fileparts(mex_file), fullfile(root, 'matlab', 'src'), fullfile(root, 'matlab', 'generated')};
+%! entries = strsplit(path(), pathsep());
+%! for k = 1:numel(entries)
+%!   if any(strcmp(make_absolute_filename(entries{k}), drop))
+%!     rmpath(entries{k});
+%!   end
+%! end
 %! assert(exist('ricemath_linalgsmall_mex'), 0);
 %! prefix = fullfile(work, 'prefix');
 %! mkdir(prefix);

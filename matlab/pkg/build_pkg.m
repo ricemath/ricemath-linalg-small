@@ -28,6 +28,8 @@ function tarball = build_pkg(out_dir, mex_file)
     copy_files(fullfile(here, 'DESCRIPTION'), top);
     copy_files(fullfile(root, 'LICENSE-MIT'), top);
     copy_files(fullfile(root, 'LICENSE-APACHE'), top);
+    % The Octave package tool requires a file named COPYING.
+    copy_files(fullfile(root, 'LICENSE-MIT'), fullfile(top, 'COPYING'));
     copy_files(fullfile(root, 'matlab', 'src', '*.m'), inst);
     copy_files(fullfile(root, 'matlab', 'generated', '+ricemath'), inst);
     copy_files(mex_file, inst);
