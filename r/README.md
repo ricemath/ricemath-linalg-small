@@ -128,7 +128,7 @@ tryCatch(rmathlinalgsmall::determinant(character(), 1),
 
 ## Release notes
 
-Version 0.0.0 adds all six C library functions for R.
+Version 0.1.0 adds all six C library functions for R.
 It preserves exact integers and fractions and reports errors as R conditions.
 
 ## Source and licence

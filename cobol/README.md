@@ -228,7 +228,7 @@ You can report the status and go on, as the example shows.
 
 ## Release notes
 
-Version 0.0.0 adds all six C functions for GnuCOBOL, the copybooks, the call layer,
+Version 0.1.0 adds all six C functions for GnuCOBOL, the copybooks, the call layer,
 and tests that replay the fixtures.
 
 ## Source and licence

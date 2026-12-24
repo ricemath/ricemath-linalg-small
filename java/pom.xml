@@ -5,7 +5,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>com.ricemath</groupId>
   <artifactId>ricemath-linalg-small</artifactId>
-  <version>0.0.0</version>
+  <version>0.1.0</version>
   <packaging>jar</packaging>
   <name>ricemath-linalg-small</name>
   <description>Exact linear algebra for small integer matrices, with native libraries included.</description>

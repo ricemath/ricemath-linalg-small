@@ -53,7 +53,7 @@ end
 %!error <whole numbers> ricemath.linalgsmall.determinant([1.5])
 
 %!test
-%! assert(ricemath.linalgsmall.version(), '0.0.0');
+%! assert(ricemath.linalgsmall.version(), '0.1.0');
 %! text = fileread('Cargo.toml');
 %! tok = regexp(text, 'version = "([^"]+)"', 'tokens', 'once');
 %! assert(ricemath.linalgsmall.version(), tok{1});

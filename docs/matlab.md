@@ -38,7 +38,7 @@ addpath('matlab/src', 'matlab/generated', 'target/matlab');
 ```matlab
 addpath('matlab/pkg');
 tarball = build_pkg('target/matlab/package', 'target/matlab/ricemath_linalgsmall_mex.mex');
-pkg install -local target/matlab/package/ricemath-linalgsmall-0.0.0.tar.gz
+pkg install -local target/matlab/package/ricemath-linalgsmall-0.1.0.tar.gz
 pkg load ricemath-linalgsmall
 ```
 
@@ -349,7 +349,7 @@ Every result is exact. The library does not round. When an exact value does not 
 
 ## Release notes
 
-Version 0.0.0. The library is not published. There is no File Exchange upload.
+Version 0.1.0. The library is not published. There is no File Exchange upload.
 
 ## Help
 

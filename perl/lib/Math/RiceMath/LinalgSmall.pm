@@ -7,7 +7,7 @@ use FFI::Platypus::Buffer ();
 use Math::RiceMath::LinalgSmall::Error;
 use Math::RiceMath::LinalgSmall::FFI;
 
-our $VERSION = '0.0.0';
+our $VERSION = '0.1.0';
 
 # One line for each public function: name, argument names, C argument kinds,
 # name of the scalar result (- for none), and the rule of the default out count (- for none).

@@ -366,7 +366,7 @@ The results are exact. There is no rounding and no tolerance. The tests replay t
 
 ## Release notes
 
-Version 0.0.0. The first Ada release has the 6 functions of the Rust crate. It is not published yet.
+Version 0.1.0. The first Ada release has the 6 functions of the Rust crate. It is not published yet.
 
 ## Help
 
