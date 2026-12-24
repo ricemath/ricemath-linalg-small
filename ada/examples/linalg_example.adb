@@ -44,7 +44,7 @@ package body Linalg_Example is
    function Show_Solve return String is
       A      : constant Int64_Array := [2, 1, 1, 3];
       B      : constant Int64_Array := [3, 5];
-      Work   : Int128_Array (0 .. 3);
+      Work   : Int128_Array (0 .. 5);
       Output : Int128_Array (0 .. 1);
       Result : Int128_Result;
    begin

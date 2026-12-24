@@ -117,14 +117,21 @@ package body Docs_Tests is
                E          : constant Natural :=
                  Ada.Strings.Fixed.Index
                    (Source (Body_Start .. Source'Last), End_Tag);
-               Code       : constant String := Source (Body_Start .. E - 1);
+               Stop       : Positive := E - 1;
             begin
-               Assert
-                 (Contains (Doc, Code),
-                  "docs/ada.md lacks the example code that starts at line"
-                  & Natural'Image (Line_Count (Source (1 .. S)) + 1));
-               Parts := Parts + 1;
-               From := E + End_Tag'Length;
+               while Source (Stop) /= LF loop
+                  Stop := Stop - 1;
+               end loop;
+               declare
+                  Code : constant String := Source (Body_Start .. Stop);
+               begin
+                  Assert
+                    (Contains (Doc, Code),
+                     "docs/ada.md lacks the example code that starts at line"
+                     & Natural'Image (Line_Count (Source (1 .. S)) + 1));
+                  Parts := Parts + 1;
+                  From := E + End_Tag'Length;
+               end;
             end;
          end;
       end loop;
