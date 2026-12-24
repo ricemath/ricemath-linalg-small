@@ -8,8 +8,6 @@ with Ricemath_Linalg_Small.Echelon;
 
 package body Det_Ech_Tests is
 
-   use type Fixture_Reader.String_Vectors.Cursor;
-
    Fixtures : constant String := "tests/fixtures/values.tsv";
 
    Zero : constant Ratio := (Numerator => 0, Denominator => 1);

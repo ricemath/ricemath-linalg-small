@@ -8,6 +8,30 @@ is
 
    Zero : constant Ratio := (Numerator => 0, Denominator => 1);
 
+   function Gcd (A, B : U128) return U128;
+   --  The greatest common divisor of two magnitudes.
+
+   function Magnitude (X : Int128) return U128;
+   --  The absolute value, including the magnitude of Int128'First.
+
+   function Signed (Mag : U128; Negative : Boolean) return Int128;
+   --  A magnitude and sign as Int128.
+
+   function Divide (Value : Int128; Divisor : U128) return Int128;
+   --  Divide by a magnitude known to divide Value.
+
+   function Make_Ratio (N, D : Int128) return Ratio;
+   --  A reduced fraction with the sign in the numerator.
+
+   function Product (A, B : Ratio; Invert : Boolean) return Ratio;
+   --  Multiply fractions, or divide them, with cross cancellation.
+
+   function Difference (A, B : Ratio) return Ratio;
+   --  Subtract reduced fractions using the least common denominator.
+
+   function Shape_Overflows (Rows, Columns : Natural) return Boolean;
+   --  True when Rows * Columns does not fit in Natural.
+
    function Gcd (A, B : U128) return U128 is
       X : U128 := A;
       Y : U128 := B;
