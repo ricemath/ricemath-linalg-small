@@ -9,36 +9,55 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-KEYS = ["name", "module", "status", "functions", "signatures", "summary", "fixture", "formula",
-        "range_note", "citations", "validation", "types"]
+KEYS = [
+    "name",
+    "module",
+    "status",
+    "functions",
+    "signatures",
+    "summary",
+    "fixture",
+    "formula",
+    "range_note",
+    "citations",
+    "validation",
+    "types",
+]
 
 
 def public_functions() -> set[str]:
-    """The names of the `pub fn` items at the top level of the files of src/."""
+    """Return the names of the `pub fn` items at the top level of the files of src/."""
     found: set[str] = set()
     for path in sorted((ROOT / "src").glob("*.rs")):
-        found.update(re.findall(r"^pub (?:const )?fn (\w+)", path.read_text(), re.M))
+        found.update(
+            re.findall(r"^pub (?:const )?fn (\w+)", path.read_text(), re.MULTILINE)
+        )
     return found
 
 
 def check_spec(path: Path, known: set[str], named: set[str]) -> list[str]:
-    """The problems of one spec file."""
+    """Return the problems of one spec file."""
     problems: list[str] = []
     text = path.read_text()
-    for key in KEYS:
-        if not re.search(rf"^{key}:", text, re.M):
-            problems.append(f"{path.name}: key {key} is missing")
-    block = re.search(r"^functions:\n((?:[ ]+- .*\n)+)", text, re.M)
-    names = re.findall(r"^[ ]+- (\S+)", block.group(1), re.M) if block else []
+    problems.extend(
+        f"{path.name}: key {key} is missing"
+        for key in KEYS
+        if not re.search(rf"^{key}:", text, re.MULTILINE)
+    )
+    block = re.search(r"^functions:\n((?:[ ]+- .*\n)+)", text, re.MULTILINE)
+    names = re.findall(r"^[ ]+- (\S+)", block.group(1), re.MULTILINE) if block else []
     if not names:
         problems.append(f"{path.name}: the list functions is empty")
-    for fn in names:
-        named.add(fn)
-        if fn not in known:
-            problems.append(f"{path.name}: function {fn} does not exist")
-    for test in re.findall(r"^[ ]+test: (\S+)", text, re.M):
-        if not (ROOT / test).is_file():
-            problems.append(f"{path.name}: test file {test} does not exist")
+    named.update(names)
+    problems.extend(
+        f"{path.name}: function {fn} does not exist" for fn in names if fn not in known
+    )
+    tests = re.findall(r"^[ ]+test: (\S+)", text, re.MULTILINE)
+    problems.extend(
+        f"{path.name}: test file {t} does not exist"
+        for t in tests
+        if not (ROOT / t).is_file()
+    )
     return problems
 
 

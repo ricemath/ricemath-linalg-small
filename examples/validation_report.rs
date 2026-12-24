@@ -15,12 +15,12 @@
 #[path = "../tests/common/mod.rs"]
 mod common;
 
+use core::fmt::Write as _;
 use ricemath_linalg_small::Error;
 use ricemath_linalg_small::determinant::determinant;
 use ricemath_linalg_small::echelon::{Ratio, rank, rref};
 use ricemath_linalg_small::polynomial::characteristic_polynomial;
 use ricemath_linalg_small::solve::{adjugate, solve};
-use std::fmt::Write as _;
 use std::process::ExitCode;
 
 /// The counts of one fixture function.
