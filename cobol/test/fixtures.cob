@@ -36,7 +36,7 @@
        01  NUM-VALUE         BINARY-DOUBLE.
        01  PARSE-RC          BINARY-LONG.
        01  N                 BINARY-LONG.
-       01  COLS              BINARY-LONG.
+       01  NCOLS              BINARY-LONG.
        01  I                 BINARY-LONG.
        01  J                 BINARY-LONG.
        01  OP                BINARY-LONG.
@@ -105,7 +105,7 @@
            MOVE A1 TO NUM-TEXT
            PERFORM PARSE-NUMBER
            MOVE NUM-VALUE TO N
-           MOVE N TO COLS
+           MOVE N TO NCOLS
            EVALUATE FUNCTION TRIM(F-FUNC)
                WHEN "determinant" MOVE 1 TO OP
                WHEN "solve" MOVE 2 TO OP
@@ -120,7 +120,7 @@
            IF OP = 4 OR OP = 5
                MOVE A2 TO NUM-TEXT
                PERFORM PARSE-NUMBER
-               MOVE NUM-VALUE TO COLS
+               MOVE NUM-VALUE TO NCOLS
                MOVE A3 TO LIST-TEXT
            ELSE
                MOVE A2 TO LIST-TEXT
@@ -137,7 +137,7 @@
            END-PERFORM
            MOVE ITEM-COUNT TO RM-LEN
            MOVE N TO RM-ROWS
-           MOVE COLS TO RM-COLUMNS
+           MOVE NCOLS TO RM-COLUMNS
            MOVE 65536 TO RM-WORK-LEN
            IF OP = 2
                MOVE A3 TO LIST-TEXT
@@ -356,8 +356,8 @@
            MOVE 0 TO NONZERO-ROWS
            PERFORM VARYING I FROM 1 BY 1 UNTIL I > N
                MOVE 0 TO ROW-NONZERO
-               PERFORM VARYING J FROM 1 BY 1 UNTIL J > COLS
-                   COMPUTE RM-LEN = (I - 1) * COLS + J
+               PERFORM VARYING J FROM 1 BY 1 UNTIL J > NCOLS
+                   COMPUTE RM-LEN = (I - 1) * NCOLS + J
                    IF RAT-NUM-LOW (RM-LEN) NOT = 0
                        OR RAT-NUM-HIGH (RM-LEN) NOT = 0
                        MOVE 1 TO ROW-NONZERO
