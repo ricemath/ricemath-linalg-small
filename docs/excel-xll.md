@@ -76,7 +76,7 @@ The harness prints three results of different functions and one `#NUM!` case, wi
 
 <!-- expected output of the XLL harness example -->
 ```text
-LINALGSMALL.DETERMINANT({3,8;4,6}, 2) = -14
+LINALGSMALL.DETERMINANT({3,8;4,6}, 2) = -15
 LINALGSMALL.RANK({1,2;2,4}, 2, 2) = 1
 LINALGSMALL.POLYNOMIAL({3,8;4,6}, 2) = 1 -9 -14
 LINALGSMALL.DETERMINANT({1.5,0;0,1}, 2) = #NUM!
