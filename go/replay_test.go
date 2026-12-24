@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-linalg-small/go/internal/fixture"
+	"ricemath.com/linalg-small/internal/fixture"
 )
 
 // fixtureFile is the shared table, as in tests/common/mod.rs.

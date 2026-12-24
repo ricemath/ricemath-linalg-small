@@ -11,8 +11,8 @@ import (
 	"sync"
 	"testing"
 
-	linalgsmall "github.com/ricemath/ricemath-linalg-small/go"
-	"github.com/ricemath/ricemath-linalg-small/go/internal/fixture"
+	linalgsmall "ricemath.com/linalg-small"
+	"ricemath.com/linalg-small/internal/fixture"
 )
 
 // fixtureFile is the shared table, as in the replay helper of package linalgsmall.

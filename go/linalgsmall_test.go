@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-linalg-small/go/internal/fixture"
+	"ricemath.com/linalg-small/internal/fixture"
 )
 
 func TestModule(t *testing.T) {
@@ -17,7 +17,7 @@ func TestModule(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "module github.com/ricemath/ricemath-linalg-small/go\n\ngo 1.24"
+	want := "module ricemath.com/linalg-small\n\ngo 1.24"
 	if strings.TrimSpace(string(data)) != want {
 		t.Fatalf("go.mod = %q", data)
 	}

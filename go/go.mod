@@ -1,3 +1,3 @@
-module github.com/ricemath/ricemath-linalg-small/go
+module ricemath.com/linalg-small
 
 go 1.24

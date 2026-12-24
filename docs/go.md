@@ -15,12 +15,12 @@ The Go package `linalgsmall` does exact arithmetic on small tables of whole numb
 
 ## Use
 
-- Module path: `github.com/ricemath/ricemath-linalg-small/go`. Package: `linalgsmall`.
+- Module path: `ricemath.com/linalg-small`. Package: `linalgsmall`.
 - Go 1.24 or newer. Standard library only.
 - The module is not published. Use it from a clone. Add a `replace` line to your `go.mod`:
 
 ```text
-replace github.com/ricemath/ricemath-linalg-small/go => ../ricemath-linalg-small/go
+replace ricemath.com/linalg-small => ../ricemath-linalg-small/go
 ```
 
 ## API
@@ -44,7 +44,7 @@ All matrices are `[]int64` in row order. There are no physical units.
 
 ## cgo package
 
-The optional package `linalgsmallcgo` calls the Rust code through the C library. Import path: `github.com/ricemath/ricemath-linalg-small/go/cgo`.
+The optional package `linalgsmallcgo` calls the Rust code through the C library. Import path: `ricemath.com/linalg-small/cgo`.
 
 Build the static library first, from the repository root:
 
