@@ -60,6 +60,8 @@ It compiles with all warnings as errors and replays the fixtures with four threa
 
 A pure Go port of every function is in `go/` (package `linalgsmall`, standard library only); see [docs/go.md](docs/go.md).
 
+- The MATLAB and Octave functions (`ricemath.linalgsmall`) call the C library through one MEX file; see [docs/matlab.md](docs/matlab.md).
+
 The Fortran module is in `fortran/`, as `ricemath_linalg_small`.
 See [the Fortran guide](fortran/README.md) for all six functions and errors.
 The gate requires gfortran and fpm. It builds the module and replays the fixtures.
