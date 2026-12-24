@@ -115,6 +115,50 @@ case "$(uname -s)" in
 esac
 RICEMATH_LINALG_SMALL_LIB="$CS_NATIVE" dotnet target/csharp/bin/RiceMath.LinalgSmall.Tests/Release/net10.0/RiceMath.LinalgSmall.Tests.dll
 
+step "C# NuGet package for this platform, replay from the local folder"
+CS_VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+case "$(uname -s)-$(uname -m)" in
+  Darwin-arm64) CS_RID=osx-arm64 ;;
+  Darwin-*) CS_RID=osx-x64 ;;
+  MINGW*-aarch64|MINGW*-arm64|MSYS*-aarch64|MSYS*-arm64) CS_RID=win-arm64 ;;
+  MINGW*|MSYS*|CYGWIN*) CS_RID=win-x64 ;;
+  Linux-aarch64|Linux-arm64) CS_RID=linux-arm64 ;;
+  *) CS_RID=linux-x64 ;;
+esac
+CS_PKG_STAGE="$PWD/target/csharp/native-stage"
+CS_PKG_DIR="$PWD/target/csharp/nupkg"
+mkdir -p "$PWD/target/csharp/package-cache"
+CS_PKG_CACHE=$(mktemp -d "$PWD/target/csharp/package-cache/run.XXXXXXXX")
+case "$CS_NATIVE" in *.so|*.dylib|*.dll) ;; *) echo "ERROR: no C library for the package"; exit 1 ;; esac
+mkdir -p "$CS_PKG_STAGE/runtimes/$CS_RID/native" "$CS_PKG_DIR"
+cp "$CS_NATIVE" "$CS_PKG_STAGE/runtimes/$CS_RID/native/"
+dotnet pack csharp/src/RiceMath.LinalgSmall.csproj -c Release "$CS_SOURCES" -p:NativeDir="$CS_PKG_STAGE" -p:Version="$CS_VERSION" -o "$CS_PKG_DIR" -nologo -v quiet
+CS_NUPKG="$CS_PKG_DIR/RiceMath.LinalgSmall.$CS_VERSION.nupkg"
+test -f "$CS_NUPKG" || { echo "ERROR: package $CS_NUPKG missing"; exit 1; }
+python3 -I - "$CS_NUPKG" "$CS_VERSION" "$CS_RID" <<'PY'
+import sys, zipfile, re
+pkg, version, rid = sys.argv[1:4]
+z = zipfile.ZipFile(pkg)
+names = z.namelist()
+nuspec = z.read([n for n in names if n.endswith(".nuspec")][0]).decode()
+def field(tag):
+    m = re.search(r"<%s[^>]*>([^<]*)</%s>" % (tag, tag), nuspec)
+    return m.group(1) if m else None
+assert field("id") == "RiceMath.LinalgSmall", field("id")
+assert field("version") == version, (field("version"), version)
+assert field("license") == "MIT OR Apache-2.0", field("license")
+assert field("readme") == "README.md", field("readme")
+assert "README.md" in names
+assert re.search(r'<repository [^>]*url="https://github.com/ricemath/ricemath-linalg-small"', nuspec)
+assert field("projectUrl").rstrip("/") == "https://ricemath.com", field("projectUrl")
+assert "<dependency " not in nuspec, "the package has a dependency"
+assert any(n.startswith("runtimes/%s/native/" % rid) for n in names), names
+assert any(n.endswith("RiceMath.LinalgSmall.xml") for n in names), "XML documentation missing"
+PY
+dotnet build csharp/package-tests/RiceMath.LinalgSmall.PackageTests.csproj -c Release -p:PackageVersion="$CS_VERSION" -p:RestoreSources="$CS_PKG_DIR" -p:RestorePackagesPath="$CS_PKG_CACHE" -nologo -v quiet
+env -u RICEMATH_LINALG_SMALL_LIB -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH \
+  dotnet target/csharp/bin/RiceMath.LinalgSmall.PackageTests/Release/net10.0/RiceMath.LinalgSmall.PackageTests.dll
+
 step "Python wheel and fixture replay"
 python3 -I python/build_backend.py target/python-wheel
 python3 -I python/tests/check_wheel.py

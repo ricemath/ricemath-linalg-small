@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Replays the C# tests against the built package. Pass -p:PackageVersion=<version> and a restore source that holds only the package folder. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>RiceMath.LinalgSmall.PackageTests</AssemblyName>
+    <RootNamespace>RiceMath.LinalgSmall.Tests</RootNamespace>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../tests/Program.cs" />
+    <PackageReference Include="RiceMath.LinalgSmall" Version="$(PackageVersion)" />
+  </ItemGroup>
+</Project>

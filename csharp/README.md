@@ -14,7 +14,18 @@ Visual Basic.
 
 ## Install
 
-Build from the full source download. Install the .NET 10 SDK and Rust first.
+Add the NuGet package. It holds the C library, so you install nothing else:
+
+```sh
+dotnet add package RiceMath.LinalgSmall
+```
+
+The package carries the C library under `runtimes/<rid>/native/` for these
+platforms: linux-x64, linux-arm64, osx-x64, osx-arm64, win-x64 and win-arm64.
+Every platform is built, so none is left out. The package has no package dependency.
+The package is published by the workflow `.github/workflows/nuget.yml` on a version tag.
+
+Or build from the full source download. Install the .NET 10 SDK and Rust first.
 Run these commands from the top folder of the download. They need no network.
 
 ```sh

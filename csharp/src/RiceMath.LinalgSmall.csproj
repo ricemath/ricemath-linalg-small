@@ -2,6 +2,22 @@
   <PropertyGroup>
     <AssemblyName>RiceMath.LinalgSmall</AssemblyName>
     <RootNamespace>RiceMath.LinalgSmall</RootNamespace>
+    <PackageId>RiceMath.LinalgSmall</PackageId>
+    <Version>0.0.0</Version>
+    <Authors>RiceMath</Authors>
     <Description>Exact linear algebra for small integer matrices, over the C library.</Description>
+    <PackageProjectUrl>https://ricemath.com</PackageProjectUrl>
+    <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/ricemath/ricemath-linalg-small</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>linear-algebra;determinant;exact;rational</PackageTags>
   </PropertyGroup>
+  <ItemGroup>
+    <None Include="../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+  <!-- The C library files come from NATIVE_DIR, a folder with one runtimes/RID/native subfolder per platform. -->
+  <ItemGroup Condition="'$(NativeDir)' != ''">
+    <Content Include="$(NativeDir)/runtimes/**/*" Pack="true" PackagePath="runtimes" CopyToOutputDirectory="Never" />
+  </ItemGroup>
 </Project>
