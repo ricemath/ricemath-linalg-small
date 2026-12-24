@@ -4,7 +4,6 @@
 //! standard output. All results of this crate are exact, so each record has the type `exact`:
 //! one difference ends the program with an error, and `worst` is 0.
 
-#[cfg(test)]
 #[path = "../tests/common/mod.rs"]
 mod common;
 
