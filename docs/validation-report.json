@@ -1,0 +1,8 @@
+[
+  {"name":"adjugate","type":"exact","rows":68,"error_rows":0,"worst":0},
+  {"name":"characteristic_polynomial","type":"exact","rows":68,"error_rows":0,"worst":0},
+  {"name":"determinant","type":"exact","rows":82,"error_rows":1,"worst":0},
+  {"name":"rank","type":"exact","rows":101,"error_rows":0,"worst":0},
+  {"name":"rref","type":"exact","rows":101,"error_rows":0,"worst":0},
+  {"name":"solve","type":"exact","rows":81,"error_rows":9,"worst":0}
+]

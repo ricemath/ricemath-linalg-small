@@ -1,0 +1,34 @@
+name: solve
+module: src/solve.rs
+status: implemented
+functions:
+  - solve
+signatures: |
+  pub fn solve(
+      a: &[i64],
+      n: usize,
+      b: &[i64],
+      work: &mut [i128],
+      out: &mut [i128],
+  ) -> Result<i128, Error>
+summary: "The exact solution of A x = b for an n by n integer matrix, as numerators over one common denominator."
+fixture: "tests/fixtures/values.tsv function=solve"
+formula: "Fraction-free Gauss-Jordan elimination of the matrix with the right side added; x[i] = out[i] / denominator, the denominator is above 0 and has no common factor with the numerators (doc comment of solve)."
+range_note: "work holds at least n * (n + 1) items and out at least n. Error::Length for a wrong slice; Error::Singular when the determinant of a is 0; Error::Overflow when an exact intermediate value does not fit in i128."
+citations:
+  - source: "Gaussian elimination (Wikipedia link in the doc comment of src/solve.rs)"
+    locator: "missing"
+    read: none
+validation:
+  - route: S
+    what: "The generator solves with Python Fraction elimination; the crate must give the same 81 rows, 9 of them singular"
+    test: tests/solve.rs
+  - route: P
+    what: "A x = b times the denominator, and no common factor, for sizes 1 to 7"
+    test: tests/solve.rs
+  - route: P
+    what: "Input rules and huge values give an error, not a panic"
+    test: tests/solve.rs
+types:
+  - i64 (input matrix)
+  - i128 (work, output)

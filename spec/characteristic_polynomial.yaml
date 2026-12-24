@@ -1,0 +1,33 @@
+name: characteristic_polynomial
+module: src/polynomial.rs
+status: implemented
+functions:
+  - characteristic_polynomial
+signatures: |
+  pub fn characteristic_polynomial(
+      a: &[i64],
+      n: usize,
+      work: &mut [i128],
+      out: &mut [i128],
+  ) -> Result<(), Error>
+summary: "The coefficients of det(x I - A) for an n by n integer matrix, highest power first."
+fixture: "tests/fixtures/values.tsv function=characteristic_polynomial"
+formula: "Faddeev and LeVerrier method; every division by k is exact (doc comment of src/polynomial.rs). The first coefficient is 1, the second is minus the trace, the last is the determinant up to the sign (-1)^n."
+range_note: "work holds at least 2 * n * n items and out at least n + 1. Error::Length for a short or wrong slice; Error::Overflow when a product, a sum or a coefficient does not fit in i128."
+citations:
+  - source: "Faddeev-LeVerrier algorithm (named in PROVENANCE.md as recalled, and linked in the doc comment)"
+    locator: "missing"
+    read: none
+validation:
+  - route: S
+    what: "The generator sums principal minors by the Leibniz sum; the crate must give the same 68 rows"
+    test: tests/polynomial.rs
+  - route: P
+    what: "Cayley-Hamilton: p(A) is the zero matrix, and the last coefficient matches the determinant, for sizes 0 to 7"
+    test: tests/polynomial.rs
+  - route: P
+    what: "Input rules and huge values give an error, not a panic"
+    test: tests/polynomial.rs
+types:
+  - i64 (input matrix)
+  - i128 (work, output)

@@ -1,0 +1,28 @@
+name: adjugate
+module: src/solve.rs
+status: implemented
+functions:
+  - adjugate
+signatures: |
+  pub fn adjugate(a: &[i64], n: usize, work: &mut [i128], out: &mut [i128]) -> Result<(), Error>
+summary: "The exact adjugate matrix of an n by n integer matrix, stored row by row."
+fixture: "tests/fixtures/values.tsv function=adjugate"
+formula: "The adjugate times a gives the determinant of a on the diagonal and 0 elsewhere (doc comment of adjugate; the code uses the elimination of solve)."
+range_note: "work and out hold at least n * n items. Error::Length when a has not n * n items or work or out is too short; Error::Overflow when an exact intermediate value does not fit in i128."
+citations:
+  - source: "Adjugate matrix (Wikipedia link in the doc comment of src/solve.rs)"
+    locator: "missing"
+    read: none
+validation:
+  - route: S
+    what: "The generator builds each entry from minors by the Leibniz sum; the crate must give the same 68 rows"
+    test: tests/solve.rs
+  - route: P
+    what: "A times adjugate(A) is d times the identity, with the same d on the diagonal, for sizes 1 to 7"
+    test: tests/solve.rs
+  - route: P
+    what: "Input rules and huge values give an error, not a panic"
+    test: tests/solve.rs
+types:
+  - i64 (input matrix)
+  - i128 (work, output)

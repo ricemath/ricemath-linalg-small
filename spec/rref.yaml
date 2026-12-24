@@ -1,0 +1,25 @@
+name: rref
+module: src/echelon.rs
+status: implemented
+functions:
+  - rref
+signatures: |
+  pub fn rref(a: &[i64], rows: usize, columns: usize, out: &mut [Ratio]) -> Result<usize, Error>
+summary: "The reduced row echelon form over the rationals with exact reduced fractions; the result is the rank."
+fixture: "tests/fixtures/values.tsv function=rref"
+formula: "Gaussian elimination to a staircase shape in which each pivot is 1 and its column is otherwise 0 (doc comment of rref). Each fraction is reduced and has a positive denominator."
+range_note: "out holds at least rows * columns items. Error::Length when a has not rows * columns items or out is too short; Error::Overflow when the shape does not fit in usize or an exact intermediate value does not fit in i128."
+citations:
+  - source: "Gaussian elimination (Wikipedia link in the doc comment of src/echelon.rs)"
+    locator: "missing"
+    read: none
+validation:
+  - route: S
+    what: "The generator reduces with Python Fraction elimination; the crate must give the same 101 rows"
+    test: tests/echelon.rs
+  - route: P
+    what: "Pivot order, pivot columns, zero rows and canonical fractions; input rules and extreme values"
+    test: tests/echelon.rs
+types:
+  - i64 (input matrix)
+  - i128 (work, output) and Ratio
