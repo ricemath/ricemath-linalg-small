@@ -49,6 +49,8 @@ The JavaScript and TypeScript package is in `wasm/js/`, as `@ricemath/linalg-sma
 See [the package guide](wasm/js/README.md) for setup, all six functions and errors.
 The gate builds the wasm file and replays the fixtures under Node.
 
+- [Excel add-in](docs/excel.md)
+
 The Python package is in `python/`, as `pyrmathlinalgsmall`.
 See [the Python guide](python/README.md) for all six functions and errors.
 The gate builds an offline wheel and replays the fixtures from that wheel.
