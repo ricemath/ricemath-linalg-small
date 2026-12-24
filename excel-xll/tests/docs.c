@@ -126,7 +126,7 @@ static void check_docs(HMODULE xll)
     (void)snprintf(got[2], DOC_LINE, "LINALGSMALL.POLYNOMIAL({3,8;4,6}, 2) = %s", answer);
     for (size_t i = 0; i < 4U && i < count; i++) {
         if (strcmp(got[i], expected[i]) != 0) {
-            (void)printf("docs: line %zu differs\n  document: %s\n  XLL:      %s\n", i + 1U, expected[i], got[i]);
+            (void)printf("docs: line %llu differs\n  document: %s\n  XLL:      %s\n", (unsigned long long)(i + 1U), expected[i], got[i]);
         }
         check(strcmp(got[i], expected[i]) == 0, "example line of the document equals the XLL output");
     }
