@@ -1,4 +1,4 @@
-//! NuGet packaging and release contract.
+//! `NuGet` packaging and release contract.
 
 fn read(path: &str) -> String {
     std::fs::read_to_string(format!("{}/{path}", env!("CARGO_MANIFEST_DIR"))).unwrap()
