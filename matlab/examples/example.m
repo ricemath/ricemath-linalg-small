@@ -19,5 +19,6 @@ fprintf('characteristic polynomial = %.12g %.12g %.12g\n', double(p.out.low));
 j = ricemath.linalgsmall.adjugate([2 0; 0 3]);
 fprintf('adjugate diagonal = %.12g %.12g\n', double(j.out.low(1, 1)), double(j.out.low(2, 2)));
 [r, err] = ricemath_linalgsmall_call('solve', [0], [0]);
-fprintf('error: result empty = %d, kind = %s, status = %d\n', isempty(r), err.kind_name, err.status);
+fprintf('error: result empty = %d, kind = %s, status = %d\n', ...
+        isempty(r), err.kind_name, err.status);
 fprintf('error: message = %s\n', err.message);

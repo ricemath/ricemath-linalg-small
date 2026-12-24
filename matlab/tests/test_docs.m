@@ -12,7 +12,8 @@ end
 %! % empty marker, the block of the given kind that precedes the line "<!-- expected").
 %! doc = fileread(fullfile(pwd(), 'docs', 'matlab.md'));
 %! if isempty(marker)
-%!   pattern = ['```' kind '\n([^`]*?)```\n\n<!-- expected output of matlab/examples/example.m -->'];
+%!   pattern = ['```' kind '\n([^`]*?)```\n\n' regexptranslate('escape', ...
+%!              '<!-- expected output of matlab/examples/example.m -->')];
 %! else
 %!   pattern = [regexptranslate('escape', marker) '\n\n```' kind '\n([^`]*?)```'];
 %! end
@@ -26,9 +27,11 @@ end
 %! % The script text runs by eval, so the folder and the relative path entries stay.
 %! script = fileread(fullfile(pwd(), 'matlab', 'examples', 'example.m'));
 %! actual = strsplit(strtrim(evalc(script)), "\n");
-%! expected = strsplit(strtrim(doc_block('text', '<!-- expected output of matlab/examples/example.m -->')), "\n");
+%! marker = '<!-- expected output of matlab/examples/example.m -->';
+%! expected = strsplit(strtrim(doc_block('text', marker)), "\n");
 %! for k = 1:min(numel(actual), numel(expected))
-%!   assert(actual{k}, expected{k}, sprintf('docs/matlab.md output line %d differs: "%s"', k, expected{k}));
+%!   note = sprintf('docs/matlab.md output line %d differs: "%s"', k, expected{k});
+%!   assert(actual{k}, expected{k}, note);
 %! end
 %! assert(numel(actual), numel(expected), 'docs/matlab.md has a different number of output lines');
 
@@ -45,6 +48,7 @@ end
 %! assert(numel(names), 6);
 %! for k = 1:numel(names)
 %!   assert(! isempty(strfind(doc, ['### `' names{k} '`'])), 'docs/matlab.md misses %s', names{k});
-%!   assert(! isempty(strfind(doc, ['ricemath.linalgsmall.' names{k} '('])), 'no call of %s', names{k});
+%!   call = ['ricemath.linalgsmall.' names{k} '('];
+%!   assert(! isempty(strfind(doc, call)), 'no call of %s', names{k});
 %! end
 %! assert(! isempty(strfind(doc, 'ricemath.linalgsmall.version()')));

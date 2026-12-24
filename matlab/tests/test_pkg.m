@@ -48,7 +48,8 @@ end
 %! suffix = ['-' tok{1} '.tar.gz'];
 %! assert(exist(tarball, 'file'), 2);
 %! assert(tarball(end - numel(suffix) + 1:end), suffix);
-%! drop = {fileparts(mex_file), fullfile(root, 'matlab', 'src'), fullfile(root, 'matlab', 'generated')};
+%! drop = {fileparts(mex_file), fullfile(root, 'matlab', 'src'), ...
+%!         fullfile(root, 'matlab', 'generated')};
 %! entries = strsplit(path(), pathsep());
 %! for k = 1:numel(entries)
 %!   if any(strcmp(make_absolute_filename(entries{k}), drop))
