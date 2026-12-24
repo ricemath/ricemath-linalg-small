@@ -16,6 +16,7 @@ const program = ts.createProgram(
     join(here, "src/register.ts"),
     join(here, "tests/addin.test.ts"),
     join(here, "tests/dispatch.test.ts"),
+    join(here, "tests/docs.test.ts"),
     join(here, "tests/replay.test.ts"),
     join(here, "tests/lib/fixtures.ts"),
   ],
