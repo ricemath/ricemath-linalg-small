@@ -3,6 +3,8 @@
 # Given the repository root, when this runs after the build of capi/, then the fixture replay,
 # the error tests and the example pass. Needs cobc (GnuCOBOL 3 or later) and gcc.
 set -euo pipefail
+# Use the system compiler first: cobc needs the GMP headers that it ships with.
+export PATH="/usr/bin:$PATH"
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 out="$root/target/cobol"
 mkdir -p "$out"
