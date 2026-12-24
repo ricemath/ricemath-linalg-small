@@ -194,6 +194,14 @@ cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
     --runner "$PWD/test/check-example.sh"
 )
 
+step "COBOL binding, fixture replay, error tests and example"
+have cobc
+have gcc
+cobc_major=$(cobc --version | sed -n '1s/.* \([0-9][0-9]*\)\..*/\1/p')
+test "${cobc_major:-0}" -ge 3 || { echo "cobc must be GnuCOBOL 3 or later"; exit 1; }
+cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+bash cobol/test/run.sh
+
 step "Python lint v1"
 if have ruff; then ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort); fi
 if have ruff; then ruff check --config tools/lint/ruff.toml python; fi
