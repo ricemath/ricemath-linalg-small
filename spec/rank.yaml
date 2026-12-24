@@ -1,0 +1,28 @@
+name: rank
+module: src/echelon.rs
+status: implemented
+functions:
+  - rank
+signatures: |
+  pub fn rank(a: &[i64], rows: usize, columns: usize, work: &mut [i128]) -> Result<usize, Error>
+summary: "The rank over the rationals of a rows by columns integer matrix, stored row by row."
+fixture: "tests/fixtures/values.tsv function=rank"
+formula: "Integer fraction-free elimination; the rank is the number of rows that do not depend on the other rows (doc comment of rank). A matrix with a dimension of zero has rank 0."
+range_note: "work holds at least rows * columns items. Error::Length when a has not rows * columns items or work is too short; Error::Overflow when the shape does not fit in usize or an exact intermediate value does not fit in i128."
+citations:
+  - source: "Bareiss 1968 fraction-free elimination (PROVENANCE.md: recalled)"
+    locator: "missing"
+    read: none
+  - source: "Rank (linear algebra) (Wikipedia link in the doc comment of src/echelon.rs)"
+    locator: "missing"
+    read: none
+validation:
+  - route: S
+    what: "The generator counts pivots with Python Fraction elimination; the crate must give the same 101 rows"
+    test: tests/echelon.rs
+  - route: P
+    what: "Rectangular properties, idempotence, input rules and extreme values"
+    test: tests/echelon.rs
+types:
+  - i64 (input matrix)
+  - i128 (work, output)

@@ -97,7 +97,11 @@ fn replay(name: &'static str) -> Result<Record, String> {
                 let (m, c): (usize, usize) = (num(r.args[0])?, num(r.args[1])?);
                 let a: Vec<i64> = common::list(r.args[2]);
                 let mut out = vec![ratio("0")?; a.len()];
-                let want = r.value.split(',').map(ratio).collect::<Result<Vec<_>, _>>()?;
+                let want = r
+                    .value
+                    .split(',')
+                    .map(ratio)
+                    .collect::<Result<Vec<_>, _>>()?;
                 let want_rank = rank(&a, m, c, &mut vec![0; a.len()]);
                 same(rref(&a, m, c, &mut out), want_rank, &tag)?;
                 same(out, want, &tag)?;

@@ -1,0 +1,28 @@
+name: determinant
+module: src/determinant.rs
+status: implemented
+functions:
+  - determinant
+signatures: |
+  pub fn determinant(a: &[i64], n: usize, work: &mut [i128]) -> Result<i128, Error>
+summary: "The exact determinant of an n by n integer matrix, stored row by row."
+fixture: "tests/fixtures/values.tsv function=determinant"
+formula: "Fraction-free elimination of Bareiss: every division is exact and every step is a minor of a. The determinant of the 0 by 0 matrix is 1."
+range_note: "work holds at least n * n items. Error::Length when a has not n * n items or work is too short; Error::Overflow when a product of two minors does not fit in i128."
+citations:
+  - source: "Bareiss algorithm (named in the doc comment of src/determinant.rs; Bareiss 1968 in PROVENANCE.md)"
+    locator: "missing"
+    read: none
+validation:
+  - route: S
+    what: "The generator sums over all permutations (Leibniz) and the crate must give the same value on 82 rows, one of them an overflow row"
+    test: tests/determinant.rs
+  - route: P
+    what: "Input rules: the 0 by 0 matrix and the length errors"
+    test: tests/determinant.rs
+  - route: P
+    what: "The last coefficient of the characteristic polynomial equals the determinant up to the sign (-1)^n"
+    test: tests/polynomial.rs
+types:
+  - i64 (input matrix)
+  - i128 (work, output)
