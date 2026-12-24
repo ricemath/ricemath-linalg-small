@@ -10,6 +10,11 @@ is
 
    type Int128 is range -2**127 .. 2**127 - 1;
 
+   type Int64 is range -2**63 .. 2**63 - 1;
+
+   type Int64_Array is array (Natural range <>) of Int64;
+   type Int128_Array is array (Natural range <>) of Int128;
+
    type Ratio is record
       Numerator   : Int128 := 0;
       Denominator : Int128 := 1;
@@ -46,6 +51,41 @@ is
             null;
       end case;
    end record;
+
+   type Ratio_Array is array (Natural range <>) of Ratio;
+
+   type Int128_Result (Ok : Boolean := False) is record
+      case Ok is
+         when True =>
+            Value : Int128 := 0;
+
+         when False =>
+            Failure : Error;
+      end case;
+   end record;
+   --  An Int128 or the error of the Rust Result.
+
+   type Count_Result (Ok : Boolean := False) is record
+      case Ok is
+         when True =>
+            Value : Natural := 0;
+
+         when False =>
+            Failure : Error;
+      end case;
+   end record;
+   --  A count or the error of the Rust Result.
+
+   type Unit_Result (Ok : Boolean := False) is record
+      case Ok is
+         when True =>
+            null;
+
+         when False =>
+            Failure : Error;
+      end case;
+   end record;
+   --  Success with no value, or the error of the Rust Result.
 
    function Make_Invalid_Input (Name, Reason : String) return Error
    with Pre => Name'Length <= Max_Name and then Reason'Length <= Max_Name;
