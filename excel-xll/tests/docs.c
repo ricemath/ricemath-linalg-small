@@ -53,7 +53,11 @@ static size_t doc_expected(char lines[DOC_LINES][DOC_LINE], char *whole, size_t 
             memcpy(whole + used, line, length + 1U);
             used += length;
         }
-        line[strcspn(line, "\r\n")] = '\0';
+        size_t end = length;
+        while (end > 0U && (line[end - 1U] == '\n' || line[end - 1U] == '\r')) {
+            end--;
+        }
+        line[end] = '\0';
         if (strcmp(line, DOC_MARKER) == 0) {
             after = 1;
         } else if (after != 0 && inside == 0 && strcmp(line, "```text") == 0) {
