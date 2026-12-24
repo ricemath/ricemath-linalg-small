@@ -29,7 +29,7 @@ ok( $at >= 0, 'the document has the output marker' ) or croak 'no marker';
 
 my $before         = substr $text, 0, $at;
 my $after          = substr $text, $at + length $marker;
-my ($script_block) = $before =~ m{ ```perl\n (.*?) ```\s*\z }xms;
+my ($script_block) = $before =~ m{ ```perl\n ((?:(?!```).)*) ```\s*\z }xms;
 my ($output_block) = $after  =~ m{ \A\s* ```text\n (.*?) ```}xms;
 ok( defined $script_block, 'a perl block is before the marker' );
 ok( defined $output_block, 'a text block is after the marker' );

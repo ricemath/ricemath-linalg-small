@@ -12,8 +12,8 @@ use File::Temp qw(tempdir);
 use FindBin    ();
 use Cwd        ();
 
-my $make = qx{make --version 2>/dev/null};
-skip_all('make is not installed') if !$make;
+my ($make) = grep { -x File::Spec->catfile( $_, 'make' ) } File::Spec->path;
+skip_all('make is not installed') if !defined $make;
 
 my $root = Cwd::abs_path( File::Spec->catdir( $FindBin::Bin, File::Spec->updir ) );
 my $temp = tempdir( CLEANUP => 1, TMPDIR => 1 );
