@@ -6,7 +6,7 @@ use File::Basename ();
 use File::Spec;
 use Math::RiceMath::LinalgSmall::Error;
 
-our $VERSION = '0.0.0';
+our $VERSION = '0.1.0';
 
 my $LIB_NAME = 'libricemath_linalg_small_capi';
 my $PREFIX   = 'Math::RiceMath::LinalgSmall::FFI';

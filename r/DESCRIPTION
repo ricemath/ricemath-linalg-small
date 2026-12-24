@@ -1,7 +1,7 @@
 Package: rmathlinalgsmall
 Type: Package
 Title: Exact Linear Algebra for Small Integer Matrices
-Version: 0.0.0
+Version: 0.1.0
 Author: Kevin J. Rice
 Maintainer: Kevin J. Rice <noreply@example.invalid>
 Description: Computes exact determinants, solutions, adjugates, ranks,

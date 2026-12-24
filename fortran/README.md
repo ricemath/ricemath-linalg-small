@@ -189,7 +189,7 @@ You can report the status and continue, as the example shows.
 
 ## Release notes
 
-Version 0.0.0 adds all six C functions through `iso_c_binding`.
+Version 0.1.0 adds all six C functions through `iso_c_binding`.
 It preserves exact integer words and fractions and returns C status codes.
 
 ## Source and licence

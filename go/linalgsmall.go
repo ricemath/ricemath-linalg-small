@@ -6,4 +6,4 @@
 package linalgsmall
 
 // Version is the version of the Rust crate in this repository.
-const Version = "0.0.0"
+const Version = "0.1.0"

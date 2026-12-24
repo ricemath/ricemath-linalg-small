@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+Nothing yet.
+
+## 0.1.0 - 2026-12-24
+
 - Added the NuGet package `RiceMath.LinalgSmall` with the C library for six platforms, and the workflow `nuget.yml`.
 - Seed: `determinant::determinant`, the error type, the fixtures and the gate.
 - Added `solve::solve`, `solve::adjugate` and `Error::Singular`.

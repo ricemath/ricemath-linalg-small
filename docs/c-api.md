@@ -11,7 +11,7 @@ cc -std=c99 -I capi/include capi/tests/smoke.c \
 target/release/capi-smoke
 ```
 
-The crate makes a static library, a shared library and an rlib. It is not published.
+The crate makes a static library, a shared library and an rlib.
 For shared linking, use `-L target/release -lricemath_linalg_small_capi`.
 Set the runtime library path to `target/release` when you run that program.
 The header works in C99 and C++. Run `python3 tools/gen_capi.py` to update it.
