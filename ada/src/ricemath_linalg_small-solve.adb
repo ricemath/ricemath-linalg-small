@@ -191,8 +191,7 @@ is
       else
          for R in 0 .. N - 1 loop
             for C in 0 .. N - 1 loop
-               Work (Base + R * Width + C) :=
-                 Int128 (A (A'First + R * N + C));
+               Work (Base + R * Width + C) := Int128 (A (A'First + R * N + C));
             end loop;
             Work (Base + R * Width + N) := Int128 (B (B'First + R));
          end loop;
@@ -277,9 +276,9 @@ is
    end Determinant_In_Place;
 
    procedure Fill_Minor
-     (A    : Int64_Array;
-      N    : Natural;
-      Work : in out Int128_Array;
+     (A                  : Int64_Array;
+      N                  : Natural;
+      Work               : in out Int128_Array;
       Skip_Row, Skip_Col : Natural)
    is
       --  The minor of A without row Skip_Row and column Skip_Col, in order.

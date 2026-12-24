@@ -23,8 +23,7 @@ is
             for K in 0 .. N - 1 loop
                Sum :=
                  Sum
-                 + Int128 (A (A'First + I * N + K))
-                   * Work (Base + K * N + J);
+                 + Int128 (A (A'First + I * N + K)) * Work (Base + K * N + J);
             end loop;
             Work (Base + Size + I * N + J) := Sum;
          end loop;
@@ -79,8 +78,7 @@ is
       end if;
       if Output'Length < N + 1 then
          Result :=
-           (Ok      => False,
-            Failure => Make_Length ("out", N + 1, Output'Length));
+           (Ok => False, Failure => Make_Length ("out", N + 1, Output'Length));
          return;
       end if;
       for I in 0 .. N loop
