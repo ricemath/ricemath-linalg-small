@@ -14,6 +14,7 @@
            COPY RMDETAIL REPLACING ==:P:== BY ==DETAIL==.
        01  STATUS-CODE      BINARY-LONG.
        01  RESULT-TEXT      PIC X(48).
+       01  TEXT-LEN         BINARY-DOUBLE UNSIGNED VALUE 48.
        PROCEDURE DIVISION.
            MOVE 1 TO ENTRY-VALUE (1)
            MOVE 2 TO ENTRY-VALUE (2)
@@ -34,7 +35,7 @@
            IF STATUS-CODE = RM-SUCCESS
                CALL "rmc_integer_text" USING
                    BY REFERENCE RESULT RESULT-TEXT
-                   BY VALUE 48
+                   BY VALUE TEXT-LEN
                END-CALL
                DISPLAY FUNCTION TRIM(RESULT-TEXT)
            ELSE
