@@ -1,2 +1,3 @@
 Copied pinned workflows into .github/workflows, repointed callers, added uses-line test; running gate.
 - 2026-12-24T19:08:45Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: .github/workflows/platform-tests.yml, .github/workflows/platform-wheels.yml, .github/workflows/release-ci.yml, .github/workflows/wheels.yml, CHANGELOG.md, docs/worker-notes/demand-568aed18c66f4b2fbbd0708c3ede4b17.md, tests/platform_workflows.rs.
+- 2026-12-24T19:09:46Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: .github/workflows/platform-tests.yml, .github/workflows/platform-wheels.yml, .github/workflows/release-ci.yml, .github/workflows/wheels.yml, CHANGELOG.md, docs/worker-notes/demand-568aed18c66f4b2fbbd0708c3ede4b17.md, tests/platform_workflows.rs.
