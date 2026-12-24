@@ -80,7 +80,7 @@ static void check_docs(HMODULE xll)
     XLOPER12 cells[4];
     XLOPER12 array;
     char got[4][DOC_LINE];
-    char answer[DOC_LINE];
+    char answer[128];
     union {
         FARPROC found;
         shape_a_fn square_udf;
