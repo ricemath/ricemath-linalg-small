@@ -1,3 +1,0 @@
-cobol: GnuCOBOL binding with copybooks, fixture replay and gate step
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
