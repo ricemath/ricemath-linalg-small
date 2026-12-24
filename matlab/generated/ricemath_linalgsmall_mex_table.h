@@ -3,7 +3,7 @@
 #define RICEMATH_LINALGSMALL_MEX_TABLE_H
 #include "ricemath_linalg_small.h"
 
-#define RM_MEX_VERSION "0.0.0"
+#define RM_MEX_VERSION "0.1.0"
 #define RM_MEX_COUNT 6U
 
 enum { RM_OUT_NONE, RM_OUT_INTEGERS, RM_OUT_RATIONALS };

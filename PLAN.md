@@ -1,7 +1,7 @@
 # PLAN: ricemath-linalg-small
 
 Status: seeded. The seed holds the error type, `determinant::determinant`, the fixtures of every planned function and
-the gate. The other functions come row by row. Nothing is published (`publish = false`).
+the gate. The other functions come row by row. The crate is public with version 0.1.0.
 
 Exact linear algebra for small integer matrices: determinant, adjugate, characteristic polynomial, rank, reduced row echelon form and the solution of a linear system over one common denominator. no_std, no allocation, no rounding.
 

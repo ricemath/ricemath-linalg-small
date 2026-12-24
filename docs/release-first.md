@@ -8,7 +8,7 @@ Do the steps in this order. Do not tag before the step before it is done.
 
 ## 1. crates.io (tag `v<version>`, workflow `release.yml`)
 
-1. In `Cargo.toml` remove `publish = false` and set the version.
+1. `Cargo.toml` has the version 0.1.0 and no `publish = false`.
 2. On crates.io add a trusted publisher: repository `ricemath/ricemath-linalg-small`, workflow `release.yml`,
    environment `crates-io`. Create the GitHub environment `crates-io`.
 3. Start `release` by hand. The `check` job must pass.

@@ -90,7 +90,7 @@ class BuildBackendTests(unittest.TestCase):
             tempfile.TemporaryDirectory() as directory,
             patch.object(backend, "HERE", Path(directory)),
             patch.object(shutil, "which", return_value=None),
-            patch.object(backend, "_version", return_value="0.0.0"),
+            patch.object(backend, "_version", return_value="0.1.0"),
         ):
             message = ""
             try:

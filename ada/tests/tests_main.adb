@@ -34,7 +34,7 @@ procedure Tests_Main is
    overriding
    procedure Run_Test (T : in out Case_Type) is
       pragma Unreferenced (T);
-      Cargo_Version : String := "0.0.0";
+      Cargo_Version : String := "0.1.0";
       Zero_Long     : Long_Float := 0.0;
       One_Long      : Long_Float := 1.0;
       Tenth         : Long_Float := 0.1;

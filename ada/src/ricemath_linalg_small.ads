@@ -5,7 +5,7 @@ package Ricemath_Linalg_Small
   with SPARK_Mode => On, Pure
 is
 
-   Version : constant String := "0.0.0";
+   Version : constant String := "0.1.0";
    --  The version of the Rust crate.
 
    type Int128 is range -2**127 .. 2**127 - 1;

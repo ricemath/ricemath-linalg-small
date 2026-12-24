@@ -1,7 +1,7 @@
 name = "ricemath_linalg_small"
 description = "Exact linear algebra for small integer matrices"
 long-description = """Exact linear algebra for small tables of whole numbers (matrices). It never rounds. It uses no heap memory and no exception: each call gives a result record. Use it to find the determinant, the adjugate, the rank, the reduced row echelon form, the characteristic polynomial, and the exact solution of a linear system over one common denominator. A number that needs more than 128 bits gives an overflow error. More at https://ricemath.com/linalgsmall"""
-version = "0.0.0"
+version = "0.1.0"
 website = "https://ricemath.com/linalgsmall"
 authors = ["Kevin J. Rice"]
 maintainers = ["Kevin J. Rice <info@ricemath.com>"]
