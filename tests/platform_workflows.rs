@@ -22,6 +22,22 @@ fn tool_output(tool: &str, args: &[&str]) -> Option<Output> {
     }
 }
 
+#[cfg(test)]
+fn assert_trigger_and_publish(file: &str, text: &str) {
+    if file == "wheels.yml" {
+        assert!(text.contains("    tags: ['py-v*']\n"));
+        assert!(!text.contains("'v*'"));
+        assert!(text.contains("  publish:\n    name: publish\n    needs: platform-wheels\n"));
+        assert!(text.contains("    if: startsWith(github.ref, 'refs/tags/py-v')\n"));
+        assert!(text.contains("    environment: pypi\n"));
+        assert!(text.contains("      id-token: write\n"));
+    } else {
+        assert!(text.contains("    tags: ['v*']\n"));
+        assert!(!text.contains("publish"));
+        assert!(!text.contains("    steps:"));
+    }
+}
+
 #[test]
 fn release_and_wheels_call_pinned_shared_workflows() {
     // Given the packages in the base, when callers are read, then their inputs match.
@@ -72,10 +88,8 @@ fn release_and_wheels_call_pinned_shared_workflows() {
             assert!(package.contains(&format!("name = \"{name}\"")));
             assert!(text.contains(&format!("      {input}: {name}\n")));
         }
-        assert!(text.contains("    tags: ['v*']\n"));
+        assert_trigger_and_publish(file, &text);
         assert!(text.contains("  workflow_dispatch:\n"));
-        assert!(!text.contains("publish"));
-        assert!(!text.contains("    steps:"));
         assert!(!text.contains("macos-13"));
         assert!(!text.contains("macos-14"));
     }
