@@ -54,7 +54,8 @@ void describe("docs/excel.md", () => {
   });
 
   void it("has its sections, marks owner steps and has no TODO", () => {
-    for (const heading of ["Functions", "Errors", "Build and sideload", "Lint and tests", "Example"]) {
+    const headings = ["Functions", "Errors", "Build and sideload", "Lint and tests", "Example"];
+    for (const heading of headings) {
       assert.match(DOC, new RegExp(`^#+ ${heading}`, "mu"), heading);
     }
     assert.match(DOC, /owner steps/u);
