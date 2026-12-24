@@ -319,6 +319,8 @@ static void check_structs(HMODULE xll)
 
 #include "replay.c" // NOLINT(bugprone-suspicious-include): the replay is a part of this unit
 
+#include "docs.c" // NOLINT(bugprone-suspicious-include): the document check is a part of this unit
+
 static void check_results_file(const char *path)
 {
     char line[4096];
@@ -358,6 +360,7 @@ int main(int argc, char **argv)
             check_rank(xll);
             check_export_rows();
             check_structs(xll);
+            check_docs(xll);
             replay_results(xll, argv[2]);
         }
     }
