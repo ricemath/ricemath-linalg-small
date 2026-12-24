@@ -4,6 +4,7 @@ with AUnit.Assertions; use AUnit.Assertions;
 with Fixture_Reader; use Fixture_Reader;
 with Replay;
 with Det_Ech_Tests;
+with Poly_Solve_Tests;
 with AUnit.Reporter.Text;
 with AUnit.Run;
 with AUnit.Simple_Test_Cases;
@@ -175,6 +176,7 @@ procedure Tests_Main is
    The_Case  : aliased Case_Type;
    Fixture   : aliased Fixture_Case;
    Det_Ech   : aliased Det_Ech_Tests.Test_Case;
+   Poly_Solve : aliased Poly_Solve_Tests.Test_Case;
    The_Suite : aliased AUnit.Test_Suites.Test_Suite;
 
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
@@ -183,6 +185,7 @@ procedure Tests_Main is
       The_Suite.Add_Test (The_Case'Unchecked_Access);
       The_Suite.Add_Test (Fixture'Unchecked_Access);
       The_Suite.Add_Test (Det_Ech'Unchecked_Access);
+      The_Suite.Add_Test (Poly_Solve'Unchecked_Access);
       return The_Suite'Unchecked_Access;
    end Suite;
 
