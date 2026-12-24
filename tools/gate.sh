@@ -150,7 +150,7 @@ assert field("license") == "MIT OR Apache-2.0", field("license")
 assert field("readme") == "README.md", field("readme")
 assert "README.md" in names
 assert re.search(r'<repository [^>]*url="https://github.com/ricemath/ricemath-linalg-small"', nuspec)
-assert field("projectUrl") == "https://ricemath.com"
+assert field("projectUrl").rstrip("/") == "https://ricemath.com", field("projectUrl")
 assert "<dependency " not in nuspec, "the package has a dependency"
 assert any(n.startswith("runtimes/%s/native/" % rid) for n in names), names
 assert any(n.endswith("RiceMath.LinalgSmall.xml") for n in names), "XML documentation missing"
