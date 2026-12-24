@@ -76,6 +76,17 @@ is
    end record;
    --  A count or the error of the Rust Result.
 
+   type Unit_Result (Ok : Boolean := False) is record
+      case Ok is
+         when True =>
+            null;
+
+         when False =>
+            Failure : Error;
+      end case;
+   end record;
+   --  Success with no value, or the error of the Rust Result.
+
    function Make_Invalid_Input (Name, Reason : String) return Error
    with Pre => Name'Length <= Max_Name and then Reason'Length <= Max_Name;
 
