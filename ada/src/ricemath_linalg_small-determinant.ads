@@ -1,7 +1,9 @@
 --  The exact determinant of an integer matrix.
 --  SPARK_Mode is On for the spec; the body uses checked 128-bit arithmetic.
 
-package Ricemath_Linalg_Small.Determinant with SPARK_Mode => On is
+package Ricemath_Linalg_Small.Determinant
+  with SPARK_Mode => On
+is
 
    procedure Determinant
      (A      : Int64_Array;

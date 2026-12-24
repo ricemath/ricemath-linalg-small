@@ -46,11 +46,11 @@ is
    end Gcd;
 
    function Magnitude (X : Int128) return U128
-   is (if X = Int128'First then U128 (2) ** 127 else U128 (abs X));
+   is (if X = Int128'First then U128 (2)**127 else U128 (abs X));
 
    function Signed (Mag : U128; Negative : Boolean) return Int128 is
    begin
-      if Negative and then Mag = U128 (2) ** 127 then
+      if Negative and then Mag = U128 (2)**127 then
          return Int128'First;
       end if;
       return (if Negative then -Int128 (Mag) else Int128 (Mag));
@@ -98,7 +98,8 @@ is
       Common      : constant Int128 :=
         Int128 (Gcd (Magnitude (A.Denominator), Magnitude (B.Denominator)));
       Numerator   : constant Int128 :=
-        A.Numerator * (B.Denominator / Common)
+        A.Numerator
+        * (B.Denominator / Common)
         - B.Numerator * (A.Denominator / Common);
       Cancel      : constant U128 :=
         Gcd (Magnitude (Numerator), Magnitude (Common));
@@ -135,8 +136,7 @@ is
       end if;
       Size := Rows * Columns;
       if A'Length /= Size then
-         Result :=
-           (Ok => False, Failure => Make_Length ("a", Size, A'Length));
+         Result := (Ok => False, Failure => Make_Length ("a", Size, A'Length));
          return;
       end if;
       if Work'Length < Size then
@@ -173,7 +173,8 @@ is
                Factor := Work (Base + R * Columns + C);
                for J in C + 1 .. Columns - 1 loop
                   Work (Base + R * Columns + J) :=
-                    (Work (Base + R * Columns + J) * Pivot
+                    (Work (Base + R * Columns + J)
+                     * Pivot
                      - Factor * Work (Base + Top * Columns + J))
                     / Previous;
                end loop;
@@ -213,8 +214,7 @@ is
       end if;
       Size := Rows * Columns;
       if A'Length /= Size then
-         Result :=
-           (Ok => False, Failure => Make_Length ("a", Size, A'Length));
+         Result := (Ok => False, Failure => Make_Length ("a", Size, A'Length));
          return;
       end if;
       if Output'Length < Size then

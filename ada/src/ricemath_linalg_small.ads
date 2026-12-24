@@ -56,7 +56,7 @@ is
 
    type Int128_Result (Ok : Boolean := False) is record
       case Ok is
-         when True  =>
+         when True =>
             Value : Int128 := 0;
 
          when False =>
@@ -67,7 +67,7 @@ is
 
    type Count_Result (Ok : Boolean := False) is record
       case Ok is
-         when True  =>
+         when True =>
             Value : Natural := 0;
 
          when False =>

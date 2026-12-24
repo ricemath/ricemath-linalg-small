@@ -27,8 +27,7 @@ is
       end if;
       Size := N * N;
       if A'Length /= Size then
-         Result :=
-           (Ok => False, Failure => Make_Length ("a", Size, A'Length));
+         Result := (Ok => False, Failure => Make_Length ("a", Size, A'Length));
          return;
       end if;
       if Work'Length < Size then
@@ -69,7 +68,8 @@ is
             for J in K + 1 .. N - 1 loop
                --  (r[j] pivot - r[k] p[j]) / previous
                Work (Base + R * N + J) :=
-                 (Work (Base + R * N + J) * Pivot
+                 (Work (Base + R * N + J)
+                  * Pivot
                   - Factor * Work (Base + K * N + J))
                  / Previous;
             end loop;

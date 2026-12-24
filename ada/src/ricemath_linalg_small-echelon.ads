@@ -1,7 +1,9 @@
 --  Exact rank and reduced row echelon form of integer matrices.
 --  SPARK_Mode is On for the spec; the body uses checked 128-bit arithmetic.
 
-package Ricemath_Linalg_Small.Echelon with SPARK_Mode => On is
+package Ricemath_Linalg_Small.Echelon
+  with SPARK_Mode => On
+is
 
    procedure Rank
      (A       : Int64_Array;
