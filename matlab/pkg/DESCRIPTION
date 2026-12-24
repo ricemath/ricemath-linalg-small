@@ -1,0 +1,10 @@
+Name: ricemath-linalgsmall
+Version: 0.0.0
+Date: 2026-12-24
+Author: Kevin J. Rice
+Maintainer: Kevin J. Rice
+Title: Exact linear algebra for small integer matrices
+Description: Exact determinant, adjugate, rank, reduced row echelon form, linear system solution and characteristic polynomial of small integer matrices. Each result comes from the C library through one MEX file. Nothing is rounded.
+License: MIT OR Apache-2.0
+Depends: octave (>= 8.0.0)
+Categories: Mathematics
