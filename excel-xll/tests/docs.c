@@ -53,7 +53,7 @@ static size_t doc_expected(char lines[DOC_LINES][DOC_LINE], char *whole, size_t 
             memcpy(whole + used, line, length + 1U);
             used += length;
         }
-        size_t end = length;
+        size_t end = length < sizeof line ? length : sizeof line - 1U;
         while (end > 0U && (line[end - 1U] == '\n' || line[end - 1U] == '\r')) {
             end--;
         }
