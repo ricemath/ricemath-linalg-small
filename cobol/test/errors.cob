@@ -101,7 +101,7 @@
            MOVE 4 TO RM-LEN
            MOVE 2 TO RM-ROWS RM-COLUMNS
            CALL "rmc_determinant" USING
-               BY VALUE NULL
+               BY VALUE NULL-PTR
                BY VALUE RM-LEN RM-ROWS RM-COLUMNS
                BY REFERENCE WORK-BYTES
                BY VALUE RM-WORK-LEN
@@ -169,7 +169,7 @@
                BY REFERENCE WORK-BYTES
                BY VALUE RM-WORK-LEN
                BY REFERENCE SCALAR
-               BY VALUE NULL
+               BY VALUE NULL-PTR
                RETURNING STATUS-CODE
            END-CALL
            IF STATUS-CODE NOT = RM-SUCCESS OR SCALAR-LOW NOT = 7
