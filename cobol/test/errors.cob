@@ -26,6 +26,7 @@
        01  TXT-LEN           BINARY-DOUBLE UNSIGNED VALUE 48.
        01  BIG               BINARY-DOUBLE VALUE 4611686018427387904.
        01  K                 BINARY-LONG.
+       01  NULL-PTR          USAGE POINTER VALUE NULL.
        PROCEDURE DIVISION.
        MAIN.
            MOVE 4096 TO RM-WORK-LEN
