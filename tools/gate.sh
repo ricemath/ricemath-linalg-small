@@ -247,6 +247,7 @@ gprbuild -p -P "$ADA_TESTS" "$ADA_X" -q || { echo "gate: required tool is missin
 step "Ada: build with warnings as errors (ada/)"
 gprbuild -p -P ada/ricemath_linalg_small.gpr "$ADA_X" -q
 gprbuild -p -P "$ADA_TESTS" "$ADA_X" -q
+gprbuild -p -P ada/examples/ricemath_linalg_small_examples.gpr "$ADA_X" -q
 
 step "Ada: gnatformat --check"
 gnatformat --check -P ada/ricemath_linalg_small.gpr "$ADA_X"
