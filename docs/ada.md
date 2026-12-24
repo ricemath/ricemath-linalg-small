@@ -337,7 +337,7 @@ It prints `rref rank=2 first row=1/1 2/1 0/1`. The first row of the result is `1
 
 It prints `polynomial=1,-4,3`. This is `x^2 - 4x + 3`.
 
-**Method:** An exact division-free method on integers (the Faddeev-LeVerrier steps with exact division).
+**Method:** The method of Faddeev and LeVerrier. Every division is exact.
 
 ## Errors
 
@@ -374,7 +374,7 @@ Ask on the project page: https://ricemath.com/linalgsmall. Send the matrix, the 
 
 ## Technical notes
 
-- The units are SPARK units. The gate proves the absence of run-time errors at level 2 (silver).
+- The gate runs `gnatprove` at level 2 (silver) on the SPARK units.
 - The gate builds with warnings as errors, checks the format with `gnatformat`, and runs `gnatcheck`.
 - Float helpers are in the generic packages `Float_Ops` and `Real_Types`.
 - The tests are AUnit tests. `ada/tests/docs_tests.adb` checks that this page has a section for each public procedure, that the example code and its output are equal to `ada/examples/linalg_example.adb`, and that `ada/alire.toml` has all fields.

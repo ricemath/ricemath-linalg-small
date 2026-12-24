@@ -13,6 +13,8 @@ package body Docs_Tests is
    Marker     : constant String :=
      "<!-- expected output of ada/examples/linalg_example.adb -->";
 
+   type Text_Access is access constant String;
+
    function Contains (Text, Part : String) return Boolean
    is (Ada.Strings.Fixed.Index (Text, Part) > 0);
 
@@ -128,7 +130,7 @@ package body Docs_Tests is
                   Assert
                     (Contains (Doc, Code),
                      "docs/ada.md lacks the example code that starts at line"
-                     & Natural'Image (Line_Count (Source (1 .. S)) + 1));
+                     & Natural'Image (Line_Count (Source (Source'First .. S)) + 1));
                   Parts := Parts + 1;
                   From := E + End_Tag'Length;
                end;
@@ -139,14 +141,14 @@ package body Docs_Tests is
    end Check_Code;
 
    procedure Check_Functions (Doc : String) is
-      Names : constant array (1 .. 6) of access constant String :=
+      Names : constant array (1 .. 6) of Text_Access :=
         [new String'("Determinant"),
          new String'("Solve"),
          new String'("Adjugate"),
          new String'("Rank"),
          new String'("Rref"),
          new String'("Characteristic_Polynomial")];
-      Parts : constant array (1 .. 8) of access constant String :=
+      Parts : constant array (1 .. 8) of Text_Access :=
         [new String'("**In plain words:**"),
          new String'("**Call:**"),
          new String'("**Inputs:**"),
@@ -183,7 +185,7 @@ package body Docs_Tests is
 
    --  Each public procedure of the specs has a section.
    procedure Check_Specs (Doc : String) is
-      Specs : constant array (1 .. 4) of access constant String :=
+      Specs : constant array (1 .. 4) of Text_Access :=
         [new String'("ada/src/ricemath_linalg_small-determinant.ads"),
          new String'("ada/src/ricemath_linalg_small-echelon.ads"),
          new String'("ada/src/ricemath_linalg_small-polynomial.ads"),
@@ -226,7 +228,7 @@ package body Docs_Tests is
 
    procedure Check_Alire is
       Text : constant String := Read_File (Alire_Path);
-      Keys : constant array (1 .. 9) of access constant String :=
+      Keys : constant array (1 .. 9) of Text_Access :=
         [new String'(LF & "description = "),
          new String'(LF & "long-description = "),
          new String'(LF & "website = "),

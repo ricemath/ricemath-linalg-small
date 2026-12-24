@@ -67,4 +67,6 @@ The Fortran module is in `fortran/`, as `ricemath_linalg_small`.
 See [the Fortran guide](fortran/README.md) for all six functions and errors.
 The gate requires gfortran and fpm. It builds the module and replays the fixtures.
 
+A native Ada 2022 port of every function is in `ada/` (crate `ricemath_linalg_small`); see [docs/ada.md](docs/ada.md).
+
 The Perl dist is in `perl/`, as `Math::RiceMath::LinalgSmall`. See [docs/perl.md](docs/perl.md) for setup, all six functions and errors.
