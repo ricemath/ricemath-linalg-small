@@ -1,6 +1,19 @@
 [package]
 name = "ricemath-linalg-small"
-version = "0.0.0"
+version = "0.1.0"
+include = [
+    "/src/**",
+    "/tests/**",
+    "/examples/**",
+    "/README.md",
+    "/LICENSE-MIT",
+    "/LICENSE-APACHE",
+    "/NOTICE",
+    "/PROVENANCE.md",
+    "/CHANGELOG.md",
+    "/CITATION.cff",
+    "/Cargo.toml",
+]
 edition = "2024"
 rust-version = "1.85"
 description = "Exact linear algebra for small integer matrices: determinant, adjugate, characteristic polynomial, rank, reduced row echelon form and the solution of a linear system over one common denominator. no_std, no allocation, no rounding."
@@ -10,7 +23,6 @@ keywords = ["linear-algebra", "determinant", "exact", "rational", "no-std"]
 categories = ["mathematics", "science", "no-std"]
 repository = "https://github.com/ricemath/ricemath-linalg-small"
 # Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
-publish = false
 
 [lib]
 name = "ricemath_linalg_small"
