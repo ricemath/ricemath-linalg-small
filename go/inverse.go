@@ -50,8 +50,7 @@ func squareCheck(a []int64, n, outLen int, c *checked) (int, error) {
 // missing; *OverflowError (ErrOverflow) when a value does not fit in 128 bits.
 func Inverse(a []int64, n int, out []Ratio) error {
 	c := &checked{function: "inverse"}
-	size, err := squareCheck(a, n, len(out), c)
-	if err != nil {
+	if _, err := squareCheck(a, n, len(out), c); err != nil {
 		return err
 	}
 	w := 2 * n
@@ -74,7 +73,6 @@ func Inverse(a []int64, n int, out []Ratio) error {
 	for i := 0; i < n; i++ {
 		copy(out[i*n:(i+1)*n], m[i*w+n:(i+1)*w])
 	}
-	_ = size
 	return nil
 }
 
