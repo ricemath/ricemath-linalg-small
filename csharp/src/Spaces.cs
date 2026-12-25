@@ -66,8 +66,6 @@ internal static unsafe partial class Native
 
 public static unsafe partial class LinalgSmall
 {
-    private delegate* managed<NativeMatrix, NativeInput, NativeRationals, long, NativeRationals, nuint*, NativeDetail*, int> Dummy => null;
-
     // One shared path: the C functions have one shape (matrix, second input, rationals, number).
     private static Counted Run(
         delegate* managed<NativeMatrix, NativeInput, NativeRationals, long, NativeRationals, nuint*, NativeDetail*, int> function,
