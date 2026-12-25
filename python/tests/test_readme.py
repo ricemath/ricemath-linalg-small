@@ -11,7 +11,7 @@ PAGE = Path(__file__).resolve().parents[1] / "README.md"
 
 def blocks() -> list[tuple[str, str]]:
     """Return (code, expected output) for each python block that is followed by an output block."""
-    pattern = r"```python\n(.*?)```\n\nOutput:\n\n```text\n(.*?)```"
+    pattern = r"```python\n((?:(?!```).)*?)```\n\nOutput:\n\n```text\n(.*?)```"
     return re.findall(pattern, PAGE.read_text(), re.S)
 
 

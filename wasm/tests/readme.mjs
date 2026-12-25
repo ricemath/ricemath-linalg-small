@@ -9,7 +9,7 @@ const page = await readFile(new URL('../js/README.md', import.meta.url), 'utf8')
 await api.init(await readFile(new URL('../js/linalg_small.wasm', import.meta.url)));
 
 test('every example of the page prints its output', async () => {
-  const pattern = /```js\n([\s\S]*?)```\n\nOutput:\n\n```text\n([\s\S]*?)```/g;
+  const pattern = /```js\n((?:(?!```)[\s\S])*?)```\n\nOutput:\n\n```text\n([\s\S]*?)```/g;
   let count = 0;
   for (const [, code, expected] of page.matchAll(pattern)) {
     if (code.includes('await') || code.includes('LinalgError')) continue;
