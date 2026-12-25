@@ -1,0 +1,13 @@
+# One table for each work. See docs/bibliography/README.md.
+
+[bareiss1968]
+kind = "paper"
+authors = ["Bareiss, Erwin H."]
+title = "Sylvester's Identity and Multistep Integer-Preserving Gaussian Elimination"
+year = 1968
+container = "Mathematics of Computation"
+volume = "22"
+issue = "103"
+pages = "565-578"
+doi = "10.1090/S0025-5718-1968-0226829-0"
+checked = "no"

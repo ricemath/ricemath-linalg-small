@@ -117,6 +117,8 @@ These two functions work on a square matrix. They are in the modules `determinan
 
 **In plain words:** It gives the determinant of a square matrix of whole numbers. You need it to know if a matrix has an inverse and if a linear system has one answer.
 
+**Sources:** gap: Bareiss 1968 was not read: read none, locator missing. Method: [docs/methods/determinant.md#determinant](../methods/determinant.md#determinant).
+
 **Inputs:**
 - `a`: the matrix, a list of `n * n` `i64` entries, row by row. Any `i64` value is allowed.
 - `n`: the number of rows and columns, a `usize`. `n = 0` is allowed.
@@ -135,6 +137,8 @@ These two functions work on a square matrix. They are in the modules `determinan
 ### characteristic_polynomial
 
 **In plain words:** It gives the characteristic polynomial of a square matrix of whole numbers. You need it to find the eigenvalues of a matrix.
+
+**Sources:** gap: no source was read and no derivation is given. Method: [docs/methods/polynomial.md#characteristic_polynomial](../methods/polynomial.md#characteristic_polynomial).
 
 **Inputs:**
 - `a`: the matrix, a list of `n * n` `i64` entries, row by row. Any `i64` value is allowed.
@@ -160,6 +164,8 @@ The module `solve` holds [solve](#solve) and [adjugate](#adjugate).
 
 **In plain words:** It solves a system of linear equations `A x = b` exactly. You need it when the answers must be exact fractions, not rounded decimals.
 
+**Sources:** gap: Bareiss 1968 was not read: read none, locator missing. Method: [docs/methods/solve.md#solve](../methods/solve.md#solve).
+
 **Inputs:**
 - `a`: the matrix of the left sides, a list of `n * n` `i64` entries, row by row.
 - `n`: the number of equations and unknowns, a `usize`. `n = 0` is allowed.
@@ -180,6 +186,8 @@ The module `solve` holds [solve](#solve) and [adjugate](#adjugate).
 ### adjugate
 
 **In plain words:** It gives the adjugate of a square matrix of whole numbers. You need it to write the inverse of a matrix as whole numbers over one determinant.
+
+**Sources:** complete. Method: [docs/methods/solve.md#adjugate](../methods/solve.md#adjugate).
 
 **Inputs:**
 - `a`: the matrix, a list of `n * n` `i64` entries, row by row.
@@ -209,6 +217,8 @@ The module `echelon` holds [rank](#rank), [rref](#rref) and the type `Ratio`. Bo
 
 **In plain words:** It counts the independent rows of a matrix of whole numbers. You need it to know how many of your equations really add information.
 
+**Sources:** gap: Bareiss 1968 was not read: read none, locator missing. Method: [docs/methods/echelon.md#rank](../methods/echelon.md#rank).
+
 **Inputs:**
 - `a`: the matrix, a list of `rows * columns` `i64` entries, row by row.
 - `rows`: the number of rows, a `usize`.
@@ -228,6 +238,8 @@ The module `echelon` holds [rank](#rank), [rref](#rref) and the type `Ratio`. Bo
 ### rref
 
 **In plain words:** It reduces a matrix of whole numbers to its reduced row echelon form, with exact fractions. You need it to see which unknowns are free and what each other unknown depends on.
+
+**Sources:** complete. Method: [docs/methods/echelon.md#rref](../methods/echelon.md#rref).
 
 **Inputs:**
 - `a`: the matrix, a list of `rows * columns` `i64` entries, row by row.
@@ -253,6 +265,8 @@ The modules `inverse` and `spaces` hold the functions below. All results are exa
 
 **In plain words:** The exact inverse of a square matrix, as fractions.
 
+**Sources:** complete. Method: [docs/methods/inverse.md#inverse](../methods/inverse.md#inverse).
+
 **Call:** `inverse(a, n, work, out)`
 
 **Inputs:** `a`: `n * n` `i64` entries. `n`: size, above 0. `work`: at least `2 * n * n` `Ratio` items. `out`: at least `n * n` `Ratio` items.
@@ -273,6 +287,8 @@ inverse(&[2, 1, 5, 3], 2, &mut work, &mut out).unwrap();
 
 **In plain words:** The inverse and the determinant.
 
+**Sources:** complete. Method: [docs/methods/inverse.md#inverse_with_determinant](../methods/inverse.md#inverse_with_determinant).
+
 **Call:** `inverse_with_determinant(a, n, work, det_work, out)`
 
 **Inputs:** As `inverse`, plus `det_work`: at least `n * n` `i128` items.
@@ -291,6 +307,8 @@ assert_eq!(inverse_with_determinant(&[2, 1, 5, 3], 2, &mut work, &mut dw, &mut o
 ### matrix_power
 
 **In plain words:** A square matrix to an integer power; a negative power uses the inverse.
+
+**Sources:** complete. Method: [docs/methods/inverse.md#matrix_power](../methods/inverse.md#matrix_power).
 
 **Call:** `matrix_power(a, n, power, work, out)`
 
@@ -312,6 +330,8 @@ matrix_power(&[1, 1, 1, 0], 2, 10, &mut work, &mut out).unwrap();
 
 **In plain words:** The sum of the diagonal.
 
+**Sources:** complete. Method: [docs/methods/inverse.md#trace](../methods/inverse.md#trace).
+
 **Call:** `trace(a, n)`
 
 **Inputs:** `a`: `n * n` entries.
@@ -327,6 +347,8 @@ assert_eq!(ricemath_linalg_small::inverse::trace(&[1, 2, 3, 4], 2), Ok(5));
 ### transpose
 
 **In plain words:** The transpose.
+
+**Sources:** complete. Method: [docs/methods/inverse.md#transpose](../methods/inverse.md#transpose).
 
 **Call:** `transpose(a, rows, columns, out)`
 
@@ -346,6 +368,8 @@ assert_eq!(out, [1, 4, 2, 5, 3, 6]);
 
 **In plain words:** The product of an `r` by `k` and a `k` by `c` matrix, in `i128`.
 
+**Sources:** complete. Method: [docs/methods/inverse.md#multiply](../methods/inverse.md#multiply).
+
 **Call:** `multiply(a, b, (r, k, c), out)`
 
 **Inputs:** `out`: at least `r * c` `i128` items.
@@ -363,6 +387,8 @@ assert_eq!(out, [19, 22, 43, 50]);
 ### identity
 
 **In plain words:** The identity matrix.
+
+**Sources:** complete. Method: [docs/methods/inverse.md#identity](../methods/inverse.md#identity).
 
 **Call:** `identity(n, out)`
 
@@ -382,6 +408,8 @@ assert_eq!(out, [1, 0, 0, 1]);
 
 **In plain words:** Whether a square matrix equals its transpose.
 
+**Sources:** complete. Method: [docs/methods/inverse.md#is_symmetric](../methods/inverse.md#is_symmetric).
+
 **Call:** `is_symmetric(a, n)`
 
 **Inputs:** `a`: `n * n` entries.
@@ -397,6 +425,8 @@ assert_eq!(ricemath_linalg_small::inverse::is_symmetric(&[1, 2, 2, 1], 2), Ok(tr
 ### is_positive_definite_exact
 
 **In plain words:** Whether a matrix is symmetric positive definite, with no tolerance.
+
+**Sources:** gap: no source was read and no derivation is given. Method: [docs/methods/inverse.md#is_positive_definite_exact](../methods/inverse.md#is_positive_definite_exact).
 
 **Call:** `is_positive_definite_exact(a, n, work)`
 
@@ -416,6 +446,8 @@ assert_eq!(is_positive_definite_exact(&[1, 2, 2, 1], 2, &mut work), Ok(false));
 ### nullspace
 
 **In plain words:** A basis of the null space, as fractions. Gives the nullity.
+
+**Sources:** complete. Method: [docs/methods/spaces.md#nullspace](../methods/spaces.md#nullspace).
 
 **Call:** `nullspace(a, rows, columns, work, out)`
 
@@ -437,6 +469,8 @@ assert_eq!(nullspace(&[1, 2, 3, 2, 4, 6], 2, 3, &mut work, &mut out), Ok(2));
 
 **In plain words:** The null space basis with whole numbers.
 
+**Sources:** complete. Method: [docs/methods/spaces.md#nullspace_integer](../methods/spaces.md#nullspace_integer).
+
 **Call:** `nullspace_integer(a, rows, columns, work, out)`
 
 **Inputs:** `out`: at least `nullity * columns` `i128` items.
@@ -456,6 +490,8 @@ assert_eq!(out[..2], [-2, 3]);
 ### column_space
 
 **In plain words:** A basis of the column space: the pivot columns of `a`. Gives the rank.
+
+**Sources:** complete. Method: [docs/methods/spaces.md#column_space](../methods/spaces.md#column_space).
 
 **Call:** `column_space(a, rows, columns, work, out)`
 
@@ -477,6 +513,8 @@ assert_eq!(out[..2], [1, 2]);
 
 **In plain words:** A basis of the row space: the non-zero rows of the reduced form. Gives the rank.
 
+**Sources:** complete. Method: [docs/methods/spaces.md#row_space](../methods/spaces.md#row_space).
+
 **Call:** `row_space(a, rows, columns, work, out)`
 
 **Inputs:** `out`: at least `rank * columns` `Ratio` items.
@@ -496,6 +534,8 @@ assert_eq!(row_space(&[2, 4, 6, 1, 2, 3], 2, 3, &mut work, &mut out), Ok(1));
 
 **In plain words:** The rank and the nullity.
 
+**Sources:** complete. Method: [docs/methods/spaces.md#rank_nullity](../methods/spaces.md#rank_nullity).
+
 **Call:** `rank_nullity(a, rows, columns, work)`
 
 **Inputs:** `work`: at least `rows * columns` `i128` items.
@@ -512,6 +552,8 @@ assert_eq!(rank_nullity(&[1, 2, 3, 2, 4, 6], 2, 3, &mut [0; 6]), Ok((1, 2)));
 ### solve_general
 
 **In plain words:** The general solution of `A x = b`: a particular solution (free unknowns 0) and a null space basis, or `Inconsistent`.
+
+**Sources:** complete. Method: [docs/methods/spaces.md#solve_general](../methods/spaces.md#solve_general).
 
 **Call:** `solve_general(a, rows, columns, b, work, particular, out)`
 
@@ -533,6 +575,8 @@ assert_eq!(got, Ok(GeneralSolution::Solution { nullity: 2 }));
 
 **In plain words:** The exact least-squares solution from the normal equations `A'A x = A'b`.
 
+**Sources:** complete. Method: [docs/methods/spaces.md#least_squares_exact](../methods/spaces.md#least_squares_exact).
+
 **Call:** `least_squares_exact(a, rows, columns, b, gram, work, out)`
 
 **Inputs:** `gram`: at least `columns * columns + columns` `i64` items. `work`: at least `columns * (columns + 2)` `i128` items. `out`: `columns` `Ratio` items.
@@ -553,6 +597,8 @@ least_squares_exact(&[1, 0, 1, 1, 1, 2], 3, 2, &[1, 2, 4], &mut gram, &mut work,
 
 **In plain words:** The residual `b - A x` and its squared norm.
 
+**Sources:** complete. Method: [docs/methods/spaces.md#residual_exact](../methods/spaces.md#residual_exact).
+
 **Call:** `residual_exact(a, rows, columns, b, x, out)`
 
 **Inputs:** `out`: at least `rows` `Ratio` items.
@@ -572,6 +618,8 @@ assert_eq!(residual_exact(&[1, 0, 1, 1, 1, 2], 3, 2, &[1, 2, 4], &x, &mut out), 
 ### projection_matrix
 
 **In plain words:** The projection matrix `A (A'A)^-1 A'`.
+
+**Sources:** complete. Method: [docs/methods/spaces.md#projection_matrix](../methods/spaces.md#projection_matrix).
 
 **Call:** `projection_matrix(a, rows, columns, gram, work, out)`
 

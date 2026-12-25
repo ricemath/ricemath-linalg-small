@@ -11,6 +11,7 @@ formula: "Fraction-free elimination of Bareiss: every division is exact and ever
 range_note: "work holds at least n * n items. Error::Length when a has not n * n items or work is too short; Error::Overflow when a product of two minors does not fit in i128."
 citations:
   - source: "Bareiss algorithm (named in the doc comment of src/determinant.rs; Bareiss 1968 in PROVENANCE.md)"
+    work: bareiss1968
     locator: "missing"
     read: none
 validation:

@@ -26,6 +26,10 @@ const OVERFLOW: Error = Error::Overflow {
 /// or `out` has fewer than `n + 1`, and [`Error::Overflow`] when a product, a sum or a
 /// coefficient does not fit in `i128`.
 ///
+/// # References
+///
+/// - Method: `docs/methods/polynomial.md#characteristic_polynomial`.
+///
 /// # Examples
 /// ```
 /// use ricemath_linalg_small::polynomial::characteristic_polynomial;

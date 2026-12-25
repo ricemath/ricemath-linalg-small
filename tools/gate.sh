@@ -23,6 +23,9 @@ python3 -I tools/check_language_functions.py --self-test
 # Drop --report when they are added: the check then fails on any absent function.
 python3 -I tools/check_language_functions.py --report
 
+step "bibliography register and generated files"
+python3 -I tools/bibliography.py --check
+
 step "generated C header"
 python3 -I tools/gen_capi.py --check
 
