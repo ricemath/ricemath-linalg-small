@@ -10,6 +10,7 @@ import re
 import sys
 import tomllib
 from collections.abc import Callable
+from itertools import starmap
 from pathlib import Path
 
 KINDS = {"published", "textbook", "derived", "definition", "algorithm", "constants", "same-as"}
@@ -45,10 +46,10 @@ def public_functions(root: Path) -> tuple[set[str], set[str]]:
 
 def slugs(text: str) -> set[str]:
     """Return the anchors of the headings of a Markdown text."""
-    out = set()
-    for m in re.finditer(r"^#+\s+(.*?)\s*$", text, re.MULTILINE):
-        out.add(re.sub(r"[^\w\- ]", "", m.group(1).lower()).replace(" ", "-"))
-    return out
+    return {
+        re.sub(r"[^\w\- ]", "", m.group(1).lower()).replace(" ", "-")
+        for m in re.finditer(r"^#+\s+(.*?)\s*$", text, re.MULTILINE)
+    }
 
 
 def section(root: Path, method: str) -> str | None:
@@ -318,8 +319,7 @@ def bibliography_page(root: Path, data: dict) -> str:
             + (f" doi: {w['doi']}." if w.get("doi") else ""),
             "",
         ]
-        out.append(f"Checked: {w.get('checked', 'no')}.")
-        out.append("")
+        out.extend((f"Checked: {w.get('checked', 'no')}.", ""))
         users = [
             (n, r)
             for n, e in sorted(data["functions"].items())
@@ -352,9 +352,7 @@ def generated(root: Path) -> dict[Path, str]:
     """Every file that --write makes, with its text."""
     data = load(root)
     files: dict[Path, str] = {
-        root / "docs/bibliography/works.bib": "\n".join(
-            bib_entry(k, w) for k, w in sorted(data["works"].items())
-        ),
+        root / "docs/bibliography/works.bib": "\n".join(starmap(bib_entry, sorted(data["works"].items()))),
         root / "docs/pages/bibliography.md": bibliography_page(root, data),
     }
     by_file: dict[Path, dict[str, list[str]]] = {}
