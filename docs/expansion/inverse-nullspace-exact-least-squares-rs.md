@@ -21,7 +21,7 @@ Module `spaces` (`src/spaces.rs`):
 - `column_space(a, rows, columns, work, out: &mut [i64]) -> Result<usize, Error>` (rank)
 - `row_space(a, rows, columns, work, out: &mut [Ratio]) -> Result<usize, Error>` (rank)
 - `rank_nullity(a, rows, columns, work: &mut [i128]) -> Result<(usize, usize), Error>`
-- `solve_general(a, rows, columns, b, work, particular, basis) -> Result<GeneralSolution, Error>`;
+- `solve_general(a, rows, columns, b, work, particular, out) -> Result<GeneralSolution, Error>`;
   `GeneralSolution` is `Inconsistent` or `Solution { nullity }`
 - `least_squares_exact(a, rows, columns, b, gram: &mut [i64], work: &mut [i128], out: &mut [Ratio])`
 - `residual_exact(a, rows, columns, b, x: &[Ratio], out) -> Result<Ratio, Error>` (squared norm; the residual goes to `out`)

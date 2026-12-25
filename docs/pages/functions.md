@@ -505,9 +505,9 @@ assert_eq!(rank_nullity(&[1, 2, 3, 2, 4, 6], 2, 3, &mut [0; 6]), Ok((1, 2)));
 
 **In plain words:** The general solution of `A x = b`: a particular solution (free unknowns 0) and a null space basis, or `Inconsistent`.
 
-**Call:** `solve_general(a, rows, columns, b, work, particular, basis)`
+**Call:** `solve_general(a, rows, columns, b, work, particular, out)`
 
-**Inputs:** `work`: at least `rows * (columns + 1)` `Ratio` items. `particular`: `columns` items. `basis`: `nullity * columns` items.
+**Inputs:** `work`: at least `rows * (columns + 1)` `Ratio` items. `particular`: `columns` items. `out`: `nullity * columns` items.
 
 **It fails when:** `Length`; `InvalidInput` for an empty matrix; `Overflow`.
 
