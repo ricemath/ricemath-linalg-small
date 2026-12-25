@@ -205,6 +205,12 @@ The matrix can be rectangular. `out` is a table of rational items with space for
 `result` is a `BINARY-DOUBLE UNSIGNED` item for the rank.
 An empty matrix has rank 0 and no fractions.
 
+### Not in this language
+
+Not in this language: `inverse`, `inverse_with_determinant`, `matrix_power`, `trace`, `transpose`, `multiply`, `identity`, `is_symmetric`, `is_positive_definite_exact`, `nullspace`, `nullspace_integer`, `column_space`, `row_space`, `rank_nullity`, `solve_general`, `least_squares_exact`, `residual_exact`, `projection_matrix`.
+
+The C library has these functions. The COBOL call layer `rmc_*` does not have them yet.
+
 ## Errors
 
 Every function returns a status. Check it before you use outputs.
