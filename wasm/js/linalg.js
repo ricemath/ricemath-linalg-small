@@ -79,7 +79,7 @@ function compute(op, a, rows, columns, b = []) {
       const split = message.indexOf(':');
       const argument = code === 3 || split < 0 ? 'a' : message.slice(0, split);
       const reason = code === 3 || split < 0 ? message : message.slice(split + 1).trim();
-      throw new LinalgError(['', 'InvalidInput', 'Length', 'Overflow', 'Singular', 'Write'][code] ?? 'InvalidInput', argument, reason);
+      throw new LinalgError(['', 'InvalidInput', 'Length', 'Overflow', 'Singular', 'Write', 'RankDeficient'][code] ?? 'InvalidInput', argument, reason);
     }
     return Array.from({ length: wasm.raw_len(0) }, (_, i) =>
       BigInt.asUintN(64, wasm.raw_word(i, 0)) | (wasm.raw_word(i, 1) << 64n));
@@ -120,3 +120,132 @@ export function rref(a, rows, columns) {
   for (let i = 0; i < values.length; i += 2) entries.push({ numerator: values[i], denominator: values[i + 1] });
   return { rank: Number(pivots), entries };
 }
+
+/** @param {bigint[]} values @returns {{numerator: bigint, denominator: bigint}[]} */
+function fractions(values) {
+  const entries = [];
+  for (let i = 0; i + 1 < values.length; i += 2) entries.push({ numerator: values[i], denominator: values[i + 1] });
+  return entries;
+}
+
+/** Split a flat list of fractions into vectors of `size` entries. @param {bigint[]} values @param {number} size */
+function vectors(values, size) {
+  const entries = fractions(values);
+  return Array.from({ length: size === 0 ? 0 : entries.length / size }, (_, i) => entries.slice(i * size, (i + 1) * size));
+}
+
+/** @param {bigint[]} values @param {number} size */
+function chunks(values, size) {
+  return Array.from({ length: size === 0 ? 0 : values.length / size }, (_, i) => values.slice(i * size, (i + 1) * size));
+}
+
+/** Exact inverse of a row-major n by n matrix, as reduced fractions. Throws LinalgError on invalid input,
+ * overflow or a singular matrix.
+ * @param {IntegerArray} a @param {number} n */
+export function inverse(a, n) { return fractions(compute(6, a, n, n)); }
+
+/** Exact inverse and determinant. Throws LinalgError on invalid input, overflow or a singular matrix.
+ * @param {IntegerArray} a @param {number} n */
+export function inverseWithDeterminant(a, n) {
+  const [determinant, ...rest] = compute(7, a, n, n);
+  return { inverse: fractions(rest), determinant };
+}
+
+/** The matrix to an integer power; a negative power uses the inverse. Throws LinalgError on invalid input,
+ * overflow or a singular matrix with a negative power.
+ * @param {IntegerArray} a @param {number} n @param {number | bigint} power */
+export function matrixPower(a, n, power) { return fractions(compute(8, a, n, n, [power])); }
+
+/** Trace of a row-major n by n matrix. Throws LinalgError on invalid input or overflow.
+ * @param {IntegerArray} a @param {number} n @returns {bigint} */
+export function trace(a, n) { return compute(9, a, n, n)[0]; }
+
+/** Transpose of a row-major matrix. Throws LinalgError on invalid input.
+ * @param {IntegerArray} a @param {number} rows @param {number} columns @returns {bigint[]} */
+export function transpose(a, rows, columns) { return compute(10, a, rows, columns); }
+
+/** Product of a rows by k matrix and a k by c matrix; c comes from the length of b. Throws LinalgError on
+ * invalid input or overflow.
+ * @param {IntegerArray} a @param {IntegerArray} b @param {number} rows @param {number} k @returns {bigint[]} */
+export function multiply(a, b, rows, k) { return compute(11, a, rows, k, b); }
+
+/** The n by n identity matrix. Throws LinalgError when n is 0.
+ * @param {number} n @returns {bigint[]} */
+export function identity(n) { return compute(12, [], n, n); }
+
+/** Whether a row-major n by n matrix is symmetric. Throws LinalgError on invalid input.
+ * @param {IntegerArray} a @param {number} n @returns {boolean} */
+export function isSymmetric(a, n) { return compute(13, a, n, n)[0] === 1n; }
+
+/** Whether a matrix is symmetric positive definite, exactly. Throws LinalgError on invalid input or overflow.
+ * @param {IntegerArray} a @param {number} n @returns {boolean} */
+export function isPositiveDefiniteExact(a, n) { return compute(14, a, n, n)[0] === 1n; }
+
+/** Basis of the null space, one vector of fractions per free column. Throws LinalgError on invalid input or overflow.
+ * @param {IntegerArray} a @param {number} rows @param {number} columns */
+export function nullspace(a, rows, columns) {
+  const [, ...rest] = compute(15, a, rows, columns);
+  return vectors(rest, columns);
+}
+
+/** Basis of the null space with coprime integer entries. Throws LinalgError on invalid input or overflow.
+ * @param {IntegerArray} a @param {number} rows @param {number} columns @returns {bigint[][]} */
+export function nullspaceInteger(a, rows, columns) {
+  const [, ...rest] = compute(16, a, rows, columns);
+  return chunks(rest, columns);
+}
+
+/** Basis of the column space: the pivot columns of the matrix. Throws LinalgError on invalid input or overflow.
+ * @param {IntegerArray} a @param {number} rows @param {number} columns @returns {bigint[][]} */
+export function columnSpace(a, rows, columns) {
+  const [, ...rest] = compute(17, a, rows, columns);
+  return chunks(rest, rows);
+}
+
+/** Basis of the row space: the non-zero rows of the reduced form. Throws LinalgError on invalid input or overflow.
+ * @param {IntegerArray} a @param {number} rows @param {number} columns */
+export function rowSpace(a, rows, columns) {
+  const [, ...rest] = compute(18, a, rows, columns);
+  return vectors(rest, columns);
+}
+
+/** Rank and nullity. Throws LinalgError on invalid input or overflow.
+ * @param {IntegerArray} a @param {number} rows @param {number} columns */
+export function rankNullity(a, rows, columns) {
+  const [r, n] = compute(19, a, rows, columns);
+  return { rank: Number(r), nullity: Number(n) };
+}
+
+/** General solution of A x = b: a particular solution and a null space basis, or null when there is no solution.
+ * Throws LinalgError on invalid input or overflow.
+ * @param {IntegerArray} a @param {number} rows @param {number} columns @param {IntegerArray} b */
+export function solveGeneral(a, rows, columns, b) {
+  const [status, nullity, ...rest] = compute(20, a, rows, columns, b);
+  if (status === 0n) return null;
+  const entries = fractions(rest);
+  return {
+    particular: entries.slice(0, columns),
+    nullspaceBasis: vectors(rest.slice(2 * columns), columns),
+    nullity: Number(nullity),
+  };
+}
+
+/** Exact least-squares solution of A x = b by the normal equations. Throws LinalgError (kind RankDeficient)
+ * when the columns are dependent.
+ * @param {IntegerArray} a @param {number} rows @param {number} columns @param {IntegerArray} b */
+export function leastSquaresExact(a, rows, columns, b) { return fractions(compute(21, a, rows, columns, b)); }
+
+/** Exact residual b - A x and its squared norm, for x given as fractions. Throws LinalgError on invalid input.
+ * @param {IntegerArray} a @param {number} rows @param {number} columns @param {IntegerArray} b
+ * @param {{numerator: number | bigint, denominator: number | bigint}[]} x */
+export function residualExact(a, rows, columns, b, x) {
+  const flat = [...b];
+  for (const r of x) flat.push(r.numerator, r.denominator);
+  const [num, den, ...rest] = compute(22, a, rows, columns, flat);
+  return { residual: fractions(rest), squaredNorm: { numerator: num, denominator: den } };
+}
+
+/** Projection matrix A (A'A)^-1 A' (rows by rows), as fractions. Throws LinalgError (kind RankDeficient)
+ * when the columns are dependent.
+ * @param {IntegerArray} a @param {number} rows @param {number} columns */
+export function projectionMatrix(a, rows, columns) { return fractions(compute(23, a, rows, columns)); }
