@@ -336,6 +336,7 @@ def main(argv: list[str]) -> int:
         root = Path(argv[argv.index("--root") + 1]).resolve()
     if "--write" in argv:
         for path, text in generated(root).items():
+            path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text)
         return 0
     errors = problems(root)

@@ -17,6 +17,9 @@ step "language pages name every function"
 python3 -I tools/check_pages.py --self-test
 python3 -I tools/check_pages.py
 
+step "bibliography register and generated files"
+python3 -I tools/bibliography.py --check
+
 step "generated C header"
 python3 -I tools/gen_capi.py --check
 
