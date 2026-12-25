@@ -34,8 +34,9 @@ def header() -> str:
                            else f"{c_type(kind)} {field}")
             lines.append(f"    {declaration};")
         lines.append(f"}} {c_type(name)};")
-    for name, args in re.findall(r'pub unsafe extern "C" fn (rm_linalgsmall_\w+)\((.*?)\) -> i32',
-                                 source, re.DOTALL):
+    spaces = (ROOT / "capi/src/spaces_api.rs").read_text(encoding="utf-8")
+    pattern = r'pub unsafe extern "C" fn ((?:rm_linalgsmall|rm_python)_\w+)\((.*?)\) -> i32'
+    for name, args in re.findall(pattern, source + spaces, re.DOTALL):
         params = []
         for arg in args.split(","):
             if arg.strip():
