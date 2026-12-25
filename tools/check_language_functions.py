@@ -4,7 +4,7 @@ python3 -I tools/check_language_functions.py [--self-test | --report]
 (standard library only).
 
 The names come from capi/include/*.h (no fixed count). Each language folder is searched in its
-source files (README files only for cobol/). Exceptions are in the table of docs/language-coverage.md.
+files (README files only for cobol/). Exceptions are in the table of docs/language-coverage.md.
 """
 
 import re
@@ -234,4 +234,8 @@ def self_test() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(self_test() if "--self-test" in sys.argv[1:] else run(ROOT, report_only="--report" in sys.argv[1:]))
+    sys.exit(
+        self_test()
+        if "--self-test" in sys.argv[1:]
+        else run(ROOT, report_only="--report" in sys.argv[1:])
+    )
