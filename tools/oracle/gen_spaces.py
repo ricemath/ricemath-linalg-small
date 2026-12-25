@@ -33,7 +33,7 @@ def flat(m: list[list[int]]) -> str:
 
 def rref(m: list[list[Fraction]]) -> tuple[list[list[Fraction]], list[int]]:
     """Gauss-Jordan elimination; give the reduced matrix and the pivot columns."""
-    m = [r[:] for r in m]
+    m = [r.copy() for r in m]
     pivots: list[int] = []
     r = 0
     for c in range(len(m[0])):
@@ -90,7 +90,7 @@ def inverse(m: list[list[int]]) -> list[list[Fraction]] | None:
 def matmul(a: list[list[Fraction]], b: list[list[Fraction]]) -> list[list[Fraction]]:
     """Multiply two matrices of fractions."""
     cols = list(zip(*b, strict=True))
-    return [[sum(x * y for x, y in zip(r, c, strict=True)) for c in cols] for r in a]
+    return [[sum((x * y for x, y in zip(r, c, strict=True)), Fraction(0)) for c in cols] for r in a]
 
 
 def rand_matrix(g: random.Random, r: int, c: int, size: int) -> list[list[int]]:
@@ -122,7 +122,7 @@ def matrix_cases(g: random.Random) -> list[list[list[int]]]:
     shapes = [(2, 3), (3, 2), (2, 5), (5, 2), (3, 6), (6, 3), (4, 7), (7, 4)]
     shapes += [(1, 4), (4, 1), (5, 8), (8, 5)]
     cases += [rand_matrix(g, r, c, 9) for r, c in shapes]
-    for r, k, c in [(3, 1, 3), (4, 2, 4), (5, 2, 5), (6, 3, 6), (4, 1, 6), (6, 2, 4), (8, 3, 8)]:
+    for r, k, c in ((3, 1, 3), (4, 2, 4), (5, 2, 5), (6, 3, 6), (4, 1, 6), (6, 2, 4), (8, 3, 8)):
         left, right = rand_matrix(g, r, k, 4), rand_matrix(g, k, c, 4)  # rank at most k
         cols = list(zip(*right, strict=True))
         cases.append([[sum(x * y for x, y in zip(a, b, strict=True)) for b in cols] for a in left])
@@ -133,7 +133,7 @@ def matrix_cases(g: random.Random) -> list[list[list[int]]]:
 
 def least_squares_cases(g: random.Random) -> None:
     """Add the least squares rows."""
-    for r, c in [(3, 2), (4, 2), (5, 3), (6, 2), (4, 3), (7, 3), (3, 1), (8, 4), (5, 2), (6, 4)]:
+    for r, c in ((3, 2), (4, 2), (5, 3), (6, 2), (4, 3), (7, 3), (3, 1), (8, 4), (5, 2), (6, 4)):
         a = rand_matrix(g, r, c, 9)
         b = [g.randint(-9, 9) for _ in range(r)]
         args = [r, c, flat(a), ",".join(map(str, b))]
@@ -145,8 +145,8 @@ def least_squares_cases(g: random.Random) -> None:
         rhs = matmul(fr(at), [[Fraction(x)] for x in b])
         red, _ = rref([gr + rh for gr, rh in zip(gram, rhs, strict=True)])
         x = [red[i][c] for i in range(c)]
-        res = [Fraction(b[i]) - sum(Fraction(a[i][j]) * x[j] for j in range(c)) for i in range(r)]
-        norm = sum(v * v for v in res)
+        res = [Fraction(b[i]) - sum((a[i][j] * x[j] for j in range(c)), Fraction(0)) for i in range(r)]
+        norm = sum((v * v for v in res), Fraction(0))
         value = [",".join(num(v) for v in x), ",".join(num(v) for v in res), num(norm)]
         row("least_squares", args, "|".join(value))
     row("least_squares", [3, 2, "1,2,2,4,3,6", "1,2,3"], "", "RankDeficient")
