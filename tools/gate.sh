@@ -13,6 +13,10 @@ step() { printf '\n== %s\n' "$*"; }
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
+step "language pages name every function"
+python3 -I tools/check_pages.py --self-test
+python3 -I tools/check_pages.py
+
 step "generated C header"
 python3 -I tools/gen_capi.py --check
 

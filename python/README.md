@@ -75,6 +75,78 @@ Empty results are empty lists, except the empty polynomial, which is `[1]`.
 Each function has type hints and a tested docstring example.
 The Rust crate has no `next_...` functions.
 
+### determinant
+
+**In plain words:** It gives the determinant of a square matrix of whole numbers. You need it to know if a matrix has an inverse and if a linear system has one answer.
+
+**Call:** `determinant(a: Sequence[int], n: int) -> int`
+
+**Inputs:** `a`: a flat list of `n * n` entries in row order; each entry fits in signed 64 bits. `n`: the size. No unit.
+
+**Result:** An `int`. The empty determinant is 1.
+
+**It fails when:** A wrong length or an overflow. The call raises `LinalgError`.
+
+### characteristic_polynomial
+
+**In plain words:** It gives the characteristic polynomial of a square matrix of whole numbers. You need it to find the eigenvalues of a matrix.
+
+**Call:** `characteristic_polynomial(a: Sequence[int], n: int) -> list[int]`
+
+**Inputs:** `a`: a flat list of `n * n` entries in row order; each entry fits in signed 64 bits. `n`: the size. No unit.
+
+**Result:** A list of `n + 1` `int` coefficients of `det(x*I-a)`, highest power first. The empty polynomial is `[1]`.
+
+**It fails when:** A wrong length or an overflow. The call raises `LinalgError`.
+
+### solve
+
+**In plain words:** It solves a system of linear equations `A x = b` exactly. You need it when the answers must be exact fractions, not rounded decimals.
+
+**Call:** `solve(a: Sequence[int], n: int, b: Sequence[int]) -> list[Fraction]`
+
+**Inputs:** `a`: a flat list of `n * n` entries in row order; each entry fits in signed 64 bits. `n`: the size. No unit. `b`: `n` entries that fit in signed 64 bits.
+
+**Result:** A list of `n` `Fraction` values.
+
+**It fails when:** A singular matrix, a wrong length or an overflow. The call raises `LinalgError`.
+
+### adjugate
+
+**In plain words:** It gives the adjugate of a square matrix of whole numbers. You need it to write the inverse of a matrix as whole numbers over one determinant.
+
+**Call:** `adjugate(a: Sequence[int], n: int) -> list[int]`
+
+**Inputs:** `a`: a flat list of `n * n` entries in row order; each entry fits in signed 64 bits. `n`: the size. No unit.
+
+**Result:** A list of `n * n` `int` values, in row order. A singular matrix is allowed.
+
+**It fails when:** A wrong length or an overflow. The call raises `LinalgError`.
+
+### rank
+
+**In plain words:** It counts the independent rows of a matrix of whole numbers. You need it to know how many of your equations really add information.
+
+**Call:** `rank(a: Sequence[int], rows: int, columns: int) -> int`
+
+**Inputs:** `a`: a flat list of `rows * columns` entries in row order; each entry fits in signed 64 bits. `rows` and `columns`: the shape. No unit.
+
+**Result:** An `int`. An empty matrix has rank 0.
+
+**It fails when:** A wrong length or an overflow. The call raises `LinalgError`.
+
+### rref
+
+**In plain words:** It reduces a matrix of whole numbers to its reduced row echelon form, with exact fractions. You need it to see which unknowns are free and what each other unknown depends on.
+
+**Call:** `rref(a: Sequence[int], rows: int, columns: int) -> list[Fraction]`
+
+**Inputs:** `a`: a flat list of `rows * columns` entries in row order; each entry fits in signed 64 bits. `rows` and `columns`: the shape. No unit.
+
+**Result:** A list of `rows * columns` `Fraction` values in row order.
+
+**It fails when:** A wrong length or an overflow. The call raises `LinalgError`.
+
 ### Exact inverse, spaces and least squares
 
 The functions below take the same kinds of input as the six above. Each one has a section, in the order of the [Rust page](../docs/pages/functions.md).

@@ -82,6 +82,78 @@ The empty square matrix has determinant 1 and polynomial `[1n]`.
 Its adjugate and solution numerators are empty. Its solution denominator is 1.
 A matrix with a zero dimension has rank 0 and no echelon entries.
 
+### determinant
+
+**In plain words:** It gives the determinant of a square matrix of whole numbers. You need it to know if a matrix has an inverse and if a linear system has one answer.
+
+**Call:** `determinant(a, n)`
+
+**Inputs:** `a`: a flat list of `n * n` entries in row order; each entry fits in signed 64 bits. `n`: the size. No unit.
+
+**Result:** A `bigint`. The empty determinant is 1.
+
+**It fails when:** A wrong length or an overflow. The call throws `LinalgError`.
+
+### characteristic_polynomial
+
+**In plain words:** It gives the characteristic polynomial of a square matrix of whole numbers. You need it to find the eigenvalues of a matrix.
+
+**Call:** `characteristicPolynomial(a, n)`
+
+**Inputs:** `a`: a flat list of `n * n` entries in row order; each entry fits in signed 64 bits. `n`: the size. No unit.
+
+**Result:** An array of `n + 1` `bigint` coefficients of `det(x I - A)`, highest power first.
+
+**It fails when:** A wrong length or an overflow. The call throws `LinalgError`.
+
+### solve
+
+**In plain words:** It solves a system of linear equations `A x = b` exactly. You need it when the answers must be exact fractions, not rounded decimals.
+
+**Call:** `solve(a, n, b)`
+
+**Inputs:** `a`: a flat list of `n * n` entries in row order; each entry fits in signed 64 bits. `n`: the size. No unit. `b`: `n` entries that fit in signed 64 bits.
+
+**Result:** An object `{ numerators, denominator }`. The denominator is positive and the numerators have no common factor with it.
+
+**It fails when:** A singular matrix, a wrong length or an overflow. The call throws `LinalgError`.
+
+### adjugate
+
+**In plain words:** It gives the adjugate of a square matrix of whole numbers. You need it to write the inverse of a matrix as whole numbers over one determinant.
+
+**Call:** `adjugate(a, n)`
+
+**Inputs:** `a`: a flat list of `n * n` entries in row order; each entry fits in signed 64 bits. `n`: the size. No unit.
+
+**Result:** An array of `n * n` `bigint` values, in row order. A singular matrix is allowed.
+
+**It fails when:** A wrong length or an overflow. The call throws `LinalgError`.
+
+### rank
+
+**In plain words:** It counts the independent rows of a matrix of whole numbers. You need it to know how many of your equations really add information.
+
+**Call:** `rank(a, rows, columns)`
+
+**Inputs:** `a`: a flat list of `rows * columns` entries in row order; each entry fits in signed 64 bits. `rows` and `columns`: the shape. No unit.
+
+**Result:** A number. An empty matrix has rank 0.
+
+**It fails when:** A wrong length or an overflow. The call throws `LinalgError`.
+
+### rref
+
+**In plain words:** It reduces a matrix of whole numbers to its reduced row echelon form, with exact fractions. You need it to see which unknowns are free and what each other unknown depends on.
+
+**Call:** `rref(a, rows, columns)`
+
+**Inputs:** `a`: a flat list of `rows * columns` entries in row order; each entry fits in signed 64 bits. `rows` and `columns`: the shape. No unit.
+
+**Result:** An object `{ rank, entries }`. `entries` are fraction objects with positive denominators, in row order.
+
+**It fails when:** A wrong length or an overflow. The call throws `LinalgError`.
+
 ### Exact inverse, spaces and least squares
 
 Each function below has a section, in the order of the [Rust page](../../docs/pages/functions.md). Matrices are flat arrays in row order. A fraction is an object `{ numerator, denominator }` of `bigint` values with a positive denominator. The names are in camel case.
