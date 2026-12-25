@@ -4,7 +4,7 @@ use crate::Error;
 
 const RANK: Error = Error::Overflow { function: "rank" };
 const RREF: Error = Error::Overflow { function: "rref" };
-const ZERO: Ratio = Ratio {
+pub(crate) const ZERO: Ratio = Ratio {
     numerator: 0,
     denominator: 1,
 };
@@ -135,6 +135,11 @@ pub fn rref(a: &[i64], rows: usize, columns: usize, out: &mut [Ratio]) -> Result
             denominator: 1,
         };
     }
+    reduce_in_place(m, rows, columns)
+}
+
+/// Reduce a matrix of fractions to reduced row echelon form in place. Gives the rank.
+pub(crate) fn reduce_in_place(m: &mut [Ratio], rows: usize, columns: usize) -> Result<usize, Error> {
     let mut pivots = 0;
     for c in 0..columns {
         let (head, tail) = m.split_at_mut(pivots * columns);
@@ -208,7 +213,7 @@ fn divide(value: i128, divisor: u128) -> Result<i128, Error> {
 }
 
 /// Reduce a fraction and put its sign in the numerator.
-fn ratio(n: i128, d: i128) -> Result<Ratio, Error> {
+pub(crate) fn ratio(n: i128, d: i128) -> Result<Ratio, Error> {
     if d == 0 {
         return Err(RREF);
     }
@@ -223,7 +228,7 @@ fn ratio(n: i128, d: i128) -> Result<Ratio, Error> {
 }
 
 /// Multiply fractions, or divide them, with cross cancellation before products.
-fn product(a: Ratio, b: Ratio, invert: bool) -> Result<Ratio, Error> {
+pub(crate) fn product(a: Ratio, b: Ratio, invert: bool) -> Result<Ratio, Error> {
     let (n, d) = if invert {
         (b.denominator, b.numerator)
     } else {
@@ -244,7 +249,7 @@ fn product(a: Ratio, b: Ratio, invert: bool) -> Result<Ratio, Error> {
 }
 
 /// Subtract reduced fractions using the least common denominator.
-fn difference(a: Ratio, b: Ratio) -> Result<Ratio, Error> {
+pub(crate) fn difference(a: Ratio, b: Ratio) -> Result<Ratio, Error> {
     let common = i128::try_from(gcd(
         a.denominator.unsigned_abs(),
         b.denominator.unsigned_abs(),
@@ -265,6 +270,15 @@ fn difference(a: Ratio, b: Ratio) -> Result<Ratio, Error> {
         .checked_mul(divide(b.denominator, cancel)?)
         .ok_or(RREF)?;
     ratio(divide(numerator, cancel)?, denominator)
+}
+
+/// Add two reduced fractions.
+pub(crate) fn sum(a: Ratio, b: Ratio) -> Result<Ratio, Error> {
+    let negated = Ratio {
+        numerator: b.numerator.checked_neg().ok_or(RREF)?,
+        denominator: b.denominator,
+    };
+    difference(a, negated)
 }
 
 /// Check the length of a named argument.

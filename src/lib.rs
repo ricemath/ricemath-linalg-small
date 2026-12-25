@@ -19,8 +19,10 @@
 pub mod determinant;
 pub mod echelon;
 mod error;
+pub mod inverse;
 pub mod polynomial;
 pub mod solve;
+pub mod spaces;
 
 pub use echelon::{Ratio, rank, rref};
 pub use error::Error;
