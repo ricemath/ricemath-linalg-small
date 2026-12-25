@@ -219,6 +219,10 @@ cmp docs/validation-report.json target/validation-report.json
 step "specs: every public function has a spec file"
 python3 -I tools/check_specs.py
 
+step "user text: no plan rows, task names or private file names on user pages"
+python3 -I tools/check_user_text.py --self-test
+python3 -I tools/check_user_text.py
+
 step "cargo test --no-default-features (no_std mode on the host)"
 cargo test --offline --locked $J --no-default-features
 
