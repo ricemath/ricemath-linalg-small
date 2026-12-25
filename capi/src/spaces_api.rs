@@ -1,7 +1,7 @@
 //! C99 boundary for the inverse, space and least-squares functions.
 //!
-//! These exports are for the Python package only; the public C header does not list them, so
-//! the other language bindings (later tasks) keep their own coverage checks.
+//! The public C header lists these exports (`tools/gen_capi.py` reads this file). The symbol
+//! names keep the prefix `rm_python_` for the Python package; other languages use the same names.
 //! Every function has the same shape. Results are rationals (an integer has denominator 1) in
 //! `out`; `counts[0]` is the primary count and `counts[1]` the number of rationals written.
 //! The boundary allocates its own work memory.

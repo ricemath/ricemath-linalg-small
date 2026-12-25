@@ -1,6 +1,6 @@
 //! Fixture replay of the inverse and rank functions through the C boundary, and one invalid input.
 use core::ptr;
-use ricemath_linalg_small_capi::*;
+use ricemath_linalg_small_capi::{spaces_api::*, *};
 
 #[cfg(test)]
 fn rows(function: &str) -> Vec<Vec<&'static str>> {
@@ -105,8 +105,8 @@ fn rank_nullity_replays_fixtures() {
         };
         assert_eq!(status, 0, "{}", c[1]);
         let (rank, nullity) = c[3].split_once(',').unwrap();
-        assert_eq!(out[0].numerator, Integer::from(rank.parse::<i128>().unwrap()));
-        assert_eq!(out[1].numerator, Integer::from(nullity.parse::<i128>().unwrap()));
+        assert_eq!(counts[0], rank.parse::<usize>().unwrap());
+        assert_eq!(out[0].numerator, Integer::from(nullity.parse::<i128>().unwrap()));
     }
 }
 
