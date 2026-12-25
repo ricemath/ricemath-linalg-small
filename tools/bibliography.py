@@ -31,7 +31,7 @@ def public_functions(root: Path) -> tuple[set[str], set[str]]:
             if impl:
                 owner = impl.group(1)
                 types.add(owner)
-            elif line.startswith("impl") or line.startswith("}"):
+            elif line.startswith(("impl", "}")):
                 owner = None
             top = re.match(r"pub (?:const )?fn (\w+)", line)
             inner = re.match(r"    pub (?:const )?fn (\w+)", line)
@@ -43,7 +43,7 @@ def public_functions(root: Path) -> tuple[set[str], set[str]]:
 
 
 def slugs(text: str) -> set[str]:
-    """The anchors of the headings of a Markdown text."""
+    """Return the anchors of the headings of a Markdown text."""
     out = set()
     for m in re.finditer(r"^#+\s+(.*?)\s*$", text, re.MULTILINE):
         out.add(re.sub(r"[^\w\- ]", "", m.group(1).lower()).replace(" ", "-"))
@@ -51,7 +51,7 @@ def slugs(text: str) -> set[str]:
 
 
 def section(root: Path, method: str) -> str | None:
-    """The body of the section that `method` (file#heading) names, or None."""
+    """Return the body of the section that `method` (file#heading) names, or None."""
     file, _, anchor = method.partition("#")
     path = root / file
     if not path.is_file():
@@ -60,7 +60,7 @@ def section(root: Path, method: str) -> str | None:
     if anchor not in slugs(text):
         return None
     parts = re.split(r"^(#+\s+.*)$", text, flags=re.MULTILINE)
-    for head, body in zip(parts[1::2], parts[2::2]):
+    for head, body in zip(parts[1::2], parts[2::2], strict=True):
         if slugs(head) == {anchor}:
             return body
     return None
@@ -87,7 +87,7 @@ def load(root: Path) -> dict:
 
 
 def is_complete(root: Path, name: str, data: dict, seen: frozenset = frozenset()) -> bool:
-    """True when the entry of `name` meets the rule of a complete function."""
+    """Tell if the entry of `name` meets the rule of a complete function."""
     entry = data["functions"].get(name)
     if entry is None or name in seen:
         return False
@@ -105,10 +105,8 @@ def is_complete(root: Path, name: str, data: dict, seen: frozenset = frozenset()
 
 
 def check_entry(root: Path, name: str, entry: dict, data: dict) -> list[str]:
-    """The problems of one function entry."""
-    errors = []
-    for key in set(entry) - ENTRY_KEYS:
-        errors.append(f"{name}: unknown key '{key}'; remove it")
+    """Return the problems of one function entry."""
+    errors = [f"{name}: unknown key '{key}'; remove it" for key in set(entry) - ENTRY_KEYS]
     if entry.get("kind") not in KINDS:
         errors.append(f"{name}: kind must be one of {sorted(KINDS)}")
     if entry.get("kind") == "same-as":
@@ -120,24 +118,29 @@ def check_entry(root: Path, name: str, entry: dict, data: dict) -> list[str]:
     if section(root, entry.get("method", "")) is None:
         errors.append(f"{name}: write a section for method '{entry.get('method', '')}'")
     for ref in entry.get("refs", []):
-        for key in set(ref) - REF_KEYS:
-            errors.append(f"{name}: unknown ref key '{key}'; remove it")
-        work, read = ref.get("work"), ref.get("read")
-        if work not in data["works"]:
-            errors.append(f"{name}: ref names no work '{work}'; add it to works.toml")
-        if read not in READS:
-            errors.append(f"{name}: read must be direct, via or none")
-        if ref.get("role") not in ROLES:
-            errors.append(f"{name}: role must be one of {sorted(ROLES)}")
-        if read == "via" and ref.get("via") not in data["works"]:
-            errors.append(f"{name}: read is via; write 'via' = the key of the work that was read")
-        if read in ("direct", "via") and ref.get("locator", "missing") in ("", "missing"):
-            errors.append(f"{name}: a {read} ref to '{work}' needs a locator (page, section)")
+        errors += check_ref(name, ref, data)
+    return errors
+
+
+def check_ref(name: str, ref: dict, data: dict) -> list[str]:
+    """Return the problems of one ref of a function entry."""
+    errors = [f"{name}: unknown ref key '{key}'; remove it" for key in set(ref) - REF_KEYS]
+    work, read = ref.get("work"), ref.get("read")
+    if work not in data["works"]:
+        errors.append(f"{name}: ref names no work '{work}'; add it to works.toml")
+    if read not in READS:
+        errors.append(f"{name}: read must be direct, via or none")
+    if ref.get("role") not in ROLES:
+        errors.append(f"{name}: role must be one of {sorted(ROLES)}")
+    if read == "via" and ref.get("via") not in data["works"]:
+        errors.append(f"{name}: read is via; write 'via' = the key of the work that was read")
+    if read in ("direct", "via") and ref.get("locator", "missing") in ("", "missing"):
+        errors.append(f"{name}: a {read} ref to '{work}' needs a locator (page, section)")
     return errors
 
 
 def check_specs(root: Path, data: dict) -> list[str]:
-    """A spec citation with `work` may not claim more reading than the register."""
+    """Return the spec citations that claim more reading than the register."""
     errors = []
     best: dict[str, int] = {}
     for entry in data["functions"].values():
@@ -181,7 +184,9 @@ def problems(root: Path) -> list[str]:
             errors.append(f"{name}: incomplete; write 'name<TAB>reason' in missing-citations.txt")
     for name in gaps:
         if name not in data["first"]:
-            errors.append(f"{name}: a gap that is not in first-gaps.txt; the list only gets shorter")
+            errors.append(
+                f"{name}: a gap that is not in first-gaps.txt; the list only gets shorter"
+            )
         if not exists(name):
             errors.append(f"{name}: gap name is not a public function of src/; remove the line")
     for key, work in data["works"].items():
@@ -200,12 +205,14 @@ def refs_text(name: str, data: dict) -> list[str]:
     out = [f"Method: `{entry['method']}`."]
     for r in entry.get("refs", []):
         via = f" via {r['via']}" if r.get("via") else ""
-        out.append(f"Work {r['work']} ({r['role']}, locator {r['locator']}, read {r['read']}{via}).")
+        out.append(
+            f"Work {r['work']} ({r['role']}, locator {r['locator']}, read {r['read']}{via})."
+        )
     return out
 
 
 def status(root: Path, name: str, data: dict) -> str:
-    """The state of one function in plain words."""
+    """Return the state of one function in plain words."""
     if is_complete(root, name, data):
         return "complete"
     return "gap: " + data["gaps"].get(name, "no reason")
@@ -216,7 +223,9 @@ def render_doc(text: str, names: dict[str, list[str]]) -> str:
     lines = text.split("\n")
     for name, items in names.items():
         fn = name.split("::")[-1]
-        idx = next((i for i, x in enumerate(lines) if re.match(rf"\s*pub (const )?fn {fn}\b", x)), None)
+        idx = next(
+            (i for i, x in enumerate(lines) if re.match(rf"\s*pub (const )?fn {fn}\b", x)), None
+        )
         if idx is None:
             continue
         indent = lines[idx][: len(lines[idx]) - len(lines[idx].lstrip())]
@@ -262,22 +271,38 @@ def bib_entry(key: str, w: dict) -> str:
     return f"@{kind}{{{key},\n{body}\n}}\n"
 
 
-READ_WORDS = {"direct": "The text was read.", "via": "The text was read through another work.",
-              "none": "The text was not read."}
+READ_WORDS = {
+    "direct": "The text was read.",
+    "via": "The text was read through another work.",
+    "none": "The text was not read.",
+}
 
 
 def bibliography_page(root: Path, data: dict) -> str:
-    """The text of docs/pages/bibliography.md."""
-    out = ["# Bibliography", "",
-           "This page is made by `tools/bibliography.py --write`. Do not edit it by hand.", ""]
+    """Return the text of docs/pages/bibliography.md."""
+    out = [
+        "# Bibliography",
+        "",
+        "This page is made by `tools/bibliography.py --write`. Do not edit it by hand.",
+        "",
+    ]
     for key, w in sorted(data["works"].items()):
-        out += [f"## {key}", "", f"{'; '.join(w['authors'])} ({w.get('year', 'n.d.')}). {w['title']}."
-                + (f" {w['container']}." if w.get("container") else "")
-                + (f" doi: {w['doi']}." if w.get("doi") else ""), ""]
+        out += [
+            f"## {key}",
+            "",
+            f"{'; '.join(w['authors'])} ({w.get('year', 'n.d.')}). {w['title']}."
+            + (f" {w['container']}." if w.get("container") else "")
+            + (f" doi: {w['doi']}." if w.get("doi") else ""),
+            "",
+        ]
         out.append(f"Checked: {w.get('checked', 'no')}.")
         out.append("")
-        users = [(n, r) for n, e in sorted(data["functions"].items()) for r in e.get("refs", [])
-                 if r.get("work") == key]
+        users = [
+            (n, r)
+            for n, e in sorted(data["functions"].items())
+            for r in e.get("refs", [])
+            if r.get("work") == key
+        ]
         for n, r in users:
             out.append(f"- `{n}`: {r['role']}, locator {r['locator']}. {READ_WORDS[r['read']]}")
         out.append("")
@@ -292,7 +317,9 @@ def generated(root: Path) -> dict[Path, str]:
     """Every file that --write makes, with its text."""
     data = load(root)
     files: dict[Path, str] = {
-        root / "docs/bibliography/works.bib": "\n".join(bib_entry(k, w) for k, w in sorted(data["works"].items())),
+        root / "docs/bibliography/works.bib": "\n".join(
+            bib_entry(k, w) for k, w in sorted(data["works"].items())
+        ),
         root / "docs/pages/bibliography.md": bibliography_page(root, data),
     }
     by_file: dict[Path, dict[str, list[str]]] = {}
@@ -312,14 +339,18 @@ def generated(root: Path) -> dict[Path, str]:
             line = f"**Sources:** {status(root, name, data)}. Method: [{e.get('method', name)}]({link})."
             text = re.sub(
                 rf"(### {re.escape(name)}\n\n\*\*In plain words:\*\* [^\n]*\n)(\n\*\*Sources:\*\* [^\n]*\n)?",
-                lambda m: f"{m.group(1)}\n{line}\n", text)
+                lambda m: f"{m.group(1)}\n{line}\n",
+                text,
+            )
         files[page] = text
     readme = root / "README.md"
     if readme.is_file():
         names, _ = public_functions(root)
         done = sum(1 for n in data["functions"] if is_complete(root, n, data))
-        line = (f"Sources: {done} of {len(names)} public functions have a complete source entry; "
-                "see [the bibliography](docs/pages/bibliography.md).")
+        line = (
+            f"Sources: {done} of {len(names)} public functions have a complete source entry; "
+            "see [the bibliography](docs/pages/bibliography.md)."
+        )
         text = readme.read_text()
         if README_LINE.search(text):
             text = README_LINE.sub(lambda _: line, text, count=1)
