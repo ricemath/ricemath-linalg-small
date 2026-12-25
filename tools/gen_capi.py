@@ -34,6 +34,7 @@ def header() -> str:
                            else f"{c_type(kind)} {field}")
             lines.append(f"    {declaration};")
         lines.append(f"}} {c_type(name)};")
+    source += (ROOT / "capi/src/spaces_api.rs").read_text(encoding="utf-8")
     for name, args in re.findall(r'pub unsafe extern "C" fn (rm_linalgsmall_\w+)\((.*?)\) -> i32',
                                  source, re.DOTALL):
         params = []
