@@ -138,9 +138,11 @@ func MatrixPower(a []int64, n int, power int64, out []Ratio) error {
 			result[i].SetInt64(1)
 		}
 	}
-	e := uint64(power)
+	var e uint64
 	if power < 0 {
-		e = -uint64(power)
+		e = uint64(-(power + 1)) + 1
+	} else {
+		e = uint64(power)
 	}
 	for e > 0 {
 		if e&1 == 1 {

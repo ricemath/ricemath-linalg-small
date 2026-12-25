@@ -227,6 +227,9 @@ func TestHandValues(t *testing.T) {
 	if ok, _ := IsSymmetric([]int64{1, 2, 2, 1}, 2); !ok {
 		t.Error("symmetric")
 	}
+}
+
+func TestHandValuesSolve(t *testing.T) {
 	p, basis := zeros(3), zeros(6)
 	sol, err := SolveGeneral([]int64{1, 2, 3, 2, 4, 6}, 2, 3, []int64{6, 12}, p, basis)
 	if err != nil || !sol.Consistent || sol.Nullity != 2 || text(p[0]) != "6" {

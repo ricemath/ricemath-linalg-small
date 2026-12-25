@@ -1,6 +1,9 @@
 package linalgsmall
 
-import "math/big"
+import (
+	"errors"
+	"math/big"
+)
 
 // reduced is a reduced row echelon form with the pivot column of each pivot row.
 type reduced struct {
@@ -435,4 +438,7 @@ func ProjectionMatrix(a []int64, rows, columns int, out []Ratio) error {
 	return c.err()
 }
 
-func isSingular(err error) bool { _, ok := err.(*SingularError); return ok }
+func isSingular(err error) bool {
+	var se *SingularError
+	return errors.As(err, &se)
+}
