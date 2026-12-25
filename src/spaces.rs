@@ -319,7 +319,7 @@ pub enum GeneralSolution {
 }
 
 /// The general solution of `A x = b`: a particular solution (free unknowns 0) in `particular`
-/// (`columns` items) and the null space basis in `basis` (`nullity * columns` items). `work`
+/// (`columns` items) and the null space basis in `out` (`nullity * columns` items). `work`
 /// holds at least `rows * (columns + 1)` items.
 ///
 /// # Errors
@@ -342,7 +342,7 @@ pub fn solve_general(
     b: &[i64],
     work: &mut [Ratio],
     particular: &mut [Ratio],
-    basis: &mut [Ratio],
+    out: &mut [Ratio],
 ) -> Result<GeneralSolution, Error> {
     if rows == 0 || columns == 0 {
         return Err(empty("a"));
@@ -385,7 +385,7 @@ pub fn solve_general(
             None => ZERO,
         };
     }
-    let nullity = null_basis(m, w, columns, rank, basis)?;
+    let nullity = null_basis(m, w, columns, rank, out)?;
     Ok(GeneralSolution::Solution { nullity })
 }
 

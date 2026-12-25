@@ -412,12 +412,11 @@ def solve_general(
     columns: int,
     b: Sequence[int],
     particular: list[Fraction] | None = None,
-    basis: list[Fraction] | None = None,
 ) -> tuple[list[Fraction], list[list[Fraction]]] | None:
     """Return (particular solution, null space basis) of a*x=b, or None if inconsistent.
 
-    The free unknowns of the particular solution are 0. When given, the lists
-    particular and basis (flat, vector after vector) are replaced by the result.
+    The free unknowns of the particular solution are 0. When given, the list
+    particular is replaced by the particular solution.
 
     >>> solve_general([1, 2, 3, 2, 4, 6], rows=2, columns=3, b=[6, 12])[0][0]
     Fraction(6, 1)
@@ -431,7 +430,6 @@ def solve_general(
     if count == 0:
         return None
     _fill(particular, values[:columns])
-    _fill(basis, values[columns:])
     return values[:columns], _rows(values[columns:], count - 1, columns)
 
 
