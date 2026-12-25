@@ -145,7 +145,10 @@ def least_squares_cases(g: random.Random) -> None:
         rhs = matmul(fr(at), [[Fraction(x)] for x in b])
         red, _ = rref([gr + rh for gr, rh in zip(gram, rhs, strict=True)])
         x = [red[i][c] for i in range(c)]
-        res = [Fraction(b[i]) - sum((a[i][j] * x[j] for j in range(c)), Fraction(0)) for i in range(r)]
+        res = [
+            Fraction(b[i]) - sum((a[i][j] * x[j] for j in range(c)), Fraction(0))
+            for i in range(r)
+        ]
         norm = sum((v * v for v in res), Fraction(0))
         value = [",".join(num(v) for v in x), ",".join(num(v) for v in res), num(norm)]
         row("least_squares", args, "|".join(value))
