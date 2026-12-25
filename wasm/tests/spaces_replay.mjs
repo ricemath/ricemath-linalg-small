@@ -10,13 +10,11 @@ await api.init(instance);
 const text = await readFile(new URL('../../tests/fixtures/spaces.tsv', import.meta.url), 'utf8');
 const rows = name => text.split('\n').filter(l => l && !l.startsWith('#')).map(l => l.split('\t')).filter(c => c[0] === name);
 const ints = s => s === '' ? [] : s.split(',').map(Number);
-const frac = f => { const r = api.inverse; void r; return f; };
 const show = r => (r.denominator === 1n ? `${r.numerator}` : `${r.numerator}/${r.denominator}`);
 const shows = list => list.map(show).join(',');
 const kind = e => e instanceof api.LinalgError && e.kind;
 
 test('inverse replays spaces.tsv', () => {
-  void frac;
   assert.ok(rows('inverse').length > 20);
   for (const [, args, error, value] of rows('inverse')) {
     const [n, a] = args.split(';');
@@ -39,7 +37,7 @@ test('rank, nullity and null space replay spaces.tsv', () => {
   });
 });
 
-test('least squares replays spaces.tsv and A transposed times the residual is 0', () => {
+test('least squares replays spaces.tsv', () => {
   for (const [, args, error, value] of rows('least_squares')) {
     const [r, c, a, b] = args.split(';');
     const [rows_, cols] = [Number(r), Number(c)];
