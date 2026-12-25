@@ -166,8 +166,8 @@ function vectorRows<T>(
 }
 
 /** Read a cell as a fraction: a whole number or text like 3/2. */
-function parseFraction(value: number | string, name: string): Fraction {
-  const [top = "", bottom = "1"] = String(value).split("/");
+function parseFraction(value: unknown, name: string): Fraction {
+  const [top = "", bottom = "1"] = String(value as string | number).split("/");
   if (!/^-?\d+$/u.test(top) || !/^\d+$/u.test(bottom) || BigInt(bottom) === 0n) {
     throw excelError("#NUM!", name);
   }
@@ -460,7 +460,7 @@ export function residual(
   rows: number,
   columns: number,
   b: number[][],
-  x: (number | string)[][],
+  x: unknown[][],
 ): (number | string)[][] {
   const entries = flatten(a, "a");
   const r = dimension(rows, "rows");

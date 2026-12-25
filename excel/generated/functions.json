@@ -599,7 +599,48 @@
     {
       "id": "RESIDUAL",
       "name": "RESIDUAL",
-      "description": "Exact residual b - A x and its squared norm. / export function residual( a: number[][], rows: number, columns: number, b: number[][], x: (number | string)[][], ): (number | string)[][] { const entries = flatten(a, \"a\"); const r = dimension(rows, \"rows\"); const c = dimension(columns, \"columns\"); const right = flatten(b, \"b\"); const point = x.flat().map((v) => parseFraction(v, \"x\")); return call(() => { const got = engine().residualExact(entries, r, c, right, point); return [...got.residual, got.squaredNorm].map((v) => [fraction(v)]); }); } /** Projection matrix onto the column space of A. A needs full column rank.",
+      "description": "Exact residual b - A x and its squared norm.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Matrix entries, whole numbers that fit in 64 bits, as a range of rows by columns.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "rows",
+          "description": "Number of rows, a whole number from 1 to 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "columns",
+          "description": "Number of columns, a whole number from 1 to 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "b",
+          "description": "Right side, whole numbers that fit in 64 bits, as a range of rows entries.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "x",
+          "description": "The solution, as a range of columns entries; a fraction is text like 5/6.",
+          "type": "any",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "PROJECTION",
+      "name": "PROJECTION",
+      "description": "Projection matrix onto the column space of A. A needs full column rank.",
       "parameters": [
         {
           "name": "a",

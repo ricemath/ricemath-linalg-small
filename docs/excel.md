@@ -401,10 +401,7 @@ function attempt(formula: string, fn: () => Cell | Cell[][]): string {
       : show(result);
     return format(formula, text);
   } catch (error) {
-    return format(
-      formula,
-      error instanceof Error ? error.message : String(error),
-    );
+    return format(formula, error instanceof Error ? error.message : String(error));
   }
 }
 
@@ -416,9 +413,7 @@ const loaded: unknown = await import("../../wasm/js/linalg.js");
 const wrapper = loaded as Wrapper;
 await wrapper.init(readFileSync(path));
 setEngine(wrapper);
-setErrorFactory(
-  (code: string, message: string): Error => new Error(`${code} ${message}`),
-);
+setErrorFactory((code: string, message: string): Error => new Error(`${code} ${message}`));
 
 const m = [
   [2, 1],
@@ -433,12 +428,8 @@ const lines = [
   attempt("=LINALGSMALL.RANK({1,2,3;2,4,6}, 2, 3)", () => rank(wide, 2, 3)),
   attempt("=LINALGSMALL.ADJUGATE({2,1;5,3}, 2)", () => adjugate(m, 2)),
   attempt("=LINALGSMALL.POLYNOMIAL({2,1;5,3}, 2)", () => polynomial(m, 2)),
-  attempt("=LINALGSMALL.SOLVE({2,1;5,3}, 2, {1;2})", () =>
-    solve(m, 2, [[1], [2]]),
-  ),
-  attempt("=LINALGSMALL.ECHELON({1,2,3;2,4,6}, 2, 3)", () =>
-    echelon(wide, 2, 3),
-  ),
+  attempt("=LINALGSMALL.SOLVE({2,1;5,3}, 2, {1;2})", () => solve(m, 2, [[1], [2]])),
+  attempt("=LINALGSMALL.ECHELON({1,2,3;2,4,6}, 2, 3)", () => echelon(wide, 2, 3)),
   attempt("=LINALGSMALL.INVERSE({1,2;3,4}, 2)", () =>
     inverse(
       [
@@ -448,9 +439,7 @@ const lines = [
       2,
     ),
   ),
-  attempt("=LINALGSMALL.NULLSPACEINT({1,2,3;2,4,6}, 2, 3)", () =>
-    nullspaceint(wide, 2, 3),
-  ),
+  attempt("=LINALGSMALL.NULLSPACEINT({1,2,3;2,4,6}, 2, 3)", () => nullspaceint(wide, 2, 3)),
   attempt("=LINALGSMALL.SOLVEGENERAL({1,2,3;2,4,6}, 2, 3, {6;12})", () =>
     solvegeneral(wide, 2, 3, [[6], [12]]),
   ),
