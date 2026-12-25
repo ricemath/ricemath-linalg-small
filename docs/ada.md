@@ -8,17 +8,21 @@ You can find the determinant of a square matrix, solve a system of linear equati
 
 ## Install
 
-From the Alire index, in your own crate:
+The crate is not in the Alire index yet. Use a copy of this repository.
+
+Option 1: use Alire with a local path. Make a copy of this repository. In your own crate, run this command. Replace `<path of the copy>` with the folder of the copy:
 
 ```sh
-alr with ricemath_linalg_small
+alr with ricemath_linalg_small --use=<path of the copy>/ada
 ```
 
-From a clone of this repository, add the project file to your own project file:
+Option 2: use the project file. Add it to your own project file, then build with `gprbuild`:
 
 ```ada
 with "ricemath-linalg-small/ada/ricemath_linalg_small.gpr";
 ```
+
+The project file is `ada/ricemath_linalg_small.gpr`. The crate file is `ada/alire.toml`.
 
 You need GNAT with Ada 2022 support (GCC 13 or later) and `gprbuild`.
 
