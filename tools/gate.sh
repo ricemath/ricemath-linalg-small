@@ -320,7 +320,20 @@ step "Ada: gnatformat --check"
 gnatformat --check -P ada/ricemath_linalg_small.gpr "$ADA_X"
 
 step "Ada: gnatcheck"
-gnatcheck -P ada/ricemath_linalg_small.gpr "$ADA_X" -q -rules -from="$PWD/ada/gnatcheck.rules"
+GNATCHECK_OUT="$ADA_OBJ/lib/gnatcheck.out"
+rm -f "$GNATCHECK_OUT"
+if ! gnatcheck -P ada/ricemath_linalg_small.gpr "$ADA_X" -q -rules -from="$PWD/ada/gnatcheck.rules"; then
+  # gnatcheck -q prints nothing on a finding; the findings are only in its output file.
+  if [ -f "$GNATCHECK_OUT" ] && grep -E '^[^:[:space:]]+:[0-9]+:[0-9]+:' "$GNATCHECK_OUT"; then
+    grep -E '^[^:[:space:]]+:[0-9]+:[0-9]+:' "$GNATCHECK_OUT"
+  else
+    echo "gate: gnatcheck found a problem; no source file, line and column in the output file"
+    echo "gate: looked for: $GNATCHECK_OUT"
+    [ ! -f "$GNATCHECK_OUT" ] || cat "$GNATCHECK_OUT"
+  fi
+  echo "gate: gnatcheck failed"
+  exit 1
+fi
 
 step "Ada: gnatprove level 2 silver on the SPARK units"
 gnatprove -P ada/ricemath_linalg_small.gpr "$ADA_X" --level=2 --mode=silver -j2
