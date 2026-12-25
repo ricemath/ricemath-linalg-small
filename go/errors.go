@@ -71,3 +71,15 @@ func (*WriteError) Error() string { return "the writer reported an error" }
 
 // Is matches only ErrWrite. It cannot fail. See ExampleWriteError.
 func (*WriteError) Is(target error) bool { return target == ErrWrite }
+
+// ErrRankDeficient identifies a matrix without full column rank.
+var ErrRankDeficient = errors.New("rank deficient matrix")
+
+// RankDeficientError reports a matrix whose columns depend on each other.
+type RankDeficientError struct{}
+
+// Error returns "a: the matrix has no full column rank". It cannot fail.
+func (*RankDeficientError) Error() string { return "a: the matrix has no full column rank" }
+
+// Is matches only ErrRankDeficient. It cannot fail.
+func (*RankDeficientError) Is(target error) bool { return target == ErrRankDeficient }
