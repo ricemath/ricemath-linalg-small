@@ -2,6 +2,14 @@
 
 Languages: [Rust](functions.md) | [C](../c-api.md) | [JavaScript and TypeScript](../../wasm/js/README.md) | [Python](../../python/README.md) | [R](../../r/README.md) | [Java](../../java/README.md) | [C# and .NET](../../csharp/README.md) | [COBOL](../../cobol/README.md)
 
+
+## Language coverage
+
+Each language folder must have each function of the C header. The exceptions are in one table:
+[language coverage](../language-coverage.md). The check is `tools/check_language_functions.py`.
+The folders `r/`, `perl/`, `java/`, `fortran/`, `matlab/` and `excel-xll/` do not have the 18 functions
+from `inverse` to `projection_matrix` yet.
+
 ## In plain words
 
 This library does exact arithmetic on small tables of whole numbers, called [matrices](https://en.wikipedia.org/wiki/Matrix_(mathematics)). It gives exact answers: it never rounds, it needs no <abbr title="memory that a program asks for while it runs">heap memory</abbr>, and it works in <abbr title="the library uses only the core of Rust, so it runs without an operating system">no_std</abbr> code.

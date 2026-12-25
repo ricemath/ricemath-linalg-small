@@ -17,6 +17,12 @@ step "language pages name every function"
 python3 -I tools/check_pages.py --self-test
 python3 -I tools/check_pages.py
 
+step "each language folder has each function of the C header"
+python3 -I tools/check_language_functions.py --self-test
+# --report: the absent functions of r, perl, java, fortran, matlab and excel-xll are listed, not yet added.
+# Drop --report when they are added: the check then fails on any absent function.
+python3 -I tools/check_language_functions.py --report
+
 step "bibliography register and generated files"
 python3 -I tools/bibliography.py --check
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `tools/check_language_functions.py` compares each language folder with the C header; the gate runs it (report mode: 18 functions are absent in six folders, see `docs/language-coverage.md`).
+
 - Added a bibliography register (`docs/bibliography/`, `docs/methods/`, `tools/bibliography.py`): each public function shows its sources and its method; 5 of 24 functions are in the gap list. The gate runs `--check`. Doc comments only changed in `src/`.
 
 - When the Ada gnatcheck step fails, the gate prints the file, line, column and rule text of each finding from `gnatcheck.out`, and it no longer prints findings of an earlier run.
