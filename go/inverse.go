@@ -138,18 +138,13 @@ func MatrixPower(a []int64, n int, power int64, out []Ratio) error {
 			result[i].SetInt64(1)
 		}
 	}
-	var e uint64
-	if power < 0 {
-		e = uint64(-(power + 1)) + 1 //nolint:gosec // -(power+1) is not negative
-	} else {
-		e = uint64(power) //nolint:gosec // power is not negative
-	}
-	for e > 0 {
-		if e&1 == 1 {
+	e := new(big.Int).Abs(big.NewInt(power))
+	for e.Sign() > 0 {
+		if e.Bit(0) == 1 {
 			result = ratMul(c, result, base, n)
 		}
-		e >>= 1
-		if e > 0 {
+		e.Rsh(e, 1)
+		if e.Sign() > 0 {
 			base = ratMul(c, base, base, n)
 		}
 		if c.bad {
