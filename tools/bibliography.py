@@ -352,7 +352,9 @@ def generated(root: Path) -> dict[Path, str]:
     """Every file that --write makes, with its text."""
     data = load(root)
     files: dict[Path, str] = {
-        root / "docs/bibliography/works.bib": "\n".join(starmap(bib_entry, sorted(data["works"].items()))),
+        root / "docs/bibliography/works.bib": "\n".join(
+            starmap(bib_entry, sorted(data["works"].items()))
+        ),
         root / "docs/pages/bibliography.md": bibliography_page(root, data),
     }
     by_file: dict[Path, dict[str, list[str]]] = {}

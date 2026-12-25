@@ -4,6 +4,7 @@
 
 - Added a bibliography register (`docs/bibliography/`, `docs/methods/`, `tools/bibliography.py`): each public function shows its sources and its method; 5 of 24 functions are in the gap list. The gate runs `--check`. Doc comments only changed in `src/`.
 
+- When the Ada gnatcheck step fails, the gate prints the file, line, column and rule text of each finding from `gnatcheck.out`, and it no longer prints findings of an earlier run.
 - Go, Ada, JavaScript and the Excel add-in have the `inverse` and `spaces` functions; the Go lint findings are fixed.
 - Added `inverse` and `spaces` modules: exact inverse, null space, column and row space, general solution, exact least squares, matrix power and definiteness, and `Error::RankDeficient`.
 - The C header lists the 18 exports of the `inverse` and `spaces` functions (`rm_python_*`); the C boundary test replays `spaces.tsv`.
