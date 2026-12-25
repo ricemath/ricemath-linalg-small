@@ -110,7 +110,7 @@ def _load() -> ct.CDLL:
         "rref": [Matrix, Buffer, Rationals, count, detail],
         "characteristic_polynomial": [Matrix, Buffer, Integers, detail],
     }
-    for name in [
+    for name in (
         "inverse",
         "inverse_with_determinant",
         "matrix_power",
@@ -129,7 +129,7 @@ def _load() -> ct.CDLL:
         "least_squares_exact",
         "residual_exact",
         "projection_matrix",
-    ]:
+    ):
         signatures[name] = general
     for name, arguments in signatures.items():
         symbol = ("rm_python_" if arguments is general else "rm_linalgsmall_") + name
