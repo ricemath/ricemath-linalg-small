@@ -106,7 +106,10 @@ fn rank_nullity_replays_fixtures() {
         assert_eq!(status, 0, "{}", c[1]);
         let (rank, nullity) = c[3].split_once(',').unwrap();
         assert_eq!(counts[0], rank.parse::<usize>().unwrap());
-        assert_eq!(out[0].numerator, Integer::from(nullity.parse::<i128>().unwrap()));
+        assert_eq!(
+            out[0].numerator,
+            Integer::from(nullity.parse::<i128>().unwrap())
+        );
     }
 }
 
