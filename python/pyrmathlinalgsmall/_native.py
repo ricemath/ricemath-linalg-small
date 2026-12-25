@@ -100,6 +100,8 @@ def _load() -> ct.CDLL:
     detail = ct.POINTER(Detail)
     scalar = ct.POINTER(Integer)
     count = ct.POINTER(ct.c_size_t)
+    ratios = Rationals
+    general = [Matrix, Input, ratios, ct.c_int64, ratios, count, detail]
     signatures = {
         "determinant": [Matrix, Buffer, scalar, detail],
         "solve": [Matrix, Input, Buffer, Integers, scalar, detail],
@@ -108,8 +110,29 @@ def _load() -> ct.CDLL:
         "rref": [Matrix, Buffer, Rationals, count, detail],
         "characteristic_polynomial": [Matrix, Buffer, Integers, detail],
     }
+    for name in (
+        "inverse",
+        "inverse_with_determinant",
+        "matrix_power",
+        "trace",
+        "transpose",
+        "multiply",
+        "identity",
+        "is_symmetric",
+        "is_positive_definite_exact",
+        "nullspace",
+        "nullspace_integer",
+        "column_space",
+        "row_space",
+        "rank_nullity",
+        "solve_general",
+        "least_squares_exact",
+        "residual_exact",
+        "projection_matrix",
+    ):
+        signatures[name] = general
     for name, arguments in signatures.items():
-        symbol = "rm_linalgsmall_" + name
+        symbol = ("rm_python_" if arguments is general else "rm_linalgsmall_") + name
         prototype = ct.CFUNCTYPE(ct.c_int32, *arguments)
         setattr(library, symbol, prototype((symbol, library)))
     return library
@@ -141,6 +164,14 @@ def entries(values: Sequence[int], name: str) -> ct.Array[ct.c_int64]:
             msg = "overflow"
             raise fault(msg, name, "entry does not fit i64")
     return (ct.c_int64 * len(copied))(*copied)
+
+
+def integer(value: int) -> Integer:
+    """Encode a signed 128-bit integer; reject a value that does not fit."""
+    if not -(1 << 127) <= value < (1 << 127):
+        msg = "overflow"
+        raise fault(msg, "x", "entry does not fit i128")
+    return Integer(value & ((1 << 64) - 1), value >> 64)
 
 
 def check(status: int, detail: Detail) -> None:

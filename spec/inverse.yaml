@@ -1,0 +1,43 @@
+name: inverse
+module: src/inverse.rs
+status: implemented
+functions:
+  - inverse
+  - inverse_with_determinant
+  - matrix_power
+  - trace
+  - transpose
+  - multiply
+  - identity
+  - is_symmetric
+  - is_positive_definite_exact
+signatures: |
+  pub fn inverse(a: &[i64], n: usize, work: &mut [Ratio], out: &mut [Ratio]) -> Result<(), Error>
+  pub fn inverse_with_determinant(a: &[i64], n: usize, work: &mut [Ratio], det_work: &mut [i128], out: &mut [Ratio]) -> Result<i128, Error>
+  pub fn matrix_power(a: &[i64], n: usize, power: i64, work: &mut [Ratio], out: &mut [Ratio]) -> Result<(), Error>
+  pub fn trace(a: &[i64], n: usize) -> Result<i128, Error>
+  pub fn transpose(a: &[i64], rows: usize, columns: usize, out: &mut [i64]) -> Result<(), Error>
+  pub fn multiply(a: &[i64], b: &[i64], dims: (usize, usize, usize), out: &mut [i128]) -> Result<(), Error>
+  pub fn identity(n: usize, out: &mut [i64]) -> Result<(), Error>
+  pub fn is_symmetric(a: &[i64], n: usize) -> Result<bool, Error>
+  pub fn is_positive_definite_exact(a: &[i64], n: usize, work: &mut [Ratio]) -> Result<bool, Error>
+
+summary: "Exact inverse, matrix power, small matrix helpers and exact positive-definiteness test."
+fixture: "tests/fixtures/spaces.tsv function=inverse, positive_definite"
+formula: "Reduced row echelon form of [A | I]; Singular when a pivot is missing; power by repeated squaring; positive definite when symmetric and elimination without row exchange has all pivots above 0."
+range_note: "work sizes: inverse 2*n*n Ratio, matrix_power 5*n*n Ratio. Error::Length for a wrong slice length, InvalidInput for n = 0, Singular, Overflow when a value does not fit in i128. No float and no uncertainty forms."
+citations:
+  - source: "Gauss-Jordan elimination (textbook; derived for this task, not read from a library)"
+    locator: "missing"
+    read: via LINALGSMALL-INVERSE-NULLSPACE-AND-EXACT-LEAST-SQUARES-RS
+validation:
+  - route: S
+    what: "The generator inverts with Python Fraction elimination; the crate must give the same rows"
+    test: tests/spaces.rs
+  - route: P
+    what: "A times the inverse is the identity; input rules and overflow give an error"
+    test: tests/spaces.rs
+types:
+  - i64 (input matrix)
+  - i128 (work, output)
+  - Ratio (exact fraction, work and output)

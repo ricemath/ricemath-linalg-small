@@ -143,3 +143,46 @@ test('initialization accepts bytes and compiled modules', async () => {
   assert.equal(api.determinant([2], 1), 2n);
   await api.init(instance);
 });
+
+test('inverse, spaces and least squares functions give the checked values', () => {
+  const r = (numerator, denominator = 1n) => ({ numerator, denominator });
+  assert.deepEqual(api.inverse([2, 1, 5, 3], 2), [r(3n), r(-1n), r(-5n), r(2n)]);
+  assert.deepEqual(api.inverse([1, 2, 3, 4], 2), [r(-2n), r(1n), r(3n, 2n), r(-1n, 2n)]);
+  assert.deepEqual(api.inverseWithDeterminant([2, 1, 5, 3], 2).determinant, 1n);
+  assert.throws(() => api.inverse([1, 2, 2, 4], 2), e => e instanceof api.LinalgError && e.kind === 'Singular');
+  assert.throws(() => api.inverse([], 0), api.LinalgError);
+  const power = api.matrixPower([1, 1, 1, 0], 2, 10);
+  assert.deepEqual(power.map(x => x.numerator), [89n, 55n, 55n, 34n]);
+  assert.deepEqual(api.matrixPower([2, 0, 0, 2], 2, -1).map(x => x.denominator), [2n, 1n, 1n, 2n]);
+  assert.equal(api.trace([1, 2, 3, 4], 2), 5n);
+  assert.deepEqual(api.transpose([1, 2, 3, 4, 5, 6], 2, 3), [1n, 4n, 2n, 5n, 3n, 6n]);
+  assert.deepEqual(api.multiply([1, 2, 3, 4], [5, 6, 7, 8], 2, 2), [19n, 22n, 43n, 50n]);
+  assert.throws(() => api.multiply([1, 2, 3, 4], [5, 6, 7], 2, 2), api.LinalgError);
+  assert.deepEqual(api.identity(2), [1n, 0n, 0n, 1n]);
+  assert.deepEqual(api.identity(0), []);
+  assert.throws(() => api.isSymmetric([1, 2], 1), api.LinalgError);
+  assert.equal(api.isSymmetric([1, 2, 2, 1], 2), true);
+  assert.equal(api.isSymmetric([1, 2, 3, 1], 2), false);
+  assert.equal(api.isPositiveDefiniteExact([2, -1, -1, 2], 2), true);
+  assert.equal(api.isPositiveDefiniteExact([1, 2, 2, 1], 2), false);
+  const wide = [1, 2, 3, 2, 4, 6];
+  assert.deepEqual(api.nullspaceInteger(wide, 2, 3), [[-2n, 1n, 0n], [-3n, 0n, 1n]]);
+  assert.deepEqual(api.nullspace(wide, 2, 3).map(v => v.map(x => x.numerator)), [[-2n, 1n, 0n], [-3n, 0n, 1n]]);
+  assert.deepEqual(api.columnSpace(wide, 2, 3), [[1n, 2n]]);
+  assert.deepEqual(api.rowSpace(wide, 2, 3), [[r(1n), r(2n), r(3n)]]);
+  assert.deepEqual(api.rankNullity(wide, 2, 3), { rank: 1, nullity: 2 });
+  const general = api.solveGeneral(wide, 2, 3, [6, 12]);
+  assert.deepEqual(general.particular, [r(6n), r(0n), r(0n)]);
+  assert.equal(general.nullspaceBasis.length, 2);
+  assert.equal(api.solveGeneral(wide, 2, 3, [6, 13]), null);
+  const a = [1, 0, 1, 1, 1, 2];
+  const x = api.leastSquaresExact(a, 3, 2, [1, 2, 4]);
+  assert.deepEqual(x, [r(5n, 6n), r(3n, 2n)]);
+  const res = api.residualExact(a, 3, 2, [1, 2, 4], x);
+  assert.deepEqual(res.residual, [r(1n, 6n), r(-1n, 3n), r(1n, 6n)]);
+  assert.deepEqual(res.squaredNorm, r(1n, 6n));
+  assert.throws(() => api.leastSquaresExact([1, 1, 2, 2], 2, 2, [1, 2]),
+    e => e instanceof api.LinalgError && e.kind === 'RankDeficient');
+  assert.equal(api.projectionMatrix([1, 1], 2, 1).length, 4);
+  assert.equal(retained(), 0);
+});

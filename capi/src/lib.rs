@@ -1,6 +1,7 @@
 //! C99 boundary for exact integer linear algebra.
 //!
 //! See `docs/c-api.md` for buffer sizes and the C example.
+pub mod spaces_api;
 use core::{mem, ptr, slice};
 use ricemath_linalg_small::{
     Error, Ratio,
@@ -111,6 +112,7 @@ impl From<Error> for Fault {
             Error::Length { name, .. } => Self(2, name, "wrong length"),
             Error::Overflow { function } => Self(3, function, "the value does not fit"),
             Error::Singular => Self(1, "a", "the matrix is singular"),
+            Error::RankDeficient => Self(1, "a", "the matrix has no full column rank"),
             _ => Self(5, "", "internal error"),
         }
     }

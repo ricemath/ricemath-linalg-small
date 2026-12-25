@@ -237,4 +237,349 @@ The module `echelon` holds [rank](#rank), [rref](#rref) and the type `Ratio`. Bo
 
 **How it fits:** [rank](#rank) gives only the count, with plain integers. [solve](#solve) gives the answer of a square system with one answer. Use `rref` when the system is not square or has no single answer.
 
+## Inverse, spaces and exact least squares
+
+The modules `inverse` and `spaces` hold the functions below. All results are exact: they are whole numbers or `Ratio` fractions. There are no floating-point forms and no uncertainty forms, because the gain of this crate is the exact result. The caller gives the work memory. `adjugate` is in [adjugate](#adjugate) already. Units: matrix entries have no unit; matrices are stored row by row.
+
+### inverse
+
+**In plain words:** The exact inverse of a square matrix, as fractions.
+
+**Call:** `inverse(a, n, work, out)`
+
+**Inputs:** `a`: `n * n` `i64` entries. `n`: size, above 0. `work`: at least `2 * n * n` `Ratio` items. `out`: at least `n * n` `Ratio` items.
+
+**It fails when:** `Length`; `InvalidInput` for `n = 0`; `Singular`; `Overflow`.
+
+**Example:**
+
+```rust
+use ricemath_linalg_small::{Ratio, inverse::inverse};
+let z = Ratio { numerator: 0, denominator: 1 };
+let (mut work, mut out) = ([z; 8], [z; 4]);
+inverse(&[2, 1, 5, 3], 2, &mut work, &mut out).unwrap();
+// out is 3, -1, -5, 2
+```
+
+### inverse_with_determinant
+
+**In plain words:** The inverse and the determinant.
+
+**Call:** `inverse_with_determinant(a, n, work, det_work, out)`
+
+**Inputs:** As `inverse`, plus `det_work`: at least `n * n` `i128` items.
+
+**It fails when:** As `inverse`.
+
+**Example:**
+
+```rust
+use ricemath_linalg_small::{Ratio, inverse::inverse_with_determinant};
+let z = Ratio { numerator: 0, denominator: 1 };
+let (mut work, mut out, mut dw) = ([z; 8], [z; 4], [0_i128; 4]);
+assert_eq!(inverse_with_determinant(&[2, 1, 5, 3], 2, &mut work, &mut dw, &mut out), Ok(1));
+```
+
+### matrix_power
+
+**In plain words:** A square matrix to an integer power; a negative power uses the inverse.
+
+**Call:** `matrix_power(a, n, power, work, out)`
+
+**Inputs:** `power`: an `i64`. `work`: at least `5 * n * n` `Ratio` items. `out`: at least `n * n` `Ratio` items.
+
+**It fails when:** `Length`; `InvalidInput`; `Singular` (negative power); `Overflow`.
+
+**Example:**
+
+```rust
+use ricemath_linalg_small::{Ratio, inverse::matrix_power};
+let z = Ratio { numerator: 0, denominator: 1 };
+let (mut work, mut out) = ([z; 20], [z; 4]);
+matrix_power(&[1, 1, 1, 0], 2, 10, &mut work, &mut out).unwrap();
+// out is 89, 55, 55, 34
+```
+
+### trace
+
+**In plain words:** The sum of the diagonal.
+
+**Call:** `trace(a, n)`
+
+**Inputs:** `a`: `n * n` entries.
+
+**It fails when:** `Length`; `Overflow`.
+
+**Example:**
+
+```rust
+assert_eq!(ricemath_linalg_small::inverse::trace(&[1, 2, 3, 4], 2), Ok(5));
+```
+
+### transpose
+
+**In plain words:** The transpose.
+
+**Call:** `transpose(a, rows, columns, out)`
+
+**Inputs:** `out`: at least `rows * columns` `i64` items.
+
+**It fails when:** `Length`.
+
+**Example:**
+
+```rust
+let mut out = [0; 6];
+ricemath_linalg_small::inverse::transpose(&[1, 2, 3, 4, 5, 6], 2, 3, &mut out).unwrap();
+assert_eq!(out, [1, 4, 2, 5, 3, 6]);
+```
+
+### multiply
+
+**In plain words:** The product of an `r` by `k` and a `k` by `c` matrix, in `i128`.
+
+**Call:** `multiply(a, b, (r, k, c), out)`
+
+**Inputs:** `out`: at least `r * c` `i128` items.
+
+**It fails when:** `Length`; `Overflow`.
+
+**Example:**
+
+```rust
+let mut out = [0_i128; 4];
+ricemath_linalg_small::inverse::multiply(&[1, 2, 3, 4], &[5, 6, 7, 8], (2, 2, 2), &mut out).unwrap();
+assert_eq!(out, [19, 22, 43, 50]);
+```
+
+### identity
+
+**In plain words:** The identity matrix.
+
+**Call:** `identity(n, out)`
+
+**Inputs:** `out`: at least `n * n` `i64` items.
+
+**It fails when:** `Length`.
+
+**Example:**
+
+```rust
+let mut out = [9; 4];
+ricemath_linalg_small::inverse::identity(2, &mut out).unwrap();
+assert_eq!(out, [1, 0, 0, 1]);
+```
+
+### is_symmetric
+
+**In plain words:** Whether a square matrix equals its transpose.
+
+**Call:** `is_symmetric(a, n)`
+
+**Inputs:** `a`: `n * n` entries.
+
+**It fails when:** `Length`.
+
+**Example:**
+
+```rust
+assert_eq!(ricemath_linalg_small::inverse::is_symmetric(&[1, 2, 2, 1], 2), Ok(true));
+```
+
+### is_positive_definite_exact
+
+**In plain words:** Whether a matrix is symmetric positive definite, with no tolerance.
+
+**Call:** `is_positive_definite_exact(a, n, work)`
+
+**Inputs:** `work`: at least `n * n` `Ratio` items.
+
+**It fails when:** `Length`; `InvalidInput` for `n = 0`; `Overflow`.
+
+**Example:**
+
+```rust
+use ricemath_linalg_small::{Ratio, inverse::is_positive_definite_exact};
+let mut work = [Ratio { numerator: 0, denominator: 1 }; 4];
+assert_eq!(is_positive_definite_exact(&[2, -1, -1, 2], 2, &mut work), Ok(true));
+assert_eq!(is_positive_definite_exact(&[1, 2, 2, 1], 2, &mut work), Ok(false));
+```
+
+### nullspace
+
+**In plain words:** A basis of the null space, as fractions. Gives the nullity.
+
+**Call:** `nullspace(a, rows, columns, work, out)`
+
+**Inputs:** `work`: at least `rows * columns` `Ratio` items. `out`: at least `nullity * columns` `Ratio` items, one vector after another.
+
+**It fails when:** `Length`; `InvalidInput` for an empty matrix; `Overflow`.
+
+**Example:**
+
+```rust
+use ricemath_linalg_small::{Ratio, spaces::nullspace};
+let z = Ratio { numerator: 0, denominator: 1 };
+let (mut work, mut out) = ([z; 6], [z; 6]);
+assert_eq!(nullspace(&[1, 2, 3, 2, 4, 6], 2, 3, &mut work, &mut out), Ok(2));
+// vectors (-2, 1, 0) and (-3, 0, 1)
+```
+
+### nullspace_integer
+
+**In plain words:** The null space basis with whole numbers.
+
+**Call:** `nullspace_integer(a, rows, columns, work, out)`
+
+**Inputs:** `out`: at least `nullity * columns` `i128` items.
+
+**It fails when:** As `nullspace`.
+
+**Example:**
+
+```rust
+use ricemath_linalg_small::{Ratio, spaces::nullspace_integer};
+let z = Ratio { numerator: 0, denominator: 1 };
+let (mut work, mut out) = ([z; 4], [0_i128; 4]);
+assert_eq!(nullspace_integer(&[3, 2], 1, 2, &mut work, &mut out), Ok(1));
+assert_eq!(out[..2], [-2, 3]);
+```
+
+### column_space
+
+**In plain words:** A basis of the column space: the pivot columns of `a`. Gives the rank.
+
+**Call:** `column_space(a, rows, columns, work, out)`
+
+**Inputs:** `out`: at least `rank * rows` `i64` items.
+
+**It fails when:** As `nullspace`.
+
+**Example:**
+
+```rust
+use ricemath_linalg_small::{Ratio, spaces::column_space};
+let z = Ratio { numerator: 0, denominator: 1 };
+let (mut work, mut out) = ([z; 6], [0; 6]);
+assert_eq!(column_space(&[1, 2, 3, 2, 4, 6], 2, 3, &mut work, &mut out), Ok(1));
+assert_eq!(out[..2], [1, 2]);
+```
+
+### row_space
+
+**In plain words:** A basis of the row space: the non-zero rows of the reduced form. Gives the rank.
+
+**Call:** `row_space(a, rows, columns, work, out)`
+
+**Inputs:** `out`: at least `rank * columns` `Ratio` items.
+
+**It fails when:** As `nullspace`.
+
+**Example:**
+
+```rust
+use ricemath_linalg_small::{Ratio, spaces::row_space};
+let z = Ratio { numerator: 0, denominator: 1 };
+let (mut work, mut out) = ([z; 6], [z; 6]);
+assert_eq!(row_space(&[2, 4, 6, 1, 2, 3], 2, 3, &mut work, &mut out), Ok(1));
+```
+
+### rank_nullity
+
+**In plain words:** The rank and the nullity.
+
+**Call:** `rank_nullity(a, rows, columns, work)`
+
+**Inputs:** `work`: at least `rows * columns` `i128` items.
+
+**It fails when:** As `rank`.
+
+**Example:**
+
+```rust
+use ricemath_linalg_small::spaces::rank_nullity;
+assert_eq!(rank_nullity(&[1, 2, 3, 2, 4, 6], 2, 3, &mut [0; 6]), Ok((1, 2)));
+```
+
+### solve_general
+
+**In plain words:** The general solution of `A x = b`: a particular solution (free unknowns 0) and a null space basis, or `Inconsistent`.
+
+**Call:** `solve_general(a, rows, columns, b, work, particular, out)`
+
+**Inputs:** `work`: at least `rows * (columns + 1)` `Ratio` items. `particular`: `columns` items. `out`: `nullity * columns` items.
+
+**It fails when:** `Length`; `InvalidInput` for an empty matrix; `Overflow`.
+
+**Example:**
+
+```rust
+use ricemath_linalg_small::{Ratio, spaces::{GeneralSolution, solve_general}};
+let z = Ratio { numerator: 0, denominator: 1 };
+let (mut work, mut p, mut basis) = ([z; 8], [z; 3], [z; 6]);
+let got = solve_general(&[1, 2, 3, 2, 4, 6], 2, 3, &[6, 12], &mut work, &mut p, &mut basis);
+assert_eq!(got, Ok(GeneralSolution::Solution { nullity: 2 }));
+```
+
+### least_squares_exact
+
+**In plain words:** The exact least-squares solution from the normal equations `A'A x = A'b`.
+
+**Call:** `least_squares_exact(a, rows, columns, b, gram, work, out)`
+
+**Inputs:** `gram`: at least `columns * columns + columns` `i64` items. `work`: at least `columns * (columns + 2)` `i128` items. `out`: `columns` `Ratio` items.
+
+**It fails when:** `Length`; `InvalidInput`; `RankDeficient`; `Overflow`.
+
+**Example:**
+
+```rust
+use ricemath_linalg_small::{Ratio, spaces::least_squares_exact};
+let z = Ratio { numerator: 0, denominator: 1 };
+let (mut gram, mut work, mut out) = ([0; 6], [0; 8], [z; 2]);
+least_squares_exact(&[1, 0, 1, 1, 1, 2], 3, 2, &[1, 2, 4], &mut gram, &mut work, &mut out).unwrap();
+// x = (5/6, 3/2)
+```
+
+### residual_exact
+
+**In plain words:** The residual `b - A x` and its squared norm.
+
+**Call:** `residual_exact(a, rows, columns, b, x, out)`
+
+**Inputs:** `out`: at least `rows` `Ratio` items.
+
+**It fails when:** `Length`; `Overflow`.
+
+**Example:**
+
+```rust
+use ricemath_linalg_small::{Ratio, spaces::residual_exact};
+let z = Ratio { numerator: 0, denominator: 1 };
+let x = [Ratio { numerator: 5, denominator: 6 }, Ratio { numerator: 3, denominator: 2 }];
+let mut out = [z; 3];
+assert_eq!(residual_exact(&[1, 0, 1, 1, 1, 2], 3, 2, &[1, 2, 4], &x, &mut out), Ok(Ratio { numerator: 1, denominator: 6 }));
+```
+
+### projection_matrix
+
+**In plain words:** The projection matrix `A (A'A)^-1 A'`.
+
+**Call:** `projection_matrix(a, rows, columns, gram, work, out)`
+
+**Inputs:** `gram`: `columns * columns` `i64` items. `work`: at least `3 * columns * columns + rows * columns` `Ratio` items. `out`: `rows * rows` items.
+
+**It fails when:** `Length`; `InvalidInput`; `RankDeficient`; `Overflow`.
+
+**Example:**
+
+```rust
+use ricemath_linalg_small::{Ratio, spaces::projection_matrix};
+let z = Ratio { numerator: 0, denominator: 1 };
+let (mut gram, mut work, mut out) = ([0; 1], [z; 5], [z; 4]);
+projection_matrix(&[1, 1], 2, 1, &mut gram, &mut work, &mut out).unwrap();
+// every entry is 1/2
+```
+
+
 <!-- user-page -->

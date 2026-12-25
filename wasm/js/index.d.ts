@@ -23,3 +23,39 @@ export function characteristicPolynomial(a: IntegerArray, n: number): bigint[];
 export function rank(a: IntegerArray, rows: number, columns: number): number;
 /** Row-major reduced fractions. Throws LinalgError on invalid input or overflow. */
 export function rref(a: IntegerArray, rows: number, columns: number): { rank: number; entries: Ratio[] };
+/** Exact inverse, row-major reduced fractions. Throws LinalgError on invalid input, overflow or singularity. */
+export function inverse(a: IntegerArray, n: number): Ratio[];
+/** Exact inverse and determinant. Throws LinalgError on invalid input, overflow or singularity. */
+export function inverseWithDeterminant(a: IntegerArray, n: number): { inverse: Ratio[]; determinant: bigint };
+/** Matrix power; a negative power uses the inverse. Throws LinalgError on invalid input, overflow or singularity. */
+export function matrixPower(a: IntegerArray, n: number, power: number | bigint): Ratio[];
+/** Trace. Throws LinalgError on invalid input or overflow. */
+export function trace(a: IntegerArray, n: number): bigint;
+/** Transpose, row-major. Throws LinalgError on invalid input. */
+export function transpose(a: IntegerArray, rows: number, columns: number): bigint[];
+/** Product of a rows by k matrix and a k by c matrix. Throws LinalgError on invalid input or overflow. */
+export function multiply(a: IntegerArray, b: IntegerArray, rows: number, k: number): bigint[];
+/** The n by n identity matrix. Throws LinalgError when n is 0. */
+export function identity(n: number): bigint[];
+/** Whether the matrix is symmetric. Throws LinalgError on invalid input. */
+export function isSymmetric(a: IntegerArray, n: number): boolean;
+/** Whether the matrix is symmetric positive definite, exactly. Throws LinalgError on invalid input or overflow. */
+export function isPositiveDefiniteExact(a: IntegerArray, n: number): boolean;
+/** Null space basis, one vector of fractions per free column. Throws LinalgError on invalid input or overflow. */
+export function nullspace(a: IntegerArray, rows: number, columns: number): Ratio[][];
+/** Null space basis with coprime integer entries. Throws LinalgError on invalid input or overflow. */
+export function nullspaceInteger(a: IntegerArray, rows: number, columns: number): bigint[][];
+/** Column space basis: the pivot columns. Throws LinalgError on invalid input or overflow. */
+export function columnSpace(a: IntegerArray, rows: number, columns: number): bigint[][];
+/** Row space basis: the non-zero rows of the reduced form. Throws LinalgError on invalid input or overflow. */
+export function rowSpace(a: IntegerArray, rows: number, columns: number): Ratio[][];
+/** Rank and nullity. Throws LinalgError on invalid input or overflow. */
+export function rankNullity(a: IntegerArray, rows: number, columns: number): { rank: number; nullity: number };
+/** General solution of A x = b, or null when inconsistent. Throws LinalgError on invalid input or overflow. */
+export function solveGeneral(a: IntegerArray, rows: number, columns: number, b: IntegerArray): { particular: Ratio[]; nullspaceBasis: Ratio[][]; nullity: number } | null;
+/** Exact least squares. Throws LinalgError (kind RankDeficient) without full column rank. */
+export function leastSquaresExact(a: IntegerArray, rows: number, columns: number, b: IntegerArray): Ratio[];
+/** Exact residual and squared norm. Throws LinalgError on invalid input or overflow. */
+export function residualExact(a: IntegerArray, rows: number, columns: number, b: IntegerArray, x: { numerator: number | bigint; denominator: number | bigint }[]): { residual: Ratio[]; squaredNorm: Ratio };
+/** Projection matrix onto the column space. Throws LinalgError (kind RankDeficient) without full column rank. */
+export function projectionMatrix(a: IntegerArray, rows: number, columns: number): Ratio[];

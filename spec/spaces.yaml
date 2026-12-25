@@ -1,0 +1,43 @@
+name: spaces
+module: src/spaces.rs
+status: implemented
+functions:
+  - nullspace
+  - nullspace_integer
+  - column_space
+  - row_space
+  - rank_nullity
+  - solve_general
+  - least_squares_exact
+  - residual_exact
+  - projection_matrix
+signatures: |
+  pub fn nullspace(a: &[i64], rows: usize, columns: usize, work: &mut [Ratio], out: &mut [Ratio]) -> Result<usize, Error>
+  pub fn nullspace_integer(a: &[i64], rows: usize, columns: usize, work: &mut [Ratio], out: &mut [i128]) -> Result<usize, Error>
+  pub fn column_space(a: &[i64], rows: usize, columns: usize, work: &mut [Ratio], out: &mut [i64]) -> Result<usize, Error>
+  pub fn row_space(a: &[i64], rows: usize, columns: usize, work: &mut [Ratio], out: &mut [Ratio]) -> Result<usize, Error>
+  pub fn rank_nullity(a: &[i64], rows: usize, columns: usize, work: &mut [i128]) -> Result<(usize, usize), Error>
+  pub fn solve_general(a: &[i64], rows: usize, columns: usize, b: &[i64], work: &mut [Ratio], particular: &mut [Ratio], basis: &mut [Ratio]) -> Result<GeneralSolution, Error>
+  pub fn least_squares_exact(a: &[i64], rows: usize, columns: usize, b: &[i64], gram: &mut [i64], work: &mut [i128], out: &mut [Ratio]) -> Result<(), Error>
+  pub fn residual_exact(a: &[i64], rows: usize, columns: usize, b: &[i64], x: &[Ratio], out: &mut [Ratio]) -> Result<Ratio, Error>
+  pub fn projection_matrix(a: &[i64], rows: usize, columns: usize, gram: &mut [i64], work: &mut [Ratio], out: &mut [Ratio]) -> Result<(), Error>
+
+summary: "Exact null space, column space, row space, general solution and least squares."
+fixture: "tests/fixtures/spaces.tsv function=nullspace_integer, rank_nullity, least_squares"
+formula: "Reduced row echelon form R: one null vector per free column f (1 at f, -R[i][f] at the pivot column of row i); column space is the pivot columns of A; least squares solves A'A x = A'b exactly."
+range_note: "work needs rows*columns Ratio (rows*(columns+1) for solve_general). Error::Length, InvalidInput for an empty matrix, RankDeficient, Overflow. No float and no uncertainty forms."
+citations:
+  - source: "Gauss-Jordan elimination (textbook; derived for this task, not read from a library)"
+    locator: "missing"
+    read: via LINALGSMALL-INVERSE-NULLSPACE-AND-EXACT-LEAST-SQUARES-RS
+validation:
+  - route: S
+    what: "The generator computes null spaces, ranks and least squares with Python Fraction elimination; the crate must give the same rows"
+    test: tests/spaces.rs
+  - route: P
+    what: "A times each null vector is 0; A' times the residual is 0; input rules give an error"
+    test: tests/spaces.rs
+types:
+  - i64 (input matrix)
+  - i128 (work, output)
+  - Ratio (exact fraction, work and output)

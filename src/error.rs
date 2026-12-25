@@ -29,6 +29,8 @@ pub enum Error {
     },
     /// The matrix has determinant 0, so the system has no single solution.
     Singular,
+    /// The matrix does not have full column rank, so the result does not exist.
+    RankDeficient,
     /// The writer that the caller gave reported an error.
     Write,
 }
@@ -44,6 +46,7 @@ impl fmt::Display for Error {
             } => write!(f, "{name}: length {found}, expected {expected}"),
             Self::Overflow { function } => write!(f, "{function}: the value does not fit"),
             Self::Singular => f.write_str("a: the matrix is singular"),
+            Self::RankDeficient => f.write_str("a: the matrix does not have full column rank"),
             Self::Write => f.write_str("the writer reported an error"),
         }
     }
