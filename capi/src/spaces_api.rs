@@ -3,10 +3,12 @@
 //! Every function has the same shape. Results are rationals (an integer has denominator 1) in
 //! `out`; `counts[0]` is the primary count and `counts[1]` the number of rationals written.
 //! The boundary allocates its own work memory.
-use super::{Detail, Fault, Input, Integer, Matrix, Rational, Rationals, describe, input, validate};
+use super::{
+    Detail, Fault, Input, Integer, Matrix, Rational, Rationals, describe, input, validate,
+};
 use core::{mem, slice};
 use ricemath_linalg_small::{
-    Error, Ratio,
+    Ratio,
     inverse::{
         identity, inverse, inverse_with_determinant, is_positive_definite_exact, is_symmetric,
         matrix_power, multiply, trace, transpose,
@@ -126,7 +128,12 @@ fn spaces(c: &Call, a: &[i64]) -> Result<Done, Fault> {
         _ => {
             let mut wide_work = vec![0_i128; len];
             let (rank, nullity) = rank_nullity(a, r, n, &mut wide_work)?;
-            (vec![whole(nullity as i128)], rank)
+            (
+                vec![whole(
+                    i128::try_from(nullity).map_err(|_| Fault(3, "a", "size overflow"))?,
+                )],
+                rank,
+            )
         }
     })
 }
@@ -146,7 +153,7 @@ fn fitting(c: &Call, a: &[i64], b: &[i64]) -> Result<Done, Fault> {
                     all.extend(ratios(&first(&basis, size(nullity, n)?)?));
                     (all, nullity + 1)
                 }
-                _ => (Vec::new(), 0),
+                GeneralSolution::Inconsistent => (Vec::new(), 0),
             }
         }
         Op::LeastSquares => {
@@ -165,7 +172,9 @@ fn fitting(c: &Call, a: &[i64], b: &[i64]) -> Result<Done, Fault> {
 }
 fn compute(c: &Call) -> Result<Done, Fault> {
     // SAFETY: the entry point validated size and alignment; the caller guarantees readable memory.
-    let (a, b) = unsafe { (input(c.a.data, c.a.len), input(c.b.data, c.b.len)) };
+    let a = unsafe { input(c.a.data, c.a.len) };
+    // SAFETY: as above, for the right side.
+    let b = unsafe { input(c.b.data, c.b.len) };
     if size(c.a.rows, c.a.columns)? != c.a.len && !matches!(c.op, Op::Identity) {
         return Err(Fault(2, "a", "wrong length"));
     }
@@ -176,7 +185,6 @@ fn compute(c: &Call) -> Result<Done, Fault> {
             let mut work = vec![ZERO; size(5, len)?];
             let mut out = vec![ZERO; len];
             let mut all;
-            let mut extra = 0;
             match c.op {
                 Op::Inverse => {
                     inverse(a, k, &mut work, &mut out)?;
@@ -184,16 +192,15 @@ fn compute(c: &Call) -> Result<Done, Fault> {
                 }
                 Op::InverseDet => {
                     let mut det_work = vec![0_i128; len];
-                    extra = inverse_with_determinant(a, k, &mut work, &mut det_work, &mut out)?;
+                    let det = inverse_with_determinant(a, k, &mut work, &mut det_work, &mut out)?;
                     all = ratios(&out);
-                    all.push(whole(extra));
+                    all.push(whole(det));
                 }
                 _ => {
                     matrix_power(a, k, c.param, &mut work, &mut out)?;
                     all = ratios(&out);
                 }
             }
-            let _ = extra;
             (all, 0)
         }
         Op::Trace => (vec![whole(trace(a, square(c)?)?)], 0),
@@ -218,12 +225,15 @@ fn compute(c: &Call) -> Result<Done, Fault> {
         Op::Symmetric => (Vec::new(), usize::from(is_symmetric(a, square(c)?)?)),
         Op::PosDef => {
             let mut work = vec![ZERO; len];
-            (Vec::new(), usize::from(is_positive_definite_exact(a, square(c)?, &mut work)?))
+            (
+                Vec::new(),
+                usize::from(is_positive_definite_exact(a, square(c)?, &mut work)?),
+            )
         }
         Op::Null | Op::NullInt | Op::ColSpace | Op::RowSpace | Op::RankNullity => spaces(c, a)?,
         Op::Residual => {
             // SAFETY: validated like the other inputs; the caller guarantees readable memory.
-            let raw = unsafe { slice::from_raw_parts(c.x.data.cast_const(), if c.x.len == 0 { 0 } else { c.x.len }) };
+            let raw = unsafe { slice::from_raw_parts(c.x.data.cast_const(), c.x.len) };
             let x: Vec<Ratio> = raw
                 .iter()
                 .map(|v| Ratio {
@@ -250,10 +260,9 @@ fn finish(c: &Call, done: Done) -> Result<(), Fault> {
         unsafe { c.out.data.wrapping_add(i).write(*v) };
     }
     // SAFETY: counts was validated for two writable items.
-    unsafe {
-        c.counts.write(count);
-        c.counts.wrapping_add(1).write(values.len());
-    }
+    unsafe { c.counts.write(count) };
+    // SAFETY: as above, for the second item.
+    unsafe { c.counts.wrapping_add(1).write(values.len()) };
     Ok(())
 }
 fn run(c: Call) -> Result<(), Fault> {
@@ -302,7 +311,15 @@ pub unsafe extern "C" fn rm_linalgsmall_inverse(
     counts: *mut usize,
     detail: *mut Detail,
 ) -> i32 {
-    let call = Call { a, b, x, param, out, counts, op: Op::Inverse };
+    let call = Call {
+        a,
+        b,
+        x,
+        param,
+        out,
+        counts,
+        op: Op::Inverse,
+    };
     // SAFETY: The caller guarantees the documented buffer contract.
     unsafe { execute(call, detail) }
 }
@@ -324,7 +341,15 @@ pub unsafe extern "C" fn rm_linalgsmall_inverse_with_determinant(
     counts: *mut usize,
     detail: *mut Detail,
 ) -> i32 {
-    let call = Call { a, b, x, param, out, counts, op: Op::InverseDet };
+    let call = Call {
+        a,
+        b,
+        x,
+        param,
+        out,
+        counts,
+        op: Op::InverseDet,
+    };
     // SAFETY: The caller guarantees the documented buffer contract.
     unsafe { execute(call, detail) }
 }
@@ -346,7 +371,15 @@ pub unsafe extern "C" fn rm_linalgsmall_matrix_power(
     counts: *mut usize,
     detail: *mut Detail,
 ) -> i32 {
-    let call = Call { a, b, x, param, out, counts, op: Op::Power };
+    let call = Call {
+        a,
+        b,
+        x,
+        param,
+        out,
+        counts,
+        op: Op::Power,
+    };
     // SAFETY: The caller guarantees the documented buffer contract.
     unsafe { execute(call, detail) }
 }
@@ -368,7 +401,15 @@ pub unsafe extern "C" fn rm_linalgsmall_trace(
     counts: *mut usize,
     detail: *mut Detail,
 ) -> i32 {
-    let call = Call { a, b, x, param, out, counts, op: Op::Trace };
+    let call = Call {
+        a,
+        b,
+        x,
+        param,
+        out,
+        counts,
+        op: Op::Trace,
+    };
     // SAFETY: The caller guarantees the documented buffer contract.
     unsafe { execute(call, detail) }
 }
@@ -390,7 +431,15 @@ pub unsafe extern "C" fn rm_linalgsmall_transpose(
     counts: *mut usize,
     detail: *mut Detail,
 ) -> i32 {
-    let call = Call { a, b, x, param, out, counts, op: Op::Transpose };
+    let call = Call {
+        a,
+        b,
+        x,
+        param,
+        out,
+        counts,
+        op: Op::Transpose,
+    };
     // SAFETY: The caller guarantees the documented buffer contract.
     unsafe { execute(call, detail) }
 }
@@ -412,7 +461,15 @@ pub unsafe extern "C" fn rm_linalgsmall_multiply(
     counts: *mut usize,
     detail: *mut Detail,
 ) -> i32 {
-    let call = Call { a, b, x, param, out, counts, op: Op::Multiply };
+    let call = Call {
+        a,
+        b,
+        x,
+        param,
+        out,
+        counts,
+        op: Op::Multiply,
+    };
     // SAFETY: The caller guarantees the documented buffer contract.
     unsafe { execute(call, detail) }
 }
@@ -434,7 +491,15 @@ pub unsafe extern "C" fn rm_linalgsmall_identity(
     counts: *mut usize,
     detail: *mut Detail,
 ) -> i32 {
-    let call = Call { a, b, x, param, out, counts, op: Op::Identity };
+    let call = Call {
+        a,
+        b,
+        x,
+        param,
+        out,
+        counts,
+        op: Op::Identity,
+    };
     // SAFETY: The caller guarantees the documented buffer contract.
     unsafe { execute(call, detail) }
 }
@@ -456,7 +521,15 @@ pub unsafe extern "C" fn rm_linalgsmall_is_symmetric(
     counts: *mut usize,
     detail: *mut Detail,
 ) -> i32 {
-    let call = Call { a, b, x, param, out, counts, op: Op::Symmetric };
+    let call = Call {
+        a,
+        b,
+        x,
+        param,
+        out,
+        counts,
+        op: Op::Symmetric,
+    };
     // SAFETY: The caller guarantees the documented buffer contract.
     unsafe { execute(call, detail) }
 }
@@ -478,7 +551,15 @@ pub unsafe extern "C" fn rm_linalgsmall_is_positive_definite_exact(
     counts: *mut usize,
     detail: *mut Detail,
 ) -> i32 {
-    let call = Call { a, b, x, param, out, counts, op: Op::PosDef };
+    let call = Call {
+        a,
+        b,
+        x,
+        param,
+        out,
+        counts,
+        op: Op::PosDef,
+    };
     // SAFETY: The caller guarantees the documented buffer contract.
     unsafe { execute(call, detail) }
 }
@@ -500,7 +581,15 @@ pub unsafe extern "C" fn rm_linalgsmall_nullspace(
     counts: *mut usize,
     detail: *mut Detail,
 ) -> i32 {
-    let call = Call { a, b, x, param, out, counts, op: Op::Null };
+    let call = Call {
+        a,
+        b,
+        x,
+        param,
+        out,
+        counts,
+        op: Op::Null,
+    };
     // SAFETY: The caller guarantees the documented buffer contract.
     unsafe { execute(call, detail) }
 }
@@ -522,7 +611,15 @@ pub unsafe extern "C" fn rm_linalgsmall_nullspace_integer(
     counts: *mut usize,
     detail: *mut Detail,
 ) -> i32 {
-    let call = Call { a, b, x, param, out, counts, op: Op::NullInt };
+    let call = Call {
+        a,
+        b,
+        x,
+        param,
+        out,
+        counts,
+        op: Op::NullInt,
+    };
     // SAFETY: The caller guarantees the documented buffer contract.
     unsafe { execute(call, detail) }
 }
@@ -544,7 +641,15 @@ pub unsafe extern "C" fn rm_linalgsmall_column_space(
     counts: *mut usize,
     detail: *mut Detail,
 ) -> i32 {
-    let call = Call { a, b, x, param, out, counts, op: Op::ColSpace };
+    let call = Call {
+        a,
+        b,
+        x,
+        param,
+        out,
+        counts,
+        op: Op::ColSpace,
+    };
     // SAFETY: The caller guarantees the documented buffer contract.
     unsafe { execute(call, detail) }
 }
@@ -566,7 +671,15 @@ pub unsafe extern "C" fn rm_linalgsmall_row_space(
     counts: *mut usize,
     detail: *mut Detail,
 ) -> i32 {
-    let call = Call { a, b, x, param, out, counts, op: Op::RowSpace };
+    let call = Call {
+        a,
+        b,
+        x,
+        param,
+        out,
+        counts,
+        op: Op::RowSpace,
+    };
     // SAFETY: The caller guarantees the documented buffer contract.
     unsafe { execute(call, detail) }
 }
@@ -588,7 +701,15 @@ pub unsafe extern "C" fn rm_linalgsmall_rank_nullity(
     counts: *mut usize,
     detail: *mut Detail,
 ) -> i32 {
-    let call = Call { a, b, x, param, out, counts, op: Op::RankNullity };
+    let call = Call {
+        a,
+        b,
+        x,
+        param,
+        out,
+        counts,
+        op: Op::RankNullity,
+    };
     // SAFETY: The caller guarantees the documented buffer contract.
     unsafe { execute(call, detail) }
 }
@@ -610,7 +731,15 @@ pub unsafe extern "C" fn rm_linalgsmall_solve_general(
     counts: *mut usize,
     detail: *mut Detail,
 ) -> i32 {
-    let call = Call { a, b, x, param, out, counts, op: Op::General };
+    let call = Call {
+        a,
+        b,
+        x,
+        param,
+        out,
+        counts,
+        op: Op::General,
+    };
     // SAFETY: The caller guarantees the documented buffer contract.
     unsafe { execute(call, detail) }
 }
@@ -632,7 +761,15 @@ pub unsafe extern "C" fn rm_linalgsmall_least_squares_exact(
     counts: *mut usize,
     detail: *mut Detail,
 ) -> i32 {
-    let call = Call { a, b, x, param, out, counts, op: Op::LeastSquares };
+    let call = Call {
+        a,
+        b,
+        x,
+        param,
+        out,
+        counts,
+        op: Op::LeastSquares,
+    };
     // SAFETY: The caller guarantees the documented buffer contract.
     unsafe { execute(call, detail) }
 }
@@ -654,7 +791,15 @@ pub unsafe extern "C" fn rm_linalgsmall_residual_exact(
     counts: *mut usize,
     detail: *mut Detail,
 ) -> i32 {
-    let call = Call { a, b, x, param, out, counts, op: Op::Residual };
+    let call = Call {
+        a,
+        b,
+        x,
+        param,
+        out,
+        counts,
+        op: Op::Residual,
+    };
     // SAFETY: The caller guarantees the documented buffer contract.
     unsafe { execute(call, detail) }
 }
@@ -676,7 +821,15 @@ pub unsafe extern "C" fn rm_linalgsmall_projection_matrix(
     counts: *mut usize,
     detail: *mut Detail,
 ) -> i32 {
-    let call = Call { a, b, x, param, out, counts, op: Op::Projection };
+    let call = Call {
+        a,
+        b,
+        x,
+        param,
+        out,
+        counts,
+        op: Op::Projection,
+    };
     // SAFETY: The caller guarantees the documented buffer contract.
     unsafe { execute(call, detail) }
 }
