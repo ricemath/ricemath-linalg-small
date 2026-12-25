@@ -339,6 +339,38 @@ It prints `polynomial=1,-4,3`. This is `x^2 - 4x + 3`.
 
 **Method:** The method of Faddeev and LeVerrier. Every division is exact.
 
+## Inverse, null space and exact least squares
+
+The child package `Ricemath_Linalg_Small.Spaces` has 18 procedures that port the Rust modules `inverse` and `spaces`. Matrices are `Int64_Array` in row order. A fraction result is a `Ratio_Array` that you give. You also give all work memory: there is no heap use. Matrices have no physical unit. The tests read `tests/fixtures/spaces.tsv` in place.
+
+| Rust | Ada procedure | Result record |
+|---|---|---|
+| `inverse` | `Inverse (A, N, Work, Output, Result)` | `Unit_Result` |
+| `inverse_with_determinant` | `Inverse_With_Determinant` | `Int128_Result` (the determinant) |
+| `matrix_power` | `Matrix_Power` | `Unit_Result` |
+| `trace` | `Trace` | `Int128_Result` |
+| `transpose`, `multiply`, `identity` | `Transpose`, `Multiply`, `Identity` | `Unit_Result` |
+| `is_symmetric`, `is_positive_definite_exact` | `Is_Symmetric`, `Is_Positive_Definite_Exact` | `Boolean_Result` |
+| `nullspace`, `nullspace_integer` | `Nullspace`, `Nullspace_Integer` | `Count_Result` (the nullity) |
+| `column_space`, `row_space` | `Column_Space`, `Row_Space` | `Count_Result` (the rank) |
+| `rank_nullity` | `Rank_Nullity` | `Rank_Nullity_Result` (`Rank`, `Nullity`) |
+| `solve_general` | `Solve_General` | `General_Solution_Result` (`Consistent`, `Nullity`) |
+| `least_squares_exact` | `Least_Squares_Exact` | `Unit_Result` |
+| `residual_exact` | `Residual_Exact` | `Ratio_Result` (the squared norm) |
+| `projection_matrix` | `Projection_Matrix` | `Unit_Result` |
+
+The work sizes are those of the Rust functions: `Inverse` needs `2 * N * N` fractions, `Matrix_Power` needs `5 * N * N`. When `Consistent` is false, the system has no solution.
+
+**Errors:** `Invalid_Input` for an empty matrix, `Length` for a wrong array length, `Singular` for the inverse of a singular matrix, `Rank_Deficient` when the columns of `A` depend on each other, and `Overflow` when a value does not fit in 128 bits.
+
+**Example:** the inverse of `1 2 / 3 4`.
+
+```ada
+   Inverse ([1, 2, 3, 4], 2, Work, Output, Result);
+```
+
+It gives the entries `-2/1`, `1/1`, `3/2` and `-1/2`. The test `Spaces_Tests` checks the line `-2,1,3/2,-1/2`.
+
 ## Errors
 
 No function raises an exception. A call sets `Result.Ok` to false and puts an `Error` in `Result.Failure`. `Failure.Kind` is one of these:
@@ -348,8 +380,9 @@ No function raises an exception. A call sets `Result.Ok` to false and puts an `E
 | `Invalid_Input` | An argument breaks a rule. | `name: reason` |
 | `Length` | An array has the wrong length. | `name: length found, expected expected` |
 | `Overflow` | A value does not fit in 128 bits. | `function: the value does not fit` |
-| `Singular` | The matrix is singular. Only `Solve` gives it. | `a: the matrix is singular` |
+| `Singular` | The matrix is singular. `Solve` and `Spaces` give it. | `a: the matrix is singular` |
 | `Writer_Failed` | A writer reported an error. | `the writer reported an error` |
+| `Rank_Deficient` | The columns of the matrix depend on each other. Only `Spaces` gives it. | `a: the matrix does not have full column rank` |
 
 The texts are the same as the `Display` texts of the Rust crate. A function that returns an error leaves its output buffer as it was where that costs nothing.
 

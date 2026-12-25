@@ -78,8 +78,8 @@ var ErrRankDeficient = errors.New("rank deficient matrix")
 // RankDeficientError reports a matrix whose columns depend on each other.
 type RankDeficientError struct{}
 
-// Error returns "a: the matrix has no full column rank". It cannot fail.
-func (*RankDeficientError) Error() string { return "a: the matrix has no full column rank" }
+// Error returns "a: the matrix does not have full column rank". It cannot fail.
+func (*RankDeficientError) Error() string { return "a: the matrix does not have full column rank" }
 
 // Is matches only ErrRankDeficient. It cannot fail.
 func (*RankDeficientError) Is(target error) bool { return target == ErrRankDeficient }
