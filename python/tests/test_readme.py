@@ -22,7 +22,7 @@ def test_every_example_prints_its_output() -> None:
             continue
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            exec(compile(code, "README.md", "exec"), {})  # noqa: S102 - the page is part of this repository
+            exec(compile(code, "README.md", "exec"), {})
         assert out.getvalue().strip() == expected.strip()
 
 

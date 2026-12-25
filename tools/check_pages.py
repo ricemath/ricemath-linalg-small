@@ -57,7 +57,8 @@ def self_test() -> None:
     assert not check_page("### trace\n\nThe sum.\n\nNot in this language: `inverse`.\n", funcs)
     assert len(check_page("### trace\n\n**In plain words:** The sum.\n", funcs)) == 1
     assert len(check_page(good.replace("The sum.", "A sum.", 1), funcs)) == 1
-    assert not check_page("### rmc_trace(a)\n\nThe sum.\n\nNot in this language: `Inverse`.\n", funcs)
+    renamed = "### rmc_trace(a)\n\nThe sum.\n\nNot in this language: `Inverse`.\n"
+    assert not check_page(renamed, funcs)
     assert len(check_page("", funcs)) == 2
 
 
