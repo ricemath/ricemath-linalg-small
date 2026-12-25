@@ -140,9 +140,9 @@ func MatrixPower(a []int64, n int, power int64, out []Ratio) error {
 	}
 	var e uint64
 	if power < 0 {
-		e = uint64(-(power + 1)) + 1
+		e = uint64(-(power + 1)) + 1 //nolint:gosec // -(power+1) is not negative
 	} else {
-		e = uint64(power)
+		e = uint64(power) //nolint:gosec // power is not negative
 	}
 	for e > 0 {
 		if e&1 == 1 {
