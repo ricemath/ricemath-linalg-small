@@ -88,8 +88,7 @@ is
    --  uses the inverse. Work holds at least 5 * N * N items, Output at least
    --  N * N. Units: none. Errors: as Inverse.
 
-   procedure Trace
-     (A : Int64_Array; N : Natural; Result : out Int128_Result);
+   procedure Trace (A : Int64_Array; N : Natural; Result : out Int128_Result);
    --  The sum of the diagonal of the N by N matrix A.
    --  Errors: Length ("a"); Overflow ("inverse").
 
