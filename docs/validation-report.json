@@ -4,5 +4,11 @@
   {"name":"determinant","type":"exact","rows":82,"error_rows":1,"worst":0},
   {"name":"rank","type":"exact","rows":101,"error_rows":0,"worst":0},
   {"name":"rref","type":"exact","rows":101,"error_rows":0,"worst":0},
-  {"name":"solve","type":"exact","rows":81,"error_rows":9,"worst":0}
+  {"name":"solve","type":"exact","rows":81,"error_rows":9,"worst":0},
+  {"name":"inverse","type":"exact","rows":25,"error_rows":5,"worst":0},
+  {"name":"is_positive_definite_exact","type":"exact","rows":24,"error_rows":0,"worst":0},
+  {"name":"least_squares_exact","type":"exact","rows":11,"error_rows":1,"worst":0},
+  {"name":"nullspace_integer","type":"exact","rows":41,"error_rows":0,"worst":0},
+  {"name":"rank_nullity","type":"exact","rows":41,"error_rows":0,"worst":0},
+  {"name":"residual_exact","type":"exact","rows":11,"error_rows":1,"worst":0}
 ]
