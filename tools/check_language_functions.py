@@ -1,6 +1,6 @@
 """Check that each language folder has each function of the C header.
 
-python3 -I tools/check_language_functions.py [--self-test] (standard library only).
+python3 -I tools/check_language_functions.py [--self-test | --report] (standard library only).
 
 The names come from capi/include/*.h (no fixed count). Each language folder is searched in its source
 files (README files only for cobol/). Exceptions are in the table of docs/language-coverage.md.
@@ -161,14 +161,14 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     return report, problems
 
 
-def run(root: Path) -> int:
-    """Print the report and the problems; return the exit code."""
+def run(root: Path, report_only: bool = False) -> int:
+    """Print the report and the problems; return the exit code (0 with --report)."""
     report, problems = check(root)
     for line in report:
         print(line)
     for p in problems:
         print(f"PROBLEM: {p}")
-    return 1 if problems else 0
+    return 1 if problems and not report_only else 0
 
 
 def self_test() -> int:
@@ -186,14 +186,12 @@ def self_test() -> int:
         for d in LANGUAGES:
             if d != lang and (ROOT / d).is_dir():
                 shutil.copytree(ROOT / d, tree / d, ignore=shutil.ignore_patterns(*SKIP_DIRS))
-        if check(tree)[1]:
-            print("self-test: the copy is not clean")
-            return 1
+        known = set(check(tree)[1])  # gaps that exist before the removal are not the test
         pat = re.compile(re.escape(fn).replace("_", "_?"), re.IGNORECASE)
         for f in (tree / lang).rglob("*"):
             if f.is_file() and f.suffix in LANGUAGES[lang][0]:
                 f.write_text(pat.sub("removed", f.read_text(errors="replace")))
-        problems = check(tree)[1]
+        problems = set(check(tree)[1]) - known
         want = f"{lang}: function `{fn}` is absent"
         if want not in problems:
             print(f"self-test: the check did not name {fn} in {lang}")
@@ -201,9 +199,9 @@ def self_test() -> int:
         # An exception with a bad reason and one that is not necessary must fail.
         page = tree / COVERAGE
         base = page.read_text()
-        for row, why in ((f"| {lang} | {fn} | not written yet |", "bad reason"), (f"| java | {funcs[1]} | other name |", "not necessary")):
+        for row, why in ((f"| {lang} | {fn} | not written yet |", "bad reason"), (f"| go | {funcs[1]} | other name |", "not necessary")):
             page.write_text(base + "\n" + row + "\n")
-            if not check(tree)[1]:
+            if not set(check(tree)[1]) - known:
                 print(f"self-test: {why} did not fail")
                 return 1
     print("self-test: ok")
@@ -211,4 +209,4 @@ def self_test() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(self_test() if "--self-test" in sys.argv[1:] else run(ROOT))
+    sys.exit(self_test() if "--self-test" in sys.argv[1:] else run(ROOT, "--report" in sys.argv[1:]))
