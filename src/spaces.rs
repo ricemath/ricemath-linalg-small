@@ -131,6 +131,10 @@ fn check_matrix(a: &[i64], rows: usize, columns: usize, work_len: usize) -> Resu
 /// [`Error::InvalidInput`] for an empty matrix. [`Error::Length`] for wrong lengths.
 /// [`Error::Overflow`] when a value does not fit in `i128`.
 ///
+/// # References
+///
+/// - Method: `docs/methods/spaces.md#nullspace`.
+///
 /// # Examples
 /// ```
 /// use ricemath_linalg_small::{Ratio, spaces::nullspace};
@@ -158,6 +162,10 @@ pub fn nullspace(
 ///
 /// # Errors
 /// As [`nullspace`].
+///
+/// # References
+///
+/// - Method: `docs/methods/spaces.md#nullspace_integer`.
 ///
 /// # Examples
 /// ```
@@ -214,6 +222,10 @@ pub fn nullspace_integer(
 /// # Errors
 /// As [`nullspace`].
 ///
+/// # References
+///
+/// - Method: `docs/methods/spaces.md#column_space`.
+///
 /// # Examples
 /// ```
 /// use ricemath_linalg_small::{Ratio, spaces::column_space};
@@ -256,6 +268,10 @@ pub fn column_space(
 /// # Errors
 /// As [`nullspace`].
 ///
+/// # References
+///
+/// - Method: `docs/methods/spaces.md#row_space`.
+///
 /// # Examples
 /// ```
 /// use ricemath_linalg_small::{Ratio, spaces::row_space};
@@ -289,6 +305,10 @@ pub fn row_space(
 ///
 /// # Errors
 /// As [`rank`](crate::rank).
+///
+/// # References
+///
+/// - Method: `docs/methods/spaces.md#rank_nullity`.
 ///
 /// # Examples
 /// ```
@@ -325,6 +345,10 @@ pub enum GeneralSolution {
 /// # Errors
 /// [`Error::InvalidInput`] for an empty matrix. [`Error::Length`] for wrong lengths.
 /// [`Error::Overflow`] when a value does not fit in `i128`.
+///
+/// # References
+///
+/// - Method: `docs/methods/spaces.md#solve_general`.
 ///
 /// # Examples
 /// ```
@@ -398,6 +422,10 @@ pub fn solve_general(
 /// [`Error::InvalidInput`] for an empty matrix. [`Error::Length`] for wrong lengths.
 /// [`Error::RankDeficient`] when `A` has no full column rank. [`Error::Overflow`] when a value
 /// does not fit (the normal matrix must fit in `i64`).
+///
+/// # References
+///
+/// - Method: `docs/methods/spaces.md#least_squares_exact`.
 ///
 /// # Examples
 /// ```
@@ -479,6 +507,10 @@ pub fn least_squares_exact(
 /// # Errors
 /// [`Error::Length`] for wrong lengths, [`Error::Overflow`] when a value does not fit in `i128`.
 ///
+/// # References
+///
+/// - Method: `docs/methods/spaces.md#residual_exact`.
+///
 /// # Examples
 /// ```
 /// use ricemath_linalg_small::{Ratio, spaces::residual_exact};
@@ -530,6 +562,10 @@ pub fn residual_exact(
 /// [`Error::InvalidInput`] for an empty matrix. [`Error::Length`] for wrong lengths.
 /// [`Error::RankDeficient`] when `a` has no full column rank. [`Error::Overflow`] when a value
 /// does not fit.
+///
+/// # References
+///
+/// - Method: `docs/methods/spaces.md#projection_matrix`.
 ///
 /// # Examples
 /// ```

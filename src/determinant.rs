@@ -26,6 +26,11 @@ const OVERFLOW: Error = Error::Overflow {
 /// [`Error::Length`] when `a` does not have `n * n` items or `work` has fewer, and
 /// [`Error::Overflow`] when a product of two minors does not fit in `i128`.
 ///
+/// # References
+///
+/// - Method: `docs/methods/determinant.md#determinant`.
+/// - Work bareiss1968 (algorithm, locator missing, read none).
+///
 /// # Examples
 /// ```
 /// use ricemath_linalg_small::determinant::determinant;

@@ -1,0 +1,126 @@
+# One table for each public function. See docs/bibliography/README.md.
+
+["determinant"]
+kind = "algorithm"
+method = "docs/methods/determinant.md#determinant"
+refs = [{ work = "bareiss1968", locator = "missing", read = "none", role = "algorithm" }]
+note = "The method name comes from PROVENANCE.md, where it is recalled. No text of the paper was read."
+
+["rank"]
+kind = "algorithm"
+method = "docs/methods/echelon.md#rank"
+refs = [{ work = "bareiss1968", locator = "missing", read = "none", role = "algorithm" }]
+note = "The fraction-free elimination is recalled. No text of the paper was read."
+
+["rref"]
+kind = "derived"
+method = "docs/methods/echelon.md#rref"
+refs = []
+
+["inverse"]
+kind = "derived"
+method = "docs/methods/inverse.md#inverse"
+refs = []
+
+["inverse_with_determinant"]
+kind = "definition"
+method = "docs/methods/inverse.md#inverse_with_determinant"
+refs = []
+
+["matrix_power"]
+kind = "derived"
+method = "docs/methods/inverse.md#matrix_power"
+refs = []
+
+["trace"]
+kind = "definition"
+method = "docs/methods/inverse.md#trace"
+refs = []
+
+["transpose"]
+kind = "definition"
+method = "docs/methods/inverse.md#transpose"
+refs = []
+
+["multiply"]
+kind = "definition"
+method = "docs/methods/inverse.md#multiply"
+refs = []
+
+["identity"]
+kind = "definition"
+method = "docs/methods/inverse.md#identity"
+refs = []
+
+["is_symmetric"]
+kind = "definition"
+method = "docs/methods/inverse.md#is_symmetric"
+refs = []
+
+["is_positive_definite_exact"]
+kind = "textbook"
+method = "docs/methods/inverse.md#is_positive_definite_exact"
+refs = []
+note = "No source was read for the test: symmetric elimination without row swaps and all pivots above 0. No derivation is given yet."
+
+["characteristic_polynomial"]
+kind = "algorithm"
+method = "docs/methods/polynomial.md#characteristic_polynomial"
+refs = []
+note = "The Faddeev-LeVerrier method is named in PROVENANCE.md as recalled. No work is registered, because no text was read and no exact citation is known."
+
+["solve"]
+kind = "algorithm"
+method = "docs/methods/solve.md#solve"
+refs = [{ work = "bareiss1968", locator = "missing", read = "none", role = "algorithm" }]
+note = "The code eliminates above and below the pivot (fraction-free Gauss-Jordan form). The paper was not read."
+
+["adjugate"]
+kind = "definition"
+method = "docs/methods/solve.md#adjugate"
+refs = []
+
+["nullspace"]
+kind = "derived"
+method = "docs/methods/spaces.md#nullspace"
+refs = []
+
+["nullspace_integer"]
+kind = "derived"
+method = "docs/methods/spaces.md#nullspace_integer"
+refs = []
+
+["column_space"]
+kind = "derived"
+method = "docs/methods/spaces.md#column_space"
+refs = []
+
+["row_space"]
+kind = "derived"
+method = "docs/methods/spaces.md#row_space"
+refs = []
+
+["rank_nullity"]
+kind = "definition"
+method = "docs/methods/spaces.md#rank_nullity"
+refs = []
+
+["solve_general"]
+kind = "derived"
+method = "docs/methods/spaces.md#solve_general"
+refs = []
+
+["least_squares_exact"]
+kind = "derived"
+method = "docs/methods/spaces.md#least_squares_exact"
+refs = []
+
+["residual_exact"]
+kind = "definition"
+method = "docs/methods/spaces.md#residual_exact"
+refs = []
+
+["projection_matrix"]
+kind = "derived"
+method = "docs/methods/spaces.md#projection_matrix"
+refs = []

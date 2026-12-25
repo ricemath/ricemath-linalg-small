@@ -36,6 +36,8 @@ assert_eq!(determinant(&[3, 8, 4, 6], 2, &mut work), Ok(-14));
 - `inverse::inverse`, `inverse_with_determinant`, `matrix_power`, `trace`, `transpose`, `multiply`, `identity`, `is_symmetric`, `is_positive_definite_exact`
 - `spaces::nullspace`, `nullspace_integer`, `column_space`, `row_space`, `rank_nullity`, `solve_general`, `least_squares_exact`, `residual_exact`, `projection_matrix`
 
+Sources: 19 of 24 public functions have a complete source entry; see [the bibliography](docs/pages/bibliography.md).
+
 ## Limits
 
 The Hermite and Smith normal forms and the integer kernel are public in `ricemath-expmath`; a float determinant and solve are in `ricemath-finite-math`. They are not built again here. Numbers that need more than 128 bits give an overflow error; there is no big integer type.

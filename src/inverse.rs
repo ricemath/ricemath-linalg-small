@@ -67,6 +67,10 @@ pub(crate) fn mul_ratio(
 /// `out`. [`Error::Singular`] when a pivot is missing. [`Error::Overflow`] when a value does not
 /// fit in `i128`. On error `out` has no meaning.
 ///
+/// # References
+///
+/// - Method: `docs/methods/inverse.md#inverse`.
+///
 /// # Examples
 /// ```
 /// use ricemath_linalg_small::{Ratio, inverse::inverse};
@@ -120,6 +124,10 @@ pub fn inverse(a: &[i64], n: usize, work: &mut [Ratio], out: &mut [Ratio]) -> Re
 /// # Errors
 /// As [`inverse`].
 ///
+/// # References
+///
+/// - Method: `docs/methods/inverse.md#inverse_with_determinant`.
+///
 /// # Examples
 /// ```
 /// use ricemath_linalg_small::{Ratio, inverse::inverse_with_determinant};
@@ -145,6 +153,10 @@ pub fn inverse_with_determinant(
 /// [`Error::InvalidInput`] when `n` is 0. [`Error::Length`] for wrong lengths.
 /// [`Error::Singular`] for a negative power of a singular matrix. [`Error::Overflow`] when a
 /// value does not fit in `i128`.
+///
+/// # References
+///
+/// - Method: `docs/methods/inverse.md#matrix_power`.
 ///
 /// # Examples
 /// ```
@@ -209,6 +221,10 @@ pub fn matrix_power(
 /// # Errors
 /// [`Error::Length`] when `a` has not `n * n` items.
 ///
+/// # References
+///
+/// - Method: `docs/methods/inverse.md#trace`.
+///
 /// # Examples
 /// ```
 /// assert_eq!(ricemath_linalg_small::inverse::trace(&[1, 2, 3, 4], 2), Ok(5));
@@ -230,6 +246,10 @@ pub fn trace(a: &[i64], n: usize) -> Result<i128, Error> {
 ///
 /// # Errors
 /// [`Error::Length`] for wrong lengths.
+///
+/// # References
+///
+/// - Method: `docs/methods/inverse.md#transpose`.
 ///
 /// # Examples
 /// ```
@@ -256,6 +276,10 @@ pub fn transpose(a: &[i64], rows: usize, columns: usize, out: &mut [i64]) -> Res
 ///
 /// # Errors
 /// [`Error::Length`] for wrong lengths, [`Error::Overflow`] when a value does not fit in `i128`.
+///
+/// # References
+///
+/// - Method: `docs/methods/inverse.md#multiply`.
 ///
 /// # Examples
 /// ```
@@ -302,6 +326,10 @@ pub fn multiply(
 /// # Errors
 /// [`Error::Length`] when `out` has fewer than `n * n` items.
 ///
+/// # References
+///
+/// - Method: `docs/methods/inverse.md#identity`.
+///
 /// # Examples
 /// ```
 /// let mut out = [9; 4];
@@ -324,6 +352,10 @@ pub fn identity(n: usize, out: &mut [i64]) -> Result<(), Error> {
 /// # Errors
 /// [`Error::Length`] when `a` has not `n * n` items.
 ///
+/// # References
+///
+/// - Method: `docs/methods/inverse.md#is_symmetric`.
+///
 /// # Examples
 /// ```
 /// assert_eq!(ricemath_linalg_small::inverse::is_symmetric(&[1, 2, 2, 1], 2), Ok(true));
@@ -342,6 +374,10 @@ pub fn is_symmetric(a: &[i64], n: usize) -> Result<bool, Error> {
 /// # Errors
 /// [`Error::InvalidInput`] when `n` is 0. [`Error::Length`] for wrong lengths.
 /// [`Error::Overflow`] when a value does not fit in `i128`.
+///
+/// # References
+///
+/// - Method: `docs/methods/inverse.md#is_positive_definite_exact`.
 ///
 /// # Examples
 /// ```

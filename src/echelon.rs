@@ -38,6 +38,11 @@ pub struct Ratio {
 /// if it is too short. [`Error::Overflow`] means that the shape does not fit in
 /// `usize`, or an exact intermediate value does not fit in `i128`.
 ///
+/// # References
+///
+/// - Method: `docs/methods/echelon.md#rank`.
+/// - Work bareiss1968 (algorithm, locator missing, read none).
+///
 /// # Examples
 /// ```
 /// use ricemath_linalg_small::echelon::rank;
@@ -113,6 +118,10 @@ pub fn rank(a: &[i64], rows: usize, columns: usize, work: &mut [i128]) -> Result
 /// [`Error::Length`] names `a` if its length is not `rows * columns`, or `out`
 /// if it is too short. [`Error::Overflow`] means that the shape does not fit in
 /// `usize`, or an exact intermediate value does not fit in `i128`.
+///
+/// # References
+///
+/// - Method: `docs/methods/echelon.md#rref`.
 ///
 /// # Examples
 /// ```

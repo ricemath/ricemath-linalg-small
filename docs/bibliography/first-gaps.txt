@@ -1,0 +1,5 @@
+determinant
+rank
+solve
+characteristic_polynomial
+is_positive_definite_exact
