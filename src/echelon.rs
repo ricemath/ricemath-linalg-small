@@ -139,7 +139,11 @@ pub fn rref(a: &[i64], rows: usize, columns: usize, out: &mut [Ratio]) -> Result
 }
 
 /// Reduce a matrix of fractions to reduced row echelon form in place. Gives the rank.
-pub(crate) fn reduce_in_place(m: &mut [Ratio], rows: usize, columns: usize) -> Result<usize, Error> {
+pub(crate) fn reduce_in_place(
+    m: &mut [Ratio],
+    rows: usize,
+    columns: usize,
+) -> Result<usize, Error> {
     let mut pivots = 0;
     for c in 0..columns {
         let (head, tail) = m.split_at_mut(pivots * columns);
