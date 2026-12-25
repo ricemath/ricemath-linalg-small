@@ -51,11 +51,338 @@ The package owns all scratch and output buffers. Calls can run from four threads
 | `characteristic_polynomial(a, n)` | `list[int]`: coefficients of `det(x*I-a)`, highest power first. |
 | `rank(a, rows, columns)` | `int`: the rank over the rationals. Empty matrices have rank zero. |
 | `rref(a, rows, columns)` | `list[Fraction]`: the reduced row echelon form, in row order. |
+| `inverse` | See [inverse](#inverse). The exact inverse of a square matrix, as fractions. |
+| `inverse_with_determinant` | See [inverse_with_determinant](#inverse_with_determinant). The inverse and the determinant. |
+| `matrix_power` | See [matrix_power](#matrix_power). A square matrix to an integer power; a negative power uses the inverse. |
+| `trace` | See [trace](#trace). The sum of the diagonal. |
+| `transpose` | See [transpose](#transpose). The transpose. |
+| `multiply` | See [multiply](#multiply). The product of an `r` by `k` and a `k` by `c` matrix, in `i128`. |
+| `identity` | See [identity](#identity). The identity matrix. |
+| `is_symmetric` | See [is_symmetric](#is_symmetric). Whether a square matrix equals its transpose. |
+| `is_positive_definite_exact` | See [is_positive_definite_exact](#is_positive_definite_exact). Whether a matrix is symmetric positive definite, with no tolerance. |
+| `nullspace` | See [nullspace](#nullspace). A basis of the null space, as fractions. Gives the nullity. |
+| `nullspace_integer` | See [nullspace_integer](#nullspace_integer). The null space basis with whole numbers. |
+| `column_space` | See [column_space](#column_space). A basis of the column space: the pivot columns of `a`. Gives the rank. |
+| `row_space` | See [row_space](#row_space). A basis of the row space: the non-zero rows of the reduced form. Gives the rank. |
+| `rank_nullity` | See [rank_nullity](#rank_nullity). The rank and the nullity. |
+| `solve_general` | See [solve_general](#solve_general). The general solution of `A x = b`: a particular solution (free unknowns 0) and a null space basis, or `Inconsistent`. |
+| `least_squares_exact` | See [least_squares_exact](#least_squares_exact). The exact least-squares solution from the normal equations `A'A x = A'b`. |
+| `residual_exact` | See [residual_exact](#residual_exact). The residual `b - A x` and its squared norm. |
+| `projection_matrix` | See [projection_matrix](#projection_matrix). The projection matrix `A (A'A)^-1 A'`. |
 
 `Fraction` is `fractions.Fraction`. Its denominator is positive.
 Empty results are empty lists, except the empty polynomial, which is `[1]`.
 Each function has type hints and a tested docstring example.
 The Rust crate has no `next_...` functions.
+
+### Exact inverse, spaces and least squares
+
+The functions below take the same kinds of input as the six above. Each one has a section, in the order of the [Rust page](../docs/pages/functions.md).
+
+### inverse
+
+**In plain words:** The exact inverse of a square matrix, as fractions.
+
+**Call:** `inverse(a: Sequence[int], n: int) -> list[Fraction]`
+
+**Inputs:** `a`: a flat list of `n * n` entries in row order; each entry fits in signed 64 bits. `n`: the size, above 0. No unit.
+
+**Result:** A list of `n * n` `Fraction` values, in row order.
+
+**It fails when:** A singular matrix, `n = 0`, a wrong length or an overflow. The call raises `LinalgError` (`LinalgOverflowError` on overflow).
+
+### inverse_with_determinant
+
+**In plain words:** The inverse and the determinant.
+
+**Call:** `inverse_with_determinant(a: Sequence[int], n: int, det_work: list[int] | None = None) -> tuple[list[Fraction], int]`
+
+**Inputs:** `a` and `n`: as for `inverse`. `det_work`: accepted and ignored.
+
+**Result:** A tuple: the inverse as a list of `Fraction` values, and the determinant as an `int`.
+
+**It fails when:** The errors of `inverse`. The call raises `LinalgError` (`LinalgOverflowError` on overflow).
+
+### matrix_power
+
+**In plain words:** A square matrix to an integer power; a negative power uses the inverse.
+
+**Call:** `matrix_power(a: Sequence[int], n: int, power: int) -> list[Fraction]`
+
+**Inputs:** `a` and `n`: as for `inverse`. `power`: a signed 64-bit integer, no unit. A negative power uses the inverse.
+
+**Result:** A list of `n * n` `Fraction` values.
+
+**It fails when:** A singular matrix with a negative power, `n = 0`, a wrong length or an overflow. The call raises `LinalgError` (`LinalgOverflowError` on overflow).
+
+**Example:**
+
+```python
+from pyrmathlinalgsmall import inverse, inverse_with_determinant, matrix_power
+
+print(inverse([2, 1, 5, 3], n=2))
+print(inverse_with_determinant([2, 1, 5, 3], n=2)[1])
+print(matrix_power([1, 1, 1, 0], n=2, power=10))
+```
+
+Output:
+
+```text
+[Fraction(3, 1), Fraction(-1, 1), Fraction(-5, 1), Fraction(2, 1)]
+1
+[Fraction(89, 1), Fraction(55, 1), Fraction(55, 1), Fraction(34, 1)]
+```
+
+### trace
+
+**In plain words:** The sum of the diagonal.
+
+**Call:** `trace(a: Sequence[int], n: int) -> int`
+
+**Inputs:** `a`: a flat list of `n * n` entries in row order; each entry fits in signed 64 bits. `n`: the size. No unit.
+
+**Result:** An `int`: the sum of the diagonal.
+
+**It fails when:** A wrong length or an overflow. The call raises `LinalgError` (`LinalgOverflowError` on overflow).
+
+### transpose
+
+**In plain words:** The transpose.
+
+**Call:** `transpose(a: Sequence[int], rows: int, columns: int) -> list[int]`
+
+**Inputs:** `a`: a flat list of `rows * columns` entries in row order; each entry fits in signed 64 bits. `rows` and `columns`: the shape. No unit.
+
+**Result:** A list of `int` with `columns` rows and `rows` columns, in row order.
+
+**It fails when:** A wrong length. The call raises `LinalgError` (`LinalgOverflowError` on overflow).
+
+### multiply
+
+**In plain words:** The product of an `r` by `k` and a `k` by `c` matrix, in `i128`.
+
+**Call:** `multiply(a: Sequence[Sequence[int]], b: Sequence[Sequence[int]]) -> list[int]`
+
+**Inputs:** Python: `a` and `b` are lists of rows; `a` is `r` by `k` and `b` is `k` by `c`. JavaScript: `a` and `b` are flat lists in row order; `rows` is `r` and `k` is the inner size; `c` comes from the length of `b`. No unit.
+
+**Result:** A flat list of `r * c` `int` values, in row order.
+
+**It fails when:** Ragged rows, inner sizes that differ, a wrong length or an overflow. The call raises `LinalgError` (`LinalgOverflowError` on overflow).
+
+### identity
+
+**In plain words:** The identity matrix.
+
+**Call:** `identity(n: int) -> list[int]`
+
+**Inputs:** `n`: the size, above 0. No unit.
+
+**Result:** A list of `n * n` `int` values: 1 on the diagonal, 0 elsewhere.
+
+**It fails when:** `n = 0` is an error. The call raises `LinalgError` (`LinalgOverflowError` on overflow).
+
+### is_symmetric
+
+**In plain words:** Whether a square matrix equals its transpose.
+
+**Call:** `is_symmetric(a: Sequence[int], n: int) -> bool`
+
+**Inputs:** `a`: a flat list of `n * n` entries in row order; each entry fits in signed 64 bits. `n`: the size. No unit.
+
+**Result:** A `bool`.
+
+**It fails when:** A wrong length. The call raises `LinalgError` (`LinalgOverflowError` on overflow).
+
+### is_positive_definite_exact
+
+**In plain words:** Whether a matrix is symmetric positive definite, with no tolerance.
+
+**Call:** `is_positive_definite_exact(a: Sequence[int], n: int) -> bool`
+
+**Inputs:** `a`: a flat list of `n * n` entries in row order; each entry fits in signed 64 bits. `n`: the size. No unit. There is no tolerance.
+
+**Result:** A `bool`: true when the matrix is symmetric and positive definite.
+
+**It fails when:** A wrong length or an overflow. The call raises `LinalgError` (`LinalgOverflowError` on overflow).
+
+**Example:**
+
+```python
+from pyrmathlinalgsmall import identity, is_positive_definite_exact, is_symmetric, multiply, trace, transpose
+
+print(trace([1, 2, 3, 4], n=2))
+print(transpose([1, 2, 3, 4, 5, 6], rows=2, columns=3))
+print(multiply([[1, 2], [3, 4]], [[5], [6]]))
+print(identity(2))
+print(is_symmetric([1, 2, 2, 1], n=2))
+print(is_positive_definite_exact([2, -1, -1, 2], n=2))
+```
+
+Output:
+
+```text
+5
+[1, 4, 2, 5, 3, 6]
+[17, 39]
+[1, 0, 0, 1]
+True
+True
+```
+
+### nullspace
+
+**In plain words:** A basis of the null space, as fractions. Gives the nullity.
+
+**Call:** `nullspace(a: Sequence[int], rows: int, columns: int) -> list[list[Fraction]]`
+
+**Inputs:** `a`: a flat list of `rows * columns` entries in row order; each entry fits in signed 64 bits. `rows` and `columns`: the shape. No unit.
+
+**Result:** A list with one vector of `columns` `Fraction` values for each free column. The length is the nullity.
+
+**It fails when:** A wrong length or an overflow. The call raises `LinalgError` (`LinalgOverflowError` on overflow).
+
+### nullspace_integer
+
+**In plain words:** The null space basis with whole numbers.
+
+**Call:** `nullspace_integer(a: Sequence[int], rows: int, columns: int) -> list[list[int]]`
+
+**Inputs:** As for `nullspace`.
+
+**Result:** A list of vectors of `int`, in lowest terms.
+
+**It fails when:** A wrong length or an overflow. The call raises `LinalgError` (`LinalgOverflowError` on overflow).
+
+### column_space
+
+**In plain words:** A basis of the column space: the pivot columns of `a`. Gives the rank.
+
+**Call:** `column_space(a: Sequence[int], rows: int, columns: int) -> list[list[int]]`
+
+**Inputs:** As for `nullspace`.
+
+**Result:** A list of the pivot columns of `a`, each a list of `rows` `int` values. The length is the rank.
+
+**It fails when:** A wrong length or an overflow. The call raises `LinalgError` (`LinalgOverflowError` on overflow).
+
+### row_space
+
+**In plain words:** A basis of the row space: the non-zero rows of the reduced form. Gives the rank.
+
+**Call:** `row_space(a: Sequence[int], rows: int, columns: int) -> list[list[Fraction]]`
+
+**Inputs:** As for `nullspace`.
+
+**Result:** A list of the non-zero rows of the reduced row echelon form, each a list of `columns` `Fraction` values.
+
+**It fails when:** A wrong length or an overflow. The call raises `LinalgError` (`LinalgOverflowError` on overflow).
+
+### rank_nullity
+
+**In plain words:** The rank and the nullity.
+
+**Call:** `rank_nullity(a: Sequence[int], rows: int, columns: int) -> tuple[int, int]`
+
+**Inputs:** As for `nullspace`.
+
+**Result:** A tuple `(rank, nullity)` of `int`.
+
+**It fails when:** A wrong length or an overflow. The call raises `LinalgError` (`LinalgOverflowError` on overflow).
+
+**Example:**
+
+```python
+from pyrmathlinalgsmall import column_space, nullspace, nullspace_integer, rank_nullity, row_space
+
+print(nullspace([1, 2, 3, 2, 4, 6], rows=2, columns=3)[0])
+print(nullspace_integer([2, 4, 1, 2], rows=2, columns=2))
+print(column_space([1, 2, 3, 2, 4, 6], rows=2, columns=3))
+print(row_space([2, 4, 6, 1, 2, 3], rows=2, columns=3)[0][0])
+print(rank_nullity([1, 2, 3, 2, 4, 6], rows=2, columns=3))
+```
+
+Output:
+
+```text
+[Fraction(-2, 1), Fraction(1, 1), Fraction(0, 1)]
+[[-2, 1]]
+[[1, 2]]
+1
+(1, 2)
+```
+
+### solve_general
+
+**In plain words:** The general solution of `A x = b`: a particular solution (free unknowns 0) and a null space basis, or `Inconsistent`.
+
+**Call:** `solve_general(a: Sequence[int], rows: int, columns: int, b: Sequence[int], particular: list[Fraction] | None = None) -> tuple[list[Fraction], list[list[Fraction]]] | None`
+
+**Inputs:** As for `nullspace`, and `b`: `rows` entries that fit in signed 64 bits. Python: `particular` is an optional list that the call replaces with the particular solution.
+
+**Result:** A tuple of the particular solution (free unknowns are 0) and a null space basis. The result is `None` when the system has no solution.
+
+**It fails when:** A wrong length or an overflow. An inconsistent system is not an error. The call raises `LinalgError` (`LinalgOverflowError` on overflow).
+
+### least_squares_exact
+
+**In plain words:** The exact least-squares solution from the normal equations `A'A x = A'b`.
+
+**Call:** `least_squares_exact(a: Sequence[int], rows: int, columns: int, b: Sequence[int], gram: list[int] | None = None) -> list[Fraction]`
+
+**Inputs:** As for `solve_general`. `gram`: accepted and ignored.
+
+**Result:** A list of `columns` `Fraction` values.
+
+**It fails when:** The columns of `a` depend on each other (kind `RankDeficient` in JavaScript), a wrong length or an overflow. The call raises `LinalgError` (`LinalgOverflowError` on overflow).
+
+### residual_exact
+
+**In plain words:** The residual `b - A x` and its squared norm.
+
+**Call:** `residual_exact(a: Sequence[int], rows: int, columns: int, b: Sequence[int], x: Sequence[Fraction]) -> tuple[list[Fraction], Fraction]`
+
+**Inputs:** As for `solve_general`, and `x`: `columns` exact fractions. JavaScript: each is `{ numerator, denominator }`.
+
+**Result:** A tuple of `b - a*x` and its squared norm, as `Fraction` values.
+
+**It fails when:** A wrong length or an overflow. The call raises `LinalgError` (`LinalgOverflowError` on overflow).
+
+### projection_matrix
+
+**In plain words:** The projection matrix `A (A'A)^-1 A'`.
+
+**Call:** `projection_matrix(a: Sequence[int], rows: int, columns: int, gram: list[int] | None = None) -> list[Fraction]`
+
+**Inputs:** As for `nullspace`. `gram`: accepted and ignored.
+
+**Result:** A list of `rows * rows` `Fraction` values, in row order.
+
+**It fails when:** The columns of `a` depend on each other (kind `RankDeficient` in JavaScript), a wrong length or an overflow. The call raises `LinalgError` (`LinalgOverflowError` on overflow).
+
+**Example:**
+
+```python
+from fractions import Fraction
+
+from pyrmathlinalgsmall import least_squares_exact, projection_matrix, residual_exact, solve_general
+
+print(solve_general([1, 2, 3, 2, 4, 6], rows=2, columns=3, b=[6, 12])[0][0])
+print(solve_general([1, 2, 3, 2, 4, 6], rows=2, columns=3, b=[6, 13]))
+x = least_squares_exact([1, 0, 1, 1, 1, 2], rows=3, columns=2, b=[1, 2, 4])
+print(x)
+print(residual_exact([1, 0, 1, 1, 1, 2], 3, 2, [1, 2, 4], x)[1])
+print(projection_matrix([1, 1], rows=2, columns=1))
+```
+
+Output:
+
+```text
+6
+None
+[Fraction(5, 6), Fraction(3, 2)]
+1/6
+[Fraction(1, 2), Fraction(1, 2), Fraction(1, 2), Fraction(1, 2)]
+```
 
 ## Errors
 
