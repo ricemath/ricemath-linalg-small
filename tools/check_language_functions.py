@@ -1,0 +1,214 @@
+"""Check that each language folder has each function of the C header.
+
+python3 -I tools/check_language_functions.py [--self-test] (standard library only).
+
+The names come from capi/include/*.h (no fixed count). Each language folder is searched in its source
+files (README files only for cobol/). Exceptions are in the table of docs/language-coverage.md.
+"""
+
+import re
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+HEADER_DIR = "capi/include"
+COVERAGE = "docs/language-coverage.md"
+
+# --- The one table of naming rules -------------------------------------------------------------
+# Prefixes of the header names (removed, longest first).
+HEADER_PREFIXES = ("rm_linalgsmall_", "rm_python_", "rm_")
+# Prefixes a language can add to a name (compared without `_` and case).
+LANGUAGE_PREFIXES = ("rmlinalgsmall", "rmpython", "rmc", "linalgsmall", "python", "rm")
+# Endings a language can add to a name. A form with an uncertainty is not here: it is compared apart.
+ENDINGS = ("f32", "u", "propagate", "with", "batch", "detail")
+# Functions that a user does not call: they have no entry in a language.
+NOT_USER_CALLED = ("status_text", "error_kind", "work_length", "struct_size")
+# Source files that count for each language folder; `readme` is True where a README counts.
+LANGUAGES: dict[str, tuple[tuple[str, ...], bool]] = {
+    "go": ((".go",), False),
+    "python": ((".py", ".pyi"), False),
+    "wasm": ((".rs", ".js", ".mjs", ".ts"), False),
+    "r": ((".R", ".c", ".Rd"), False),
+    "perl": ((".pm", ".pl", ".t"), False),
+    "java": ((".java",), False),
+    "csharp": ((".cs",), False),
+    "ada": ((".ads", ".adb"), False),
+    "fortran": ((".f90",), False),
+    "matlab": ((".m", ".c", ".h"), False),
+    "excel": ((".ts", ".json"), False),
+    "excel-xll": ((".c", ".h"), False),
+    "cobol": ((".cob", ".cpy", ".c"), True),
+}
+SKIP_DIRS = {"node_modules", "target", ".git", "obj", "bin"}
+BAD_REASONS = ("not written yet", "todo", "tbd", "later", "not yet", "missing")
+IDENT = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
+
+
+def squash(name: str) -> str:
+    """Name in lower case without `_`."""
+    return name.replace("_", "").lower()
+
+
+def header_functions(root: Path) -> list[str]:
+    """Function names of the headers, without the header prefix."""
+    names: list[str] = []
+    for h in sorted((root / HEADER_DIR).glob("*.h")):
+        for n in re.findall(r"^[\w\s\*]+?\b(rm_\w+)\s*\(", h.read_text(), re.MULTILINE):
+            for p in HEADER_PREFIXES:
+                if n.startswith(p):
+                    n = n[len(p) :]
+                    break
+            if n not in names and n not in NOT_USER_CALLED:
+                names.append(n)
+    return names
+
+
+def candidates(ident: str) -> set[str]:
+    """Names that one identifier of a source file can stand for."""
+    out = set()
+    start = squash(ident)
+    forms = {start}
+    for p in LANGUAGE_PREFIXES:
+        if start.startswith(p):
+            forms.add(start[len(p) :])
+    for form in list(forms):
+        cur = form
+        out.add(cur)
+        changed = True
+        while changed:
+            changed = False
+            for e in ENDINGS:
+                if cur.endswith(e) and len(cur) > len(e):
+                    cur = cur[: -len(e)]
+                    out.add(cur)
+                    changed = True
+    return out
+
+
+def language_names(root: Path, lang: str) -> set[str]:
+    """All names that the source files of one language folder can stand for."""
+    exts, readme = LANGUAGES[lang]
+    names: set[str] = set()
+    for f in sorted((root / lang).rglob("*")):
+        if not f.is_file() or SKIP_DIRS & set(f.relative_to(root).parts):
+            continue
+        is_readme = f.name.lower().startswith("readme")
+        if is_readme and not readme:
+            continue
+        if not is_readme and f.suffix not in exts:
+            continue
+        if "tests" in f.relative_to(root / lang).parts or "test" in f.relative_to(root / lang).parts:
+            if not readme:
+                continue
+        text = f.read_text(errors="replace")
+        for ident in IDENT.findall(text):
+            names |= candidates(ident)
+    return names
+
+
+def parse_exceptions(text: str) -> list[tuple[str, str, str]]:
+    """Rows (language, function, reason) of the table of the coverage page."""
+    rows = []
+    for line in text.splitlines():
+        cells = [c.strip().strip("`") for c in line.strip().strip("|").split("|")]
+        if line.startswith("|") and len(cells) >= 3 and cells[0] not in ("Language", "") and not set(cells[0]) <= set("-: "):
+            rows.append((cells[0], cells[1], cells[2]))
+    return rows
+
+
+def check(root: Path) -> tuple[list[str], list[str]]:
+    """Return (report lines, problems)."""
+    problems: list[str] = []
+    report: list[str] = []
+    funcs = header_functions(root)
+    if not funcs:
+        return report, [f"no function name found in {HEADER_DIR}"]
+    page = root / COVERAGE
+    rows = parse_exceptions(page.read_text()) if page.exists() else []
+    if not page.exists():
+        problems.append(f"{COVERAGE} is missing")
+    used: set[tuple[str, str]] = set()
+    for lang in LANGUAGES:
+        if not (root / lang).is_dir():
+            problems.append(f"{lang}: folder is missing")
+            continue
+        have = language_names(root, lang)
+        excepted = {f: r for (lg, f, r) in rows if lg == lang}
+        count = 0
+        for fn in funcs:
+            present = squash(fn) in have
+            if present:
+                count += 1
+            if fn in excepted or "*_f32" in excepted and fn.endswith("_f32"):
+                key = fn if fn in excepted else "*_f32"
+                used.add((lang, key))
+                if present:
+                    problems.append(f"{lang}: exception for `{fn}` is not necessary: the function is there")
+            elif not present:
+                problems.append(f"{lang}: function `{fn}` is absent")
+        report.append(f"{lang}: {count} of {len(funcs)} functions")
+    for lg, f, r in rows:
+        if lg not in LANGUAGES:
+            problems.append(f"{COVERAGE}: unknown language `{lg}`")
+        elif any(b in r.lower() for b in BAD_REASONS) or not r.strip():
+            problems.append(f"{lg}: exception for `{f}` has no real reason: {r!r}")
+        elif f != "*_f32" and f not in funcs:
+            problems.append(f"{lg}: exception names `{f}`, which is not in the header")
+        elif (lg, f) not in used and f == "*_f32":
+            problems.append(f"{lg}: exception `*_f32` is not necessary: no such function")
+    return report, problems
+
+
+def run(root: Path) -> int:
+    """Print the report and the problems; return the exit code."""
+    report, problems = check(root)
+    for line in report:
+        print(line)
+    for p in problems:
+        print(f"PROBLEM: {p}")
+    return 1 if problems else 0
+
+
+def self_test() -> int:
+    """Copy the tree, remove one function from one folder: the check must name it."""
+    funcs = header_functions(ROOT)
+    if not funcs:
+        print("self-test: no functions")
+        return 1
+    lang, fn = "go", funcs[0]
+    with tempfile.TemporaryDirectory() as tmp:
+        tree = Path(tmp) / "tree"
+        tree.mkdir()
+        for d in (HEADER_DIR.split("/")[0], "docs", lang):
+            shutil.copytree(ROOT / d, tree / d, ignore=shutil.ignore_patterns(*SKIP_DIRS))
+        for d in LANGUAGES:
+            if d != lang and (ROOT / d).is_dir():
+                shutil.copytree(ROOT / d, tree / d, ignore=shutil.ignore_patterns(*SKIP_DIRS))
+        if check(tree)[1]:
+            print("self-test: the copy is not clean")
+            return 1
+        pat = re.compile(re.escape(fn).replace("_", "_?"), re.IGNORECASE)
+        for f in (tree / lang).rglob("*"):
+            if f.is_file() and f.suffix in LANGUAGES[lang][0]:
+                f.write_text(pat.sub("removed", f.read_text(errors="replace")))
+        problems = check(tree)[1]
+        want = f"{lang}: function `{fn}` is absent"
+        if want not in problems:
+            print(f"self-test: the check did not name {fn} in {lang}")
+            return 1
+        # An exception with a bad reason and one that is not necessary must fail.
+        page = tree / COVERAGE
+        base = page.read_text()
+        for row, why in ((f"| {lang} | {fn} | not written yet |", "bad reason"), (f"| java | {funcs[1]} | other name |", "not necessary")):
+            page.write_text(base + "\n" + row + "\n")
+            if not check(tree)[1]:
+                print(f"self-test: {why} did not fail")
+                return 1
+    print("self-test: ok")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(self_test() if "--self-test" in sys.argv[1:] else run(ROOT))
