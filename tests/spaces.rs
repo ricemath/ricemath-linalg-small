@@ -57,7 +57,7 @@ fn fixture(function: &str) -> Vec<(Vec<&'static str>, &'static str, &'static str
         .filter(|c| c[0] == function)
         .map(|c| (c[1].split(';').collect(), c[2], c[3]))
         .collect();
-    assert!(!rows.is_empty());
+    assert!(rows.len() > 1);
     rows
 }
 

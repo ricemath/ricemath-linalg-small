@@ -92,7 +92,7 @@ def matmul(a: list[list[Fraction]], b: list[list[Fraction]]) -> list[list[Fracti
 
 
 def rand_matrix(g: random.Random, r: int, c: int, size: int) -> list[list[int]]:
-    """A random integer matrix."""
+    """Make a random integer matrix."""
     return [[g.randint(-size, size) for _ in range(c)] for _ in range(r)]
 
 
@@ -111,34 +111,31 @@ def add_matrix_case(m: list[list[int]]) -> None:
             row("inverse", [r, flat(m)], ",".join(num(x) for q in inv for x in q))
 
 
-def main() -> None:
-    """Make 80 matrix cases, least squares cases and definiteness cases; write the files."""
-    g = random.Random(20261225)
-    cases: list[list[list[int]]] = []
-    for n in range(1, 9):  # square, 1x1 to 8x8
-        cases.append(rand_matrix(g, n, n, 9))
-    for n in range(2, 9):  # Hilbert matrices scaled to integers; the inverse has integer entries
+def matrix_cases(g: random.Random) -> list[list[list[int]]]:
+    """Give the matrices of the null space and inverse rows."""
+    cases = [rand_matrix(g, n, n, 9) for n in range(1, 9)]
+    for n in range(2, 9):  # Hilbert matrices scaled to integers; integer inverse
         scale = math.lcm(*range(1, 2 * n))
         cases.append([[scale // (i + j + 1) for j in range(n)] for i in range(n)])
-    for r, c in [(2, 3), (3, 2), (2, 5), (5, 2), (3, 6), (6, 3), (4, 7), (7, 4), (1, 4), (4, 1), (5, 8), (8, 5)]:
-        cases.append(rand_matrix(g, r, c, 9))
-    for r, k, c in [(3, 1, 3), (4, 2, 4), (5, 2, 5), (6, 3, 6), (4, 1, 6), (6, 2, 4), (8, 3, 8), (5, 3, 7)]:
+    shapes = [(2, 3), (3, 2), (2, 5), (5, 2), (3, 6), (6, 3), (4, 7), (7, 4)]
+    shapes += [(1, 4), (4, 1), (5, 8), (8, 5)]
+    cases += [rand_matrix(g, r, c, 9) for r, c in shapes]
+    for r, k, c in [(3, 1, 3), (4, 2, 4), (5, 2, 5), (6, 3, 6), (4, 1, 6), (6, 2, 4), (8, 3, 8)]:
         left, right = rand_matrix(g, r, k, 4), rand_matrix(g, k, c, 4)  # rank at most k
         cases.append([[sum(x * y for x, y in zip(a, b, strict=True)) for b in zip(*right, strict=True)] for a in left])
-    for _ in range(2):
-        cases.append([[0, 0, 0], [0, 0, 0]])
-    cases.append([[1, 2, 3], [2, 4, 6]])
-    for n in range(2, 7):
-        cases.append(rand_matrix(g, n, n, 1000))
-    for m in cases:
-        add_matrix_case(m)
-    ls = 0
+    cases += [[[0, 0, 0], [0, 0, 0]], [[1, 2, 3], [2, 4, 6]]]
+    cases += [rand_matrix(g, n, n, 1000) for n in range(2, 7)]
+    return cases
+
+
+def least_squares_cases(g: random.Random) -> None:
+    """Add the least squares rows."""
     for r, c in [(3, 2), (4, 2), (5, 3), (6, 2), (4, 3), (7, 3), (3, 1), (8, 4), (5, 2), (6, 4)]:
         a = rand_matrix(g, r, c, 9)
         b = [g.randint(-9, 9) for _ in range(r)]
-        _, piv = rref(fr(a))
-        if len(piv) < c:
-            row("least_squares", [r, c, flat(a), ",".join(map(str, b))], "", "RankDeficient")
+        args = [r, c, flat(a), ",".join(map(str, b))]
+        if len(rref(fr(a))[1]) < c:
+            row("least_squares", args, "", "RankDeficient")
             continue
         at = [list(col) for col in zip(*a, strict=True)]
         gram = matmul(fr(at), fr(a))
@@ -146,10 +143,13 @@ def main() -> None:
         red, _ = rref([gr + rh for gr, rh in zip(gram, rhs, strict=True)])
         x = [red[i][c] for i in range(c)]
         res = [Fraction(b[i]) - sum(Fraction(a[i][j]) * x[j] for j in range(c)) for i in range(r)]
-        row("least_squares", [r, c, flat(a), ",".join(map(str, b))],
-            ",".join(num(v) for v in x) + "|" + ",".join(num(v) for v in res) + "|" + num(sum(v * v for v in res)))
-        ls += 1
+        value = [",".join(num(v) for v in x), ",".join(num(v) for v in res), num(sum(v * v for v in res))]
+        row("least_squares", args, "|".join(value))
     row("least_squares", [3, 2, "1,2,2,4,3,6", "1,2,3"], "", "RankDeficient")
+
+
+def definite_cases(g: random.Random) -> None:
+    """Add the positive definite rows: Gram matrices and random symmetric matrices."""
     for _ in range(12):
         n = g.randint(2, 6)
         b = rand_matrix(g, n, n, 4)
@@ -158,22 +158,30 @@ def main() -> None:
         for i in range(n):
             for j in range(i):
                 sym[i][j] = sym[j][i] = g.randint(-5, 5)
-        minors = [Fraction(0)] * n
-        det_ok = all(_leading(sym, k) > 0 for k in range(1, n + 1))
-        del minors
-        row("positive_definite", [n, flat(sym)], str(det_ok).lower())
+        good = all(_leading(sym, k) > 0 for k in range(1, n + 1))
+        row("positive_definite", [n, flat(sym)], str(good).lower())
+
+
+def main() -> None:
+    """Make the rows and write the fixture file and its MANIFEST lines."""
+    g = random.Random(20261225)
+    for m in matrix_cases(g):
+        add_matrix_case(m)
+    least_squares_cases(g)
+    definite_cases(g)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     head = ["# generator: tools/oracle/gen_spaces.py", "function\targs\terror\tvalue\tscale"]
     OUT.write_text("\n".join(head + ROWS) + "\n", encoding="utf-8")
     manifest = OUT.parent / "MANIFEST"
     keep = [ln for ln in manifest.read_text().splitlines() if "spaces" not in ln]
     for path, count in ((OUT, len(ROWS)), (Path(__file__).resolve(), 0)):
-        keep.append(f"{hashlib.sha256(path.read_bytes()).hexdigest()} {count} {path.relative_to(ROOT)}")
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        keep.append(f"{digest} {count} {path.relative_to(ROOT)}")
     manifest.write_text("\n".join(keep) + "\n", encoding="utf-8")
 
 
 def _leading(m: list[list[int]], k: int) -> Fraction:
-    """The leading principal minor of order k, by Fraction elimination."""
+    """Give the leading principal minor of order k, by Fraction elimination."""
     a = [[Fraction(x) for x in r[:k]] for r in m[:k]]
     det = Fraction(1)
     for c in range(k):
