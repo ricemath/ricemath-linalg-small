@@ -247,7 +247,7 @@ void describe("replay of the fixtures", () => {
   });
 
   void it("an invalid input gives an Excel error", () => {
-    assert.throws(() => functions.inverse([[1]], 0), /^Error: #NUM! /);
+    assert.throws(() => functions.inverse([[1]], -1), /^Error: #NUM! /);
     assert.throws(() => functions.matrixpower([[1]], 1, 1.5), /^Error: #NUM! /);
     assert.throws(() => functions.residual([[1]], 1, 1, [[1]], [["x"]]), /^Error: #NUM! /);
   });

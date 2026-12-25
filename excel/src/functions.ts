@@ -475,7 +475,7 @@ export function residual(
 
 /**
  * @customfunction PROJECTION
- * Projection matrix A (A'A)^-1 A' onto the column space. A needs full column rank.
+ * Projection matrix onto the column space of A. A needs full column rank.
  * @param a Matrix entries, whole numbers that fit in 64 bits, as a range of rows by columns.
  * @param rows Number of rows, a whole number from 1 to 4294967295.
  * @param columns Number of columns, a whole number from 1 to 4294967295.

@@ -599,7 +599,7 @@
     {
       "id": "RESIDUAL",
       "name": "RESIDUAL",
-      "description": "Exact residual b - A x and its squared norm. / export function residual( a: number[][], rows: number, columns: number, b: number[][], x: (number | string)[][], ): (number | string)[][] { const entries = flatten(a, \"a\"); const r = dimension(rows, \"rows\"); const c = dimension(columns, \"columns\"); const right = flatten(b, \"b\"); const point = x.flat().map((v) => parseFraction(v, \"x\")); return call(() => { const got = engine().residualExact(entries, r, c, right, point); return [...got.residual, got.squaredNorm].map((v) => [fraction(v)]); }); } /** Projection matrix A (A'A)^-1 A' onto the column space. A needs full column rank.",
+      "description": "Exact residual b - A x and its squared norm. / export function residual( a: number[][], rows: number, columns: number, b: number[][], x: (number | string)[][], ): (number | string)[][] { const entries = flatten(a, \"a\"); const r = dimension(rows, \"rows\"); const c = dimension(columns, \"columns\"); const right = flatten(b, \"b\"); const point = x.flat().map((v) => parseFraction(v, \"x\")); return call(() => { const got = engine().residualExact(entries, r, c, right, point); return [...got.residual, got.squaredNorm].map((v) => [fraction(v)]); }); } /** Projection matrix onto the column space of A. A needs full column rank.",
       "parameters": [
         {
           "name": "a",

@@ -1,7 +1,18 @@
 import { readFileSync } from "node:fs";
 import { setEngine, setErrorFactory } from "../src/engine.ts";
 import type { Engine } from "../src/engine.ts";
-import { adjugate, determinant, echelon, polynomial, rank, solve } from "../src/functions.ts";
+import {
+  adjugate,
+  determinant,
+  echelon,
+  inverse,
+  leastsquares,
+  nullspaceint,
+  polynomial,
+  rank,
+  solve,
+  solvegeneral,
+} from "../src/functions.ts";
 
 interface Wrapper extends Engine {
   init(source: BufferSource): Promise<void>;
@@ -55,6 +66,40 @@ const lines = [
   attempt("=LINALGSMALL.POLYNOMIAL({2,1;5,3}, 2)", () => polynomial(m, 2)),
   attempt("=LINALGSMALL.SOLVE({2,1;5,3}, 2, {1;2})", () => solve(m, 2, [[1], [2]])),
   attempt("=LINALGSMALL.ECHELON({1,2,3;2,4,6}, 2, 3)", () => echelon(wide, 2, 3)),
+  attempt("=LINALGSMALL.INVERSE({1,2;3,4}, 2)", () =>
+    inverse(
+      [
+        [1, 2],
+        [3, 4],
+      ],
+      2,
+    ),
+  ),
+  attempt("=LINALGSMALL.NULLSPACEINT({1,2,3;2,4,6}, 2, 3)", () => nullspaceint(wide, 2, 3)),
+  attempt("=LINALGSMALL.SOLVEGENERAL({1,2,3;2,4,6}, 2, 3, {6;12})", () =>
+    solvegeneral(wide, 2, 3, [[6], [12]]),
+  ),
+  attempt("=LINALGSMALL.LEASTSQUARES({1,0;1,1;1,2}, 3, 2, {1;2;4})", () =>
+    leastsquares(
+      [
+        [1, 0],
+        [1, 1],
+        [1, 2],
+      ],
+      3,
+      2,
+      [[1], [2], [4]],
+    ),
+  ),
+  attempt("=LINALGSMALL.INVERSE({1,2;2,4}, 2)", () =>
+    inverse(
+      [
+        [1, 2],
+        [2, 4],
+      ],
+      2,
+    ),
+  ),
   attempt("=LINALGSMALL.DETERMINANT({2,1;5,3}, 3)", () => determinant(m, 3)),
   attempt("=LINALGSMALL.DETERMINANT({2,1;5,3}, -1)", () => determinant(m, -1)),
 ];
