@@ -58,3 +58,10 @@ Sylvester's criterion in its elimination form, also derived.
 ## wasm binding
 
 All new public functions have a wasm operation (6 to 23), a function in `wasm/js/linalg.js` and a type in `wasm/js/index.d.ts`. Fractions come back as `{ numerator, denominator }`. `solveGeneral` gives `null` for an inconsistent system. A missing full column rank gives a `LinalgError` of kind `RankDeficient`. Python and the C API are left to the next tasks.
+
+## Languages that have the functions now
+
+- C (header `capi/include/ricemath_linalg_small.h`, symbols `rm_python_*`, double only) and Python (ctypes): all functions.
+- wasm (JavaScript and TypeScript): all functions.
+- C# (`csharp/src/Spaces.cs`, `Rational` and `Counted` results): all 18 functions.
+- Java, Perl, MATLAB and Octave, R, Fortran, COBOL, Excel XLL: not yet. A continuation task binds them, in this order.

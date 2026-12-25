@@ -128,6 +128,37 @@ The exception list is empty: the header has no callback, no `double` form and no
 Every method can report invalid input, a wrong length, or overflow.
 `Solve` also reports a singular matrix.
 
+### Inverse, space and least-squares functions
+
+These methods give exact fractions (`Rational`) or whole numbers. Matrices are flat spans in row order. There are no units.
+The plain call comes first: `LinalgSmall.Inverse([2, 1, 5, 3], 2)` gives the fractions `3, -1, -5, 2`.
+A `Counted` result has the fractions in `Values` and the count (rank, nullity or a flag) in `Count`.
+Each method reports invalid input, a wrong length or overflow as a `LinalgException`.
+`Inverse`, `InverseWithDeterminant` and a negative `MatrixPower` also report a singular matrix.
+`LeastSquaresExact` and `ProjectionMatrix` report a matrix without full column rank.
+They call the C exports `rm_python_*`; there is no `float` form, because the Rust crate has none.
+
+| Method | C export | Result |
+|---|---|---|
+| `Inverse(a, n)` | `rm_python_inverse` | `Rational[]`, n by n. |
+| `InverseWithDeterminant(a, n)` | `rm_python_inverse_with_determinant` | The inverse and the determinant. |
+| `MatrixPower(a, n, power)` | `rm_python_matrix_power` | `Rational[]`, n by n. |
+| `Trace(a, n)` | `rm_python_trace` | `Int128`. |
+| `Transpose(a, rows, columns)` | `rm_python_transpose` | `Int128[]`. |
+| `Multiply(a, rows, k, b, columns)` | `rm_python_multiply` | `Int128[]`. |
+| `Identity(n)` | `rm_python_identity` | `Int128[]`. |
+| `IsSymmetric(a, n)` | `rm_python_is_symmetric` | `bool`. |
+| `IsPositiveDefiniteExact(a, n)` | `rm_python_is_positive_definite_exact` | `bool`. |
+| `Nullspace(a, rows, columns)` | `rm_python_nullspace` | `Counted`: basis rows, nullity. |
+| `NullspaceInteger(a, rows, columns)` | `rm_python_nullspace_integer` | `Counted`: whole-number basis rows, nullity. |
+| `ColumnSpace(a, rows, columns)` | `rm_python_column_space` | `Counted`: basis vectors, rank. |
+| `RowSpace(a, rows, columns)` | `rm_python_row_space` | `Counted`: basis rows, rank. |
+| `RankNullity(a, rows, columns)` | `rm_python_rank_nullity` | Rank and nullity. |
+| `SolveGeneral(a, rows, columns, b)` | `rm_python_solve_general` | `null` when inconsistent, else the particular solution and the basis. |
+| `LeastSquaresExact(a, rows, columns, b)` | `rm_python_least_squares_exact` | `Rational[]`. |
+| `ResidualExact(a, rows, columns, b, x)` | `rm_python_residual_exact` | The residual and its squared norm. |
+| `ProjectionMatrix(a, rows, columns)` | `rm_python_projection_matrix` | `Rational[]`, rows by rows. |
+
 ## Errors
 
 Catch `LinalgException`. Its `Kind` is the enum `LinalgErrorKind`. Its `Argument`

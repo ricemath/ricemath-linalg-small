@@ -47,6 +47,24 @@ int32_t rm_linalgsmall_adjugate(rm_linalgsmall_matrix a, rm_linalgsmall_buffer w
 int32_t rm_linalgsmall_rank(rm_linalgsmall_matrix a, rm_linalgsmall_buffer work, size_t * result, rm_linalgsmall_detail * detail);
 int32_t rm_linalgsmall_rref(rm_linalgsmall_matrix a, rm_linalgsmall_buffer work, rm_linalgsmall_rationals out, size_t * result, rm_linalgsmall_detail * detail);
 int32_t rm_linalgsmall_characteristic_polynomial(rm_linalgsmall_matrix a, rm_linalgsmall_buffer work, rm_linalgsmall_integers out, rm_linalgsmall_detail * detail);
+int32_t rm_python_inverse(rm_linalgsmall_matrix a, rm_linalgsmall_input b, rm_linalgsmall_rationals x, int64_t param, rm_linalgsmall_rationals out, size_t * counts, rm_linalgsmall_detail * detail);
+int32_t rm_python_inverse_with_determinant(rm_linalgsmall_matrix a, rm_linalgsmall_input b, rm_linalgsmall_rationals x, int64_t param, rm_linalgsmall_rationals out, size_t * counts, rm_linalgsmall_detail * detail);
+int32_t rm_python_matrix_power(rm_linalgsmall_matrix a, rm_linalgsmall_input b, rm_linalgsmall_rationals x, int64_t param, rm_linalgsmall_rationals out, size_t * counts, rm_linalgsmall_detail * detail);
+int32_t rm_python_trace(rm_linalgsmall_matrix a, rm_linalgsmall_input b, rm_linalgsmall_rationals x, int64_t param, rm_linalgsmall_rationals out, size_t * counts, rm_linalgsmall_detail * detail);
+int32_t rm_python_transpose(rm_linalgsmall_matrix a, rm_linalgsmall_input b, rm_linalgsmall_rationals x, int64_t param, rm_linalgsmall_rationals out, size_t * counts, rm_linalgsmall_detail * detail);
+int32_t rm_python_multiply(rm_linalgsmall_matrix a, rm_linalgsmall_input b, rm_linalgsmall_rationals x, int64_t param, rm_linalgsmall_rationals out, size_t * counts, rm_linalgsmall_detail * detail);
+int32_t rm_python_identity(rm_linalgsmall_matrix a, rm_linalgsmall_input b, rm_linalgsmall_rationals x, int64_t param, rm_linalgsmall_rationals out, size_t * counts, rm_linalgsmall_detail * detail);
+int32_t rm_python_is_symmetric(rm_linalgsmall_matrix a, rm_linalgsmall_input b, rm_linalgsmall_rationals x, int64_t param, rm_linalgsmall_rationals out, size_t * counts, rm_linalgsmall_detail * detail);
+int32_t rm_python_is_positive_definite_exact(rm_linalgsmall_matrix a, rm_linalgsmall_input b, rm_linalgsmall_rationals x, int64_t param, rm_linalgsmall_rationals out, size_t * counts, rm_linalgsmall_detail * detail);
+int32_t rm_python_nullspace(rm_linalgsmall_matrix a, rm_linalgsmall_input b, rm_linalgsmall_rationals x, int64_t param, rm_linalgsmall_rationals out, size_t * counts, rm_linalgsmall_detail * detail);
+int32_t rm_python_nullspace_integer(rm_linalgsmall_matrix a, rm_linalgsmall_input b, rm_linalgsmall_rationals x, int64_t param, rm_linalgsmall_rationals out, size_t * counts, rm_linalgsmall_detail * detail);
+int32_t rm_python_column_space(rm_linalgsmall_matrix a, rm_linalgsmall_input b, rm_linalgsmall_rationals x, int64_t param, rm_linalgsmall_rationals out, size_t * counts, rm_linalgsmall_detail * detail);
+int32_t rm_python_row_space(rm_linalgsmall_matrix a, rm_linalgsmall_input b, rm_linalgsmall_rationals x, int64_t param, rm_linalgsmall_rationals out, size_t * counts, rm_linalgsmall_detail * detail);
+int32_t rm_python_rank_nullity(rm_linalgsmall_matrix a, rm_linalgsmall_input b, rm_linalgsmall_rationals x, int64_t param, rm_linalgsmall_rationals out, size_t * counts, rm_linalgsmall_detail * detail);
+int32_t rm_python_solve_general(rm_linalgsmall_matrix a, rm_linalgsmall_input b, rm_linalgsmall_rationals x, int64_t param, rm_linalgsmall_rationals out, size_t * counts, rm_linalgsmall_detail * detail);
+int32_t rm_python_least_squares_exact(rm_linalgsmall_matrix a, rm_linalgsmall_input b, rm_linalgsmall_rationals x, int64_t param, rm_linalgsmall_rationals out, size_t * counts, rm_linalgsmall_detail * detail);
+int32_t rm_python_residual_exact(rm_linalgsmall_matrix a, rm_linalgsmall_input b, rm_linalgsmall_rationals x, int64_t param, rm_linalgsmall_rationals out, size_t * counts, rm_linalgsmall_detail * detail);
+int32_t rm_python_projection_matrix(rm_linalgsmall_matrix a, rm_linalgsmall_input b, rm_linalgsmall_rationals x, int64_t param, rm_linalgsmall_rationals out, size_t * counts, rm_linalgsmall_detail * detail);
 #ifdef __cplusplus
 }
 #endif

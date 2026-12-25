@@ -177,7 +177,52 @@ static void Page()
     Check(text.Contains("https://github.com/ricemath/ricemath-linalg-small/tree/main/csharp"), "Page link");
 }
 
+static void Spaces()
+{
+    // Given spaces.tsv, when C# calls C, then inverse, rank and nullity agree exactly; a non-square inverse fails.
+    int checkedRows = 0;
+    foreach (string line in File.ReadAllLines("tests/fixtures/spaces.tsv").Skip(2))
+    {
+        string[] fields = line.Split('\t');
+        string[] args = fields[1].Split(';');
+        if (fields[0] == "inverse" && fields[2].Length == 0)
+        {
+            int n = int.Parse(args[0]);
+            Rational[] got = LinalgSmall.Inverse(Longs(args[1]), n);
+            string[] want = fields[3].Split(',');
+            for (int i = 0; i < want.Length; i++)
+            {
+                string[] parts = want[i].Split('/');
+                Check(got[i].Numerator == Int128.Parse(parts[0]), "inverse numerator");
+                Check(got[i].Denominator == (parts.Length == 2 ? Int128.Parse(parts[1]) : 1), "inverse denominator");
+            }
+
+            checkedRows++;
+        }
+        else if (fields[0] == "rank_nullity")
+        {
+            (long rank, long nullity) = LinalgSmall.RankNullity(Longs(args[2]), int.Parse(args[0]), int.Parse(args[1]));
+            string[] want = fields[3].Split(',');
+            Check(rank == long.Parse(want[0]) && nullity == long.Parse(want[1]), "rank nullity");
+            checkedRows++;
+        }
+    }
+
+    Check(checkedRows > 40, "Spaces rows");
+    Check(LinalgSmall.Inverse([2, 1, 5, 3], 2)[0] == new Rational(3, 1), "Inverse page example");
+    try
+    {
+        LinalgSmall.Inverse([1, 2, 3, 4, 5, 6], 2);
+        Check(false, "A wrong length must fail");
+    }
+    catch (LinalgException error)
+    {
+        Check(error.Kind == LinalgErrorKind.Length, "Inverse error kind");
+    }
+}
+
 Replay();
+Spaces();
 Coverage();
 Errors();
 Boundaries();

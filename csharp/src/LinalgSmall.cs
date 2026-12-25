@@ -21,7 +21,7 @@ public readonly record struct RowReduction(Rational[] Values, long Rank);
 /// Exact linear algebra through the C library. Inputs have no physical units.
 /// A matrix is a flat span in row order. Calls with separate inputs can run on many threads.
 /// </summary>
-public static unsafe class LinalgSmall
+public static unsafe partial class LinalgSmall
 {
     static LinalgSmall()
     {

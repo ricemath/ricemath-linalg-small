@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Added `inverse` and `spaces` modules: exact inverse, null space, column and row space, general solution, exact least squares, matrix power and definiteness, and `Error::RankDeficient`.
+- The C header lists the 18 exports of the `inverse` and `spaces` functions (`rm_python_*`); the C boundary test replays `spaces.tsv`.
 - Each public function has a file in `spec/`; `examples/validation_report.rs` makes `docs/validation-report.json` and the gate compares it with a fresh run.
 - The Python wheel and release test workflows now call `platform-wheels.yml` and `platform-tests.yml` of this repository.
 
