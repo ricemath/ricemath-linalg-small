@@ -1,0 +1,5 @@
+determinant	Bareiss 1968 was not read: read none, locator missing
+rank	Bareiss 1968 was not read: read none, locator missing
+solve	Bareiss 1968 was not read: read none, locator missing
+characteristic_polynomial	no source was read and no derivation is given
+is_positive_definite_exact	no source was read and no derivation is given

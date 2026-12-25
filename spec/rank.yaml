@@ -11,6 +11,7 @@ formula: "Integer fraction-free elimination; the rank is the number of rows that
 range_note: "work holds at least rows * columns items. Error::Length when a has not rows * columns items or work is too short; Error::Overflow when the shape does not fit in usize or an exact intermediate value does not fit in i128."
 citations:
   - source: "Bareiss 1968 fraction-free elimination (PROVENANCE.md: recalled)"
+    work: bareiss1968
     locator: "missing"
     read: none
   - source: "Rank (linear algebra) (Wikipedia link in the doc comment of src/echelon.rs)"
