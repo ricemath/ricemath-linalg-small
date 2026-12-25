@@ -79,7 +79,8 @@ def nullspace_int(m: list[list[int]]) -> list[list[int]]:
 def inverse(m: list[list[int]]) -> list[list[Fraction]] | None:
     """Invert by Gauss-Jordan on [A | I]; None when singular."""
     n = len(m)
-    aug = [[Fraction(x) for x in r] + [Fraction(int(i == j)) for j in range(n)] for i, r in enumerate(m)]
+    unit = [[Fraction(int(i == j)) for j in range(n)] for i in range(n)]
+    aug = [row_a + row_u for row_a, row_u in zip(fr(m), unit, strict=True)]
     red, piv = rref(aug)
     if piv[:n] != list(range(n)) or len(piv) < n:
         return None
@@ -88,7 +89,8 @@ def inverse(m: list[list[int]]) -> list[list[Fraction]] | None:
 
 def matmul(a: list[list[Fraction]], b: list[list[Fraction]]) -> list[list[Fraction]]:
     """Multiply two matrices of fractions."""
-    return [[sum(x * y for x, y in zip(r, c, strict=True)) for c in zip(*b, strict=True)] for r in a]
+    cols = list(zip(*b, strict=True))
+    return [[sum(x * y for x, y in zip(r, c, strict=True)) for c in cols] for r in a]
 
 
 def rand_matrix(g: random.Random, r: int, c: int, size: int) -> list[list[int]]:
@@ -122,7 +124,8 @@ def matrix_cases(g: random.Random) -> list[list[list[int]]]:
     cases += [rand_matrix(g, r, c, 9) for r, c in shapes]
     for r, k, c in [(3, 1, 3), (4, 2, 4), (5, 2, 5), (6, 3, 6), (4, 1, 6), (6, 2, 4), (8, 3, 8)]:
         left, right = rand_matrix(g, r, k, 4), rand_matrix(g, k, c, 4)  # rank at most k
-        cases.append([[sum(x * y for x, y in zip(a, b, strict=True)) for b in zip(*right, strict=True)] for a in left])
+        cols = list(zip(*right, strict=True))
+        cases.append([[sum(x * y for x, y in zip(a, b, strict=True)) for b in cols] for a in left])
     cases += [[[0, 0, 0], [0, 0, 0]], [[1, 2, 3], [2, 4, 6]]]
     cases += [rand_matrix(g, n, n, 1000) for n in range(2, 7)]
     return cases
@@ -143,7 +146,8 @@ def least_squares_cases(g: random.Random) -> None:
         red, _ = rref([gr + rh for gr, rh in zip(gram, rhs, strict=True)])
         x = [red[i][c] for i in range(c)]
         res = [Fraction(b[i]) - sum(Fraction(a[i][j]) * x[j] for j in range(c)) for i in range(r)]
-        value = [",".join(num(v) for v in x), ",".join(num(v) for v in res), num(sum(v * v for v in res))]
+        norm = sum(v * v for v in res)
+        value = [",".join(num(v) for v in x), ",".join(num(v) for v in res), num(norm)]
         row("least_squares", args, "|".join(value))
     row("least_squares", [3, 2, "1,2,2,4,3,6", "1,2,3"], "", "RankDeficient")
 
