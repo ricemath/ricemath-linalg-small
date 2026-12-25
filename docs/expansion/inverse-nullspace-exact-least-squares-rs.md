@@ -54,3 +54,7 @@ fits in `i128` up to order 8, the largest order tested.
 All algorithms are textbook Gauss-Jordan elimination, derived for this task; no source was read
 (`read: via` this task in `spec/inverse.yaml` and `spec/spaces.yaml`). The positive-definite test uses
 Sylvester's criterion in its elimination form, also derived.
+
+## wasm binding
+
+All new public functions have a wasm operation (6 to 23), a function in `wasm/js/linalg.js` and a type in `wasm/js/index.d.ts`. Fractions come back as `{ numerator, denominator }`. `solveGeneral` gives `null` for an inconsistent system. A missing full column rank gives a `LinalgError` of kind `RankDeficient`. Python and the C API are left to the next tasks.
