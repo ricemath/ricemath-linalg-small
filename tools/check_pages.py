@@ -13,29 +13,29 @@ ROOT = Path(__file__).resolve().parent.parent
 RUST_PAGE = "docs/pages/functions.md"
 PAGES = ["python/README.md", "wasm/js/README.md", "cobol/README.md"]
 LABEL = "**In plain words:** "
-NOT_LINE = re.compile(r"^Not in this language: (.*)\.$", re.M)
+NOT_LINE = re.compile(r"^Not in this language: (.*)\.$", re.MULTILINE)
 
 
 def norm(name: str) -> str:
     """Name without `rmc_`, without `_` and without case."""
     name = name.strip().strip("`").lower().replace("_", "")
-    return name[3:] if name.startswith("rmc") else name
+    return name.removeprefix("rmc")
 
 
 def rust_functions(text: str) -> dict[str, str]:
     """Map each function name of the Rust page to its words after 'In plain words'."""
-    found = re.findall(r"^### (\w+)\n\n\*\*In plain words:\*\* (.*)$", text, re.M)
-    return {n: w for n, w in found if n not in ("Ratio",)}
+    found = re.findall(r"^### (\w+)\n\n\*\*In plain words:\*\* (.*)$", text, re.MULTILINE)
+    return {n: w for n, w in found if n != "Ratio"}
 
 
 def check_page(page: str, functions: dict[str, str]) -> list[str]:
     """Return the problems of one page text."""
     sections: dict[str, str] = {}
-    for m in re.finditer(r"^### ([^\n]*)\n\n([^\n]*)", page, re.M):
+    for m in re.finditer(r"^### ([^\n]*)\n\n([^\n]*)", page, re.MULTILINE):
         head = re.match(r"`?(\w+)", m.group(1))
         if head:
             words = m.group(2)
-            sections[norm(head.group(1))] = words[len(LABEL):] if words.startswith(LABEL) else words
+            sections[norm(head.group(1))] = words.removeprefix(LABEL)
     missing = set()
     for line in NOT_LINE.findall(page):
         missing |= {norm(x) for x in re.findall(r"`([^`]+)`", line)}
@@ -54,11 +54,11 @@ def self_test() -> None:
     """Prove that the check accepts a good page and rejects bad pages."""
     funcs = {"trace": "The sum.", "inverse": "The inverse."}
     good = "### trace\n\n**In plain words:** The sum.\n\nNot in this language: `inverse`.\n"
-    assert check_page(good, funcs) == []
-    assert check_page("### trace\n\nThe sum.\n\nNot in this language: `inverse`.\n", funcs) == []
+    assert not check_page(good, funcs)
+    assert not check_page("### trace\n\nThe sum.\n\nNot in this language: `inverse`.\n", funcs)
     assert len(check_page("### trace\n\n**In plain words:** The sum.\n", funcs)) == 1
     assert len(check_page(good.replace("The sum.", "A sum.", 1), funcs)) == 1
-    assert check_page("### rmc_trace(a)\n\nThe sum.\n\nNot in this language: `Inverse`.\n", funcs) == []
+    assert not check_page("### rmc_trace(a)\n\nThe sum.\n\nNot in this language: `Inverse`.\n", funcs)
     assert len(check_page("", funcs)) == 2
 
 
