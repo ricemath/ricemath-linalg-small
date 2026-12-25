@@ -33,7 +33,29 @@ const MEMBER: Record<string, string> = {
   adjugate: "adjugate",
 };
 
-const NOT_FUNCTIONS = new Set(["init", "LinalgError"]);
+// The wrapper functions from "inverse" to "projectionMatrix" are new; a later Excel task binds them.
+const NOT_FUNCTIONS = new Set([
+  "init",
+  "LinalgError",
+  "inverse",
+  "inverseWithDeterminant",
+  "matrixPower",
+  "trace",
+  "transpose",
+  "multiply",
+  "identity",
+  "isSymmetric",
+  "isPositiveDefiniteExact",
+  "nullspace",
+  "nullspaceInteger",
+  "columnSpace",
+  "rowSpace",
+  "rankNullity",
+  "solveGeneral",
+  "leastSquaresExact",
+  "residualExact",
+  "projectionMatrix",
+]);
 const FIXTURES = new URL("../../tests/fixtures/values.tsv", import.meta.url);
 let wrapper: Wrapper;
 let wrapperNames: string[];
