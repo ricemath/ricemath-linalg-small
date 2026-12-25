@@ -73,7 +73,7 @@ def candidates(ident: str) -> set[str]:
     for p in LANGUAGE_PREFIXES:
         if start.startswith(p):
             forms.add(start[len(p) :])
-    for form in list(forms):
+    for form in forms:
         cur = form
         out.add(cur)
         changed = True
@@ -99,9 +99,9 @@ def language_names(root: Path, lang: str) -> set[str]:
             continue
         if not is_readme and f.suffix not in exts:
             continue
-        if "tests" in f.relative_to(root / lang).parts or "test" in f.relative_to(root / lang).parts:
-            if not readme:
-                continue
+        in_tests = bool({"tests", "test"} & set(f.relative_to(root / lang).parts))
+        if in_tests and not readme:
+            continue
         text = f.read_text(errors="replace")
         for ident in IDENT.findall(text):
             names |= candidates(ident)
@@ -118,37 +118,27 @@ def parse_exceptions(text: str) -> list[tuple[str, str, str]]:
     return rows
 
 
-def check(root: Path) -> tuple[list[str], list[str]]:
-    """Return (report lines, problems)."""
+def check_language(lang: str, funcs: list[str], have: set[str], excepted: dict[str, str]) -> tuple[int, list[str], set[str]]:
+    """Return (count present, problems, exception keys used) for one language."""
     problems: list[str] = []
-    report: list[str] = []
-    funcs = header_functions(root)
-    if not funcs:
-        return report, [f"no function name found in {HEADER_DIR}"]
-    page = root / COVERAGE
-    rows = parse_exceptions(page.read_text()) if page.exists() else []
-    if not page.exists():
-        problems.append(f"{COVERAGE} is missing")
-    used: set[tuple[str, str]] = set()
-    for lang in LANGUAGES:
-        if not (root / lang).is_dir():
-            problems.append(f"{lang}: folder is missing")
-            continue
-        have = language_names(root, lang)
-        excepted = {f: r for (lg, f, r) in rows if lg == lang}
-        count = 0
-        for fn in funcs:
-            present = squash(fn) in have
+    used: set[str] = set()
+    count = 0
+    for fn in funcs:
+        present = squash(fn) in have
+        count += present
+        key = fn if fn in excepted else ("*_f32" if "*_f32" in excepted and fn.endswith("_f32") else "")
+        if key:
+            used.add(key)
             if present:
-                count += 1
-            if fn in excepted or "*_f32" in excepted and fn.endswith("_f32"):
-                key = fn if fn in excepted else "*_f32"
-                used.add((lang, key))
-                if present:
-                    problems.append(f"{lang}: exception for `{fn}` is not necessary: the function is there")
-            elif not present:
-                problems.append(f"{lang}: function `{fn}` is absent")
-        report.append(f"{lang}: {count} of {len(funcs)} functions")
+                problems.append(f"{lang}: exception for `{fn}` is not necessary: the function is there")
+        elif not present:
+            problems.append(f"{lang}: function `{fn}` is absent")
+    return count, problems, used
+
+
+def check_rows(rows: list[tuple[str, str, str]], funcs: list[str], used: set[tuple[str, str]]) -> list[str]:
+    """Problems of the exception rows themselves."""
+    problems: list[str] = []
     for lg, f, r in rows:
         if lg not in LANGUAGES:
             problems.append(f"{COVERAGE}: unknown language `{lg}`")
@@ -158,7 +148,29 @@ def check(root: Path) -> tuple[list[str], list[str]]:
             problems.append(f"{lg}: exception names `{f}`, which is not in the header")
         elif (lg, f) not in used and f == "*_f32":
             problems.append(f"{lg}: exception `*_f32` is not necessary: no such function")
-    return report, problems
+    return problems
+
+
+def check(root: Path) -> tuple[list[str], list[str]]:
+    """Return (report lines, problems)."""
+    funcs = header_functions(root)
+    if not funcs:
+        return [], [f"no function name found in {HEADER_DIR}"]
+    page = root / COVERAGE
+    problems: list[str] = [] if page.exists() else [f"{COVERAGE} is missing"]
+    rows = parse_exceptions(page.read_text()) if page.exists() else []
+    report: list[str] = []
+    used: set[tuple[str, str]] = set()
+    for lang in LANGUAGES:
+        if not (root / lang).is_dir():
+            problems.append(f"{lang}: folder is missing")
+            continue
+        excepted = {f: r for (lg, f, r) in rows if lg == lang}
+        count, probs, keys = check_language(lang, funcs, language_names(root, lang), excepted)
+        problems += probs
+        used |= {(lang, k) for k in keys}
+        report.append(f"{lang}: {count} of {len(funcs)} functions")
+    return report, problems + check_rows(rows, funcs, used)
 
 
 def run(root: Path, report_only: bool = False) -> int:
