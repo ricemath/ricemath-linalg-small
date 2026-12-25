@@ -96,7 +96,8 @@ def is_complete(root: Path, name: str, data: dict, seen: frozenset = frozenset()
         return is_complete(root, entry.get("of", ""), data, seen | {name})
     body = section(root, entry.get("method", ""))
     if kind in ("definition", "derived"):
-        return body is not None and len([x for x in body.splitlines() if x.strip()]) >= 2
+        used = len([x for x in (body or "").splitlines() if x.strip()])
+        return body is not None and used >= (1 if kind == "definition" else 3)
     return any(
         r.get("read") in ("direct", "via") and r.get("locator", "missing") not in ("", "missing")
         for r in entry.get("refs", [])
@@ -218,7 +219,7 @@ def render_doc(text: str, names: dict[str, list[str]]) -> str:
         idx = next((i for i, x in enumerate(lines) if re.match(rf"\s*pub (const )?fn {fn}\b", x)), None)
         if idx is None:
             continue
-        indent = re.match(r"\s*", lines[idx]).group(0)
+        indent = lines[idx][: len(lines[idx]) - len(lines[idx].lstrip())]
         start = idx
         while start > 0 and re.match(rf"{indent}(///|#\[)", lines[start - 1]):
             start -= 1

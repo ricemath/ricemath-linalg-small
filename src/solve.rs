@@ -30,6 +30,11 @@ const ADJUGATE: Error = Error::Overflow {
 /// determinant of `a` is 0. [`Error::Overflow`] when an exact intermediate value does not fit
 /// in `i128`.
 ///
+/// # References
+///
+/// - Method: `docs/methods/solve.md#solve`.
+/// - Work bareiss1968 (algorithm, locator missing, read none).
+///
 /// # Examples
 /// ```
 /// use ricemath_linalg_small::solve::solve;
@@ -110,6 +115,10 @@ pub fn solve(
 /// # Errors
 /// [`Error::Length`] when `a` does not have `n * n` items or `work` or `out` has fewer than
 /// `n * n`. [`Error::Overflow`] when an exact intermediate value does not fit in `i128`.
+///
+/// # References
+///
+/// - Method: `docs/methods/solve.md#adjugate`.
 ///
 /// # Examples
 /// ```
