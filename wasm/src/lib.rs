@@ -149,197 +149,277 @@ fn count_item(count: usize) -> Result<i128, Error> {
     i128::try_from(count).map_err(|_| SIZE)
 }
 
+/// Reject a matrix that is not square.
+const fn square(rows: usize, columns: usize, name: &'static str) -> Result<(), Error> {
+    if rows == columns {
+        Ok(())
+    } else {
+        Err(Error::InvalidInput {
+            name,
+            reason: "the matrix must be square",
+        })
+    }
+}
+
+/// The unknown operation error.
+const UNKNOWN: Error = Error::InvalidInput {
+    name: "operation",
+    reason: "unknown operation",
+};
+
+/// The inputs of an operation: the matrix, the second list and the shape.
+struct Args<'a> {
+    a: &'a [i64],
+    b: &'a [i64],
+    rows: usize,
+    columns: usize,
+    size: usize,
+}
+
+/// Operations 6 to 9: inverse, inverse with determinant, power and trace.
+fn inverse_op(op: u32, args: &Args<'_>) -> Result<Vec<i128>, Error> {
+    let Args {
+        a,
+        b,
+        rows,
+        columns,
+        size,
+    } = *args;
+    Ok(match op {
+        6 | 7 => {
+            square(rows, columns, "a")?;
+            let mut work = buffer(mul(size, 2)?, ZERO)?;
+            let mut out = buffer(size, ZERO)?;
+            let mut list = Vec::new();
+            if op == 7 {
+                let mut dw = buffer(size, 0_i128)?;
+                list.push(inv::inverse_with_determinant(
+                    a, rows, &mut work, &mut dw, &mut out,
+                )?);
+            } else {
+                inv::inverse(a, rows, &mut work, &mut out)?;
+            }
+            list.extend(pairs(&out));
+            list
+        }
+        8 => {
+            square(rows, columns, "a")?;
+            let [power] = b[..] else {
+                return Err(length("b", 1, b.len()));
+            };
+            let mut work = buffer(mul(size, 5)?, ZERO)?;
+            let mut out = buffer(size, ZERO)?;
+            inv::matrix_power(a, rows, power, &mut work, &mut out)?;
+            pairs(&out)
+        }
+        9 => {
+            square(rows, columns, "a")?;
+            vec![inv::trace(a, rows)?]
+        }
+        _ => return Err(UNKNOWN),
+    })
+}
+
+/// Operations 10 to 14: transpose, product, identity, symmetry and definiteness.
+fn basic_op(op: u32, args: &Args<'_>) -> Result<Vec<i128>, Error> {
+    let Args {
+        a,
+        b,
+        rows,
+        columns,
+        size,
+    } = *args;
+    Ok(match op {
+        10 => {
+            let mut out = buffer(size, 0_i64)?;
+            inv::transpose(a, rows, columns, &mut out)?;
+            out.into_iter().map(i128::from).collect()
+        }
+        11 => {
+            // `a` is rows by columns; `b` is columns by c, and c comes from the length of `b`.
+            let c = b.len().checked_div(columns).unwrap_or(0);
+            if mul(columns, c)? != b.len() {
+                return Err(length("b", mul(columns, c.saturating_add(1))?, b.len()));
+            }
+            let mut out = buffer(mul(rows, c)?, 0_i128)?;
+            inv::multiply(a, b, (rows, columns, c), &mut out)?;
+            out
+        }
+        12 => {
+            square(rows, columns, "n")?;
+            let mut out = buffer(mul(rows, rows)?, 0_i64)?;
+            inv::identity(rows, &mut out)?;
+            out.into_iter().map(i128::from).collect()
+        }
+        13 => {
+            square(rows, columns, "a")?;
+            vec![i128::from(inv::is_symmetric(a, rows)?)]
+        }
+        14 => {
+            square(rows, columns, "a")?;
+            let mut work = buffer(size, ZERO)?;
+            vec![i128::from(inv::is_positive_definite_exact(
+                a, rows, &mut work,
+            )?)]
+        }
+        _ => return Err(UNKNOWN),
+    })
+}
+
+/// Operations 15 to 19: null, column and row space, and rank with nullity.
+fn spaces_op(op: u32, args: &Args<'_>) -> Result<Vec<i128>, Error> {
+    let Args {
+        a,
+        b: _,
+        rows,
+        columns,
+        size,
+    } = *args;
+    Ok(match op {
+        15 | 18 => {
+            let mut work = buffer(size, ZERO)?;
+            let mut out = buffer(
+                if op == 15 {
+                    mul(columns, columns)?
+                } else {
+                    size
+                },
+                ZERO,
+            )?;
+            let count = if op == 15 {
+                spaces::nullspace(a, rows, columns, &mut work, &mut out)?
+            } else {
+                spaces::row_space(a, rows, columns, &mut work, &mut out)?
+            };
+            let mut list = vec![count_item(count)?];
+            list.extend(pairs(out.get(..mul(count, columns)?).unwrap_or(&[])));
+            list
+        }
+        16 => {
+            let mut work = buffer(size, ZERO)?;
+            let mut out = buffer(mul(columns, columns)?, 0_i128)?;
+            let count = spaces::nullspace_integer(a, rows, columns, &mut work, &mut out)?;
+            let mut list = vec![count_item(count)?];
+            list.extend_from_slice(out.get(..mul(count, columns)?).unwrap_or(&[]));
+            list
+        }
+        17 => {
+            let mut work = buffer(size, ZERO)?;
+            let mut out = buffer(size, 0_i64)?;
+            let count = spaces::column_space(a, rows, columns, &mut work, &mut out)?;
+            let mut list = vec![count_item(count)?];
+            list.extend(out.iter().take(mul(count, rows)?).map(|v| i128::from(*v)));
+            list
+        }
+        19 => {
+            let mut work = buffer(size, 0_i128)?;
+            let (r, n) = spaces::rank_nullity(a, rows, columns, &mut work)?;
+            vec![count_item(r)?, count_item(n)?]
+        }
+        _ => return Err(UNKNOWN),
+    })
+}
+
+/// Operations 20 to 23: general solution, least squares, residual and projection.
+fn least_op(op: u32, args: &Args<'_>) -> Result<Vec<i128>, Error> {
+    let Args {
+        a,
+        b,
+        rows,
+        columns,
+        size,
+    } = *args;
+    Ok(match op {
+        20 => {
+            let mut work = buffer(mul(rows, columns.saturating_add(1))?, ZERO)?;
+            let mut particular = buffer(columns, ZERO)?;
+            let mut basis = buffer(mul(columns, columns)?, ZERO)?;
+            match spaces::solve_general(
+                a,
+                rows,
+                columns,
+                b,
+                &mut work,
+                &mut particular,
+                &mut basis,
+            )? {
+                GeneralSolution::Inconsistent => vec![0],
+                GeneralSolution::Solution { nullity } => {
+                    let mut list = vec![1, count_item(nullity)?];
+                    list.extend(pairs(&particular));
+                    list.extend(pairs(basis.get(..mul(nullity, columns)?).unwrap_or(&[])));
+                    list
+                }
+            }
+        }
+        21 => {
+            let c2 = mul(columns, columns)?;
+            let mut gram = buffer(c2.checked_add(columns).ok_or(SIZE)?, 0_i64)?;
+            let mut work = buffer(mul(columns, columns.saturating_add(2))?, 0_i128)?;
+            let mut out = buffer(columns, ZERO)?;
+            spaces::least_squares_exact(a, rows, columns, b, &mut gram, &mut work, &mut out)?;
+            pairs(&out)
+        }
+        22 => {
+            // `b` holds the right side (rows items), then x as numerator, denominator pairs.
+            let need = rows.checked_add(mul(columns, 2)?).ok_or(SIZE)?;
+            if b.len() != need {
+                return Err(length("b", need, b.len()));
+            }
+            let (rhs, xs) = b.split_at(rows);
+            let x: Vec<Ratio> = xs
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .map(|p| Ratio {
+                    numerator: i128::from(p[0]),
+                    denominator: i128::from(p[1]),
+                })
+                .collect();
+            let mut out = buffer(rows, ZERO)?;
+            let norm = spaces::residual_exact(a, rows, columns, rhs, &x, &mut out)?;
+            let mut list = vec![norm.numerator, norm.denominator];
+            list.extend(pairs(&out));
+            list
+        }
+        23 => {
+            let mut gram = buffer(mul(columns, columns)?, 0_i64)?;
+            let work_len = mul(mul(columns, columns)?, 3)?
+                .checked_add(size)
+                .ok_or(SIZE)?;
+            let mut work = buffer(work_len, ZERO)?;
+            let mut out = buffer(mul(rows, rows)?, ZERO)?;
+            spaces::projection_matrix(a, rows, columns, &mut gram, &mut work, &mut out)?;
+            pairs(&out)
+        }
+        _ => return Err(UNKNOWN),
+    })
+}
+
 impl State {
     /// Operations 6 to 23: inverse, spaces and least squares. Each result is a flat list.
     fn run_more(&mut self, op: u32, rows: usize, columns: usize) -> Result<(), Error> {
         let size = mul(rows, columns)?;
-        let square = |name: &'static str| {
-            if rows == columns {
-                Ok(())
-            } else {
-                Err(Error::InvalidInput {
-                    name,
-                    reason: "the matrix must be square",
-                })
-            }
-        };
         let wanted = if op == 12 { 0 } else { size };
         if self.a.len() != wanted {
             return Err(length("a", wanted, self.a.len()));
         }
         let a = core::mem::take(&mut self.a);
         let b = core::mem::take(&mut self.b);
-        let result = match op {
-            6 | 7 => {
-                square("a")?;
-                let mut work = buffer(mul(size, 2)?, ZERO)?;
-                let mut out = buffer(size, ZERO)?;
-                let mut list = Vec::new();
-                if op == 7 {
-                    let mut dw = buffer(size, 0_i128)?;
-                    list.push(inv::inverse_with_determinant(
-                        &a, rows, &mut work, &mut dw, &mut out,
-                    )?);
-                } else {
-                    inv::inverse(&a, rows, &mut work, &mut out)?;
-                }
-                list.extend(pairs(&out));
-                list
-            }
-            8 => {
-                square("a")?;
-                let [power] = b[..] else {
-                    return Err(length("b", 1, b.len()));
-                };
-                let mut work = buffer(mul(size, 5)?, ZERO)?;
-                let mut out = buffer(size, ZERO)?;
-                inv::matrix_power(&a, rows, power, &mut work, &mut out)?;
-                pairs(&out)
-            }
-            9 => {
-                square("a")?;
-                vec![inv::trace(&a, rows)?]
-            }
-            10 => {
-                let mut out = buffer(size, 0_i64)?;
-                inv::transpose(&a, rows, columns, &mut out)?;
-                out.into_iter().map(i128::from).collect()
-            }
-            11 => {
-                // `a` is rows by columns; `b` is columns by c, and c comes from the length of `b`.
-                let c = b.len().checked_div(columns).unwrap_or(0);
-                if mul(columns, c)? != b.len() {
-                    return Err(length("b", mul(columns, c.saturating_add(1))?, b.len()));
-                }
-                let mut out = buffer(mul(rows, c)?, 0_i128)?;
-                inv::multiply(&a, &b, (rows, columns, c), &mut out)?;
-                out
-            }
-            12 => {
-                square("n")?;
-                let mut out = buffer(mul(rows, rows)?, 0_i64)?;
-                inv::identity(rows, &mut out)?;
-                out.into_iter().map(i128::from).collect()
-            }
-            13 => {
-                square("a")?;
-                vec![i128::from(inv::is_symmetric(&a, rows)?)]
-            }
-            14 => {
-                square("a")?;
-                let mut work = buffer(size, ZERO)?;
-                vec![i128::from(inv::is_positive_definite_exact(
-                    &a, rows, &mut work,
-                )?)]
-            }
-            15 | 18 => {
-                let mut work = buffer(size, ZERO)?;
-                let mut out = buffer(
-                    if op == 15 {
-                        mul(columns, columns)?
-                    } else {
-                        size
-                    },
-                    ZERO,
-                )?;
-                let count = if op == 15 {
-                    spaces::nullspace(&a, rows, columns, &mut work, &mut out)?
-                } else {
-                    spaces::row_space(&a, rows, columns, &mut work, &mut out)?
-                };
-                let mut list = vec![count_item(count)?];
-                list.extend(pairs(out.get(..mul(count, columns)?).unwrap_or(&[])));
-                list
-            }
-            16 => {
-                let mut work = buffer(size, ZERO)?;
-                let mut out = buffer(mul(columns, columns)?, 0_i128)?;
-                let count = spaces::nullspace_integer(&a, rows, columns, &mut work, &mut out)?;
-                let mut list = vec![count_item(count)?];
-                list.extend_from_slice(out.get(..mul(count, columns)?).unwrap_or(&[]));
-                list
-            }
-            17 => {
-                let mut work = buffer(size, ZERO)?;
-                let mut out = buffer(size, 0_i64)?;
-                let count = spaces::column_space(&a, rows, columns, &mut work, &mut out)?;
-                let mut list = vec![count_item(count)?];
-                list.extend(out.iter().take(mul(count, rows)?).map(|v| i128::from(*v)));
-                list
-            }
-            19 => {
-                let mut work = buffer(size, 0_i128)?;
-                let (r, n) = spaces::rank_nullity(&a, rows, columns, &mut work)?;
-                vec![count_item(r)?, count_item(n)?]
-            }
-            20 => {
-                let mut work = buffer(mul(rows, columns.saturating_add(1))?, ZERO)?;
-                let mut particular = buffer(columns, ZERO)?;
-                let mut basis = buffer(mul(columns, columns)?, ZERO)?;
-                match spaces::solve_general(
-                    &a,
-                    rows,
-                    columns,
-                    &b,
-                    &mut work,
-                    &mut particular,
-                    &mut basis,
-                )? {
-                    GeneralSolution::Inconsistent => vec![0],
-                    GeneralSolution::Solution { nullity } => {
-                        let mut list = vec![1, count_item(nullity)?];
-                        list.extend(pairs(&particular));
-                        list.extend(pairs(basis.get(..mul(nullity, columns)?).unwrap_or(&[])));
-                        list
-                    }
-                }
-            }
-            21 => {
-                let c2 = mul(columns, columns)?;
-                let mut gram = buffer(c2.checked_add(columns).ok_or(SIZE)?, 0_i64)?;
-                let mut work = buffer(mul(columns, columns.saturating_add(2))?, 0_i128)?;
-                let mut out = buffer(columns, ZERO)?;
-                spaces::least_squares_exact(&a, rows, columns, &b, &mut gram, &mut work, &mut out)?;
-                pairs(&out)
-            }
-            22 => {
-                // `b` holds the right side (rows items), then x as numerator, denominator pairs.
-                let need = rows.checked_add(mul(columns, 2)?).ok_or(SIZE)?;
-                if b.len() != need {
-                    return Err(length("b", need, b.len()));
-                }
-                let (rhs, xs) = b.split_at(rows);
-                let x: Vec<Ratio> = xs
-                    .chunks_exact(2)
-                    .map(|p| Ratio {
-                        numerator: i128::from(p[0]),
-                        denominator: i128::from(p[1]),
-                    })
-                    .collect();
-                let mut out = buffer(rows, ZERO)?;
-                let norm = spaces::residual_exact(&a, rows, columns, rhs, &x, &mut out)?;
-                let mut list = vec![norm.numerator, norm.denominator];
-                list.extend(pairs(&out));
-                list
-            }
-            23 => {
-                let mut gram = buffer(mul(columns, columns)?, 0_i64)?;
-                let work_len = mul(mul(columns, columns)?, 3)?
-                    .checked_add(size)
-                    .ok_or(SIZE)?;
-                let mut work = buffer(work_len, ZERO)?;
-                let mut out = buffer(mul(rows, rows)?, ZERO)?;
-                spaces::projection_matrix(&a, rows, columns, &mut gram, &mut work, &mut out)?;
-                pairs(&out)
-            }
-            _ => {
-                return Err(Error::InvalidInput {
-                    name: "operation",
-                    reason: "unknown operation",
-                });
-            }
+        let args = Args {
+            a: &a,
+            b: &b,
+            rows,
+            columns,
+            size,
         };
-        self.out = result;
+        self.out = match op {
+            6..=9 => inverse_op(op, &args)?,
+            10..=14 => basic_op(op, &args)?,
+            15..=19 => spaces_op(op, &args)?,
+            20..=23 => least_op(op, &args)?,
+            _ => return Err(UNKNOWN),
+        };
         Ok(())
     }
 }
