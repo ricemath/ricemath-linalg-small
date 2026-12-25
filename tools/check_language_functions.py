@@ -1,9 +1,10 @@
 """Check that each language folder has each function of the C header.
 
-python3 -I tools/check_language_functions.py [--self-test | --report] (standard library only).
+python3 -I tools/check_language_functions.py [--self-test | --report]
+(standard library only).
 
-The names come from capi/include/*.h (no fixed count). Each language folder is searched in its source
-files (README files only for cobol/). Exceptions are in the table of docs/language-coverage.md.
+The names come from capi/include/*.h (no fixed count). Each language folder is searched in its
+source files (README files only for cobol/). Exceptions are in the table of docs/language-coverage.md.
 """
 
 import re
@@ -21,7 +22,7 @@ COVERAGE = "docs/language-coverage.md"
 HEADER_PREFIXES = ("rm_linalgsmall_", "rm_python_", "rm_")
 # Prefixes a language can add to a name (compared without `_` and case).
 LANGUAGE_PREFIXES = ("rmlinalgsmall", "rmpython", "rmc", "linalgsmall", "python", "rm")
-# Endings a language can add to a name. A form with an uncertainty is not here: it is compared apart.
+# Endings a language can add to a name. A form with an uncertainty is compared apart.
 ENDINGS = ("f32", "u", "propagate", "with", "batch", "detail")
 # Functions that a user does not call: they have no entry in a language.
 NOT_USER_CALLED = ("status_text", "error_kind", "work_length", "struct_size")
@@ -52,13 +53,14 @@ def squash(name: str) -> str:
 
 
 def header_functions(root: Path) -> list[str]:
-    """Function names of the headers, without the header prefix."""
+    """Return the function names of the headers, without the header prefix."""
     names: list[str] = []
     for h in sorted((root / HEADER_DIR).glob("*.h")):
-        for n in re.findall(r"^[\w\s\*]+?\b(rm_\w+)\s*\(", h.read_text(), re.MULTILINE):
+        for raw in re.findall(r"^[\w\s\*]+?\b(rm_\w+)\s*\(", h.read_text(), re.MULTILINE):
+            n = raw
             for p in HEADER_PREFIXES:
-                if n.startswith(p):
-                    n = n[len(p) :]
+                if raw.startswith(p):
+                    n = raw[len(p) :]
                     break
             if n not in names and n not in NOT_USER_CALLED:
                 names.append(n)
@@ -113,12 +115,16 @@ def parse_exceptions(text: str) -> list[tuple[str, str, str]]:
     rows = []
     for line in text.splitlines():
         cells = [c.strip().strip("`") for c in line.strip().strip("|").split("|")]
-        if line.startswith("|") and len(cells) >= 3 and cells[0] not in ("Language", "") and not set(cells[0]) <= set("-: "):
+        head = cells[0]
+        is_row = line.startswith("|") and len(cells) >= 3
+        if is_row and head not in ("Language", "") and not set(head) <= set("-: "):
             rows.append((cells[0], cells[1], cells[2]))
     return rows
 
 
-def check_language(lang: str, funcs: list[str], have: set[str], excepted: dict[str, str]) -> tuple[int, list[str], set[str]]:
+def check_language(
+    lang: str, funcs: list[str], have: set[str], excepted: dict[str, str]
+) -> tuple[int, list[str], set[str]]:
     """Return (count present, problems, exception keys used) for one language."""
     problems: list[str] = []
     used: set[str] = set()
@@ -126,17 +132,20 @@ def check_language(lang: str, funcs: list[str], have: set[str], excepted: dict[s
     for fn in funcs:
         present = squash(fn) in have
         count += present
-        key = fn if fn in excepted else ("*_f32" if "*_f32" in excepted and fn.endswith("_f32") else "")
+        wild = "*_f32" in excepted and fn.endswith("_f32")
+        key = fn if fn in excepted else ("*_f32" if wild else "")
         if key:
             used.add(key)
             if present:
-                problems.append(f"{lang}: exception for `{fn}` is not necessary: the function is there")
+                problems.append(f"{lang}: exception for `{fn}` is not necessary: it is there")
         elif not present:
             problems.append(f"{lang}: function `{fn}` is absent")
     return count, problems, used
 
 
-def check_rows(rows: list[tuple[str, str, str]], funcs: list[str], used: set[tuple[str, str]]) -> list[str]:
+def check_rows(
+    rows: list[tuple[str, str, str]], funcs: list[str], used: set[tuple[str, str]]
+) -> list[str]:
     """Problems of the exception rows themselves."""
     problems: list[str] = []
     for lg, f, r in rows:
@@ -173,7 +182,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     return report, problems + check_rows(rows, funcs, used)
 
 
-def run(root: Path, report_only: bool = False) -> int:
+def run(root: Path, *, report_only: bool = False) -> int:
     """Print the report and the problems; return the exit code (0 with --report)."""
     report, problems = check(root)
     for line in report:
@@ -193,7 +202,7 @@ def self_test() -> int:
     with tempfile.TemporaryDirectory() as tmp:
         tree = Path(tmp) / "tree"
         tree.mkdir()
-        for d in (HEADER_DIR.split("/")[0], "docs", lang):
+        for d in (HEADER_DIR.split("/", 1)[0], "docs", lang):
             shutil.copytree(ROOT / d, tree / d, ignore=shutil.ignore_patterns(*SKIP_DIRS))
         for d in LANGUAGES:
             if d != lang and (ROOT / d).is_dir():
@@ -211,7 +220,11 @@ def self_test() -> int:
         # An exception with a bad reason and one that is not necessary must fail.
         page = tree / COVERAGE
         base = page.read_text()
-        for row, why in ((f"| {lang} | {fn} | not written yet |", "bad reason"), (f"| go | {funcs[1]} | other name |", "not necessary")):
+        cases = (
+            (f"| {lang} | {fn} | not written yet |", "bad reason"),
+            (f"| go | {funcs[1]} | other name |", "not necessary"),
+        )
+        for row, why in cases:
             page.write_text(base + "\n" + row + "\n")
             if not set(check(tree)[1]) - known:
                 print(f"self-test: {why} did not fail")
@@ -221,4 +234,4 @@ def self_test() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(self_test() if "--self-test" in sys.argv[1:] else run(ROOT, "--report" in sys.argv[1:]))
+    sys.exit(self_test() if "--self-test" in sys.argv[1:] else run(ROOT, report_only="--report" in sys.argv[1:]))
