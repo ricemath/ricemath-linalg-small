@@ -160,7 +160,9 @@ function vectorRows<T>(
   columns: number,
   cell: (v: T) => number | string,
 ): (number | string)[][] {
-  return vectors.length === 0 ? [new Array<number>(columns).fill(0)] : vectors.map((v) => v.map(cell));
+  return vectors.length === 0
+    ? [new Array<number>(columns).fill(0)]
+    : vectors.map((v) => v.map(cell));
 }
 
 /** Read a cell as a fraction: a whole number or text like 3/2. */
@@ -436,7 +438,11 @@ export function leastsquares(
   const r = dimension(rows, "rows");
   const c = dimension(columns, "columns");
   const right = flatten(b, "b");
-  return call(() => engine().leastSquaresExact(entries, r, c, right).map((v) => [fraction(v)]));
+  return call(() =>
+    engine()
+      .leastSquaresExact(entries, r, c, right)
+      .map((v) => [fraction(v)]),
+  );
 }
 
 /**
