@@ -78,6 +78,24 @@ The fixed arrays contain zero-terminated UTF-8 text. They need no text allocatio
 There is no text-output function in the Rust API and no thread-local error state.
 A bad detail pointer returns its status without writing detail.
 
+## Inverse, space and least-squares functions
+
+The header lists 18 more exports for the functions of `inverse` and `spaces`:
+`rm_python_inverse`, `inverse_with_determinant`, `matrix_power`, `trace`, `transpose`, `multiply`,
+`identity`, `is_symmetric`, `is_positive_definite_exact`, `nullspace`, `nullspace_integer`,
+`column_space`, `row_space`, `rank_nullity`, `solve_general`, `least_squares_exact`,
+`residual_exact` and `projection_matrix`. Each symbol has the prefix `rm_python_`.
+All have one shape: `(a, b, x, param, out, counts, detail)`.
+
+- `a` is the matrix. `b` is a second input (a vector, or the second matrix of `multiply`). `x` has a
+  solution for `residual_exact`. `param` is the power or the size.
+- Results are rationals in `out`. An integer has denominator 1.
+- `counts[0]` is the main count (rank, nullity or a flag). `counts[1]` is the number of rationals written.
+- The functions have no `float` form, because the Rust crate has none.
+- The status codes are the same as above. The boundary allocates its own work memory.
+
+The test `capi/tests/spaces.rs` replays `tests/fixtures/spaces.tsv` through the exports and tests one invalid input.
+
 This complete example calls each function. The gate compiles and runs it.
 
 ```c
