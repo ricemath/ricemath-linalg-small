@@ -142,19 +142,21 @@ function direct(row: FixtureRow): string[] {
   }
 }
 
+async function load(): Promise<void> {
+  const path = process.env.RICEMATH_LINALG_SMALL_WASM;
+  assert.ok(path, "RICEMATH_LINALG_SMALL_WASM must be set");
+  const loaded: unknown = await import("../../wasm/js/linalg.js");
+  wrapper = loaded as Wrapper;
+  wrapperNames = Object.keys(loaded as object).filter(
+    (name) => typeof (loaded as Record<string, unknown>)[name] === "function",
+  );
+  await wrapper.init(readFileSync(path));
+  setEngine(wrapper);
+  setErrorFactory((code: string, message: string): Error => new Error(`${code} ${message}`));
+}
+
 void describe("replay of the fixtures", () => {
-  before(async (): Promise<void> => {
-    const path = process.env.RICEMATH_LINALG_SMALL_WASM;
-    assert.ok(path, "RICEMATH_LINALG_SMALL_WASM must be set");
-    const loaded: unknown = await import("../../wasm/js/linalg.js");
-    wrapper = loaded as Wrapper;
-    wrapperNames = Object.keys(loaded as object).filter(
-      (name) => typeof (loaded as Record<string, unknown>)[name] === "function",
-    );
-    await wrapper.init(readFileSync(path));
-    setEngine(wrapper);
-    setErrorFactory((code: string, message: string): Error => new Error(`${code} ${message}`));
-  });
+  before(load);
 
   void it("every wrapper function has one custom function", () => {
     for (const name of wrapperNames) {
@@ -184,6 +186,10 @@ void describe("replay of the fixtures", () => {
     assert.equal(replayed, 501);
     console.log(`replayed ${String(replayed)} rows`);
   });
+});
+
+void describe("replay of spaces.tsv", () => {
+  before(load);
 
   void it("every spaces.tsv row gives the same text as the fractions of the reference", () => {
     const rows = readFixtures(new URL("../../tests/fixtures/spaces.tsv", import.meta.url).pathname);

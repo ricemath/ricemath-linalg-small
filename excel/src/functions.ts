@@ -146,7 +146,11 @@ function fraction(value: Fraction): number | string {
     : `${String(value.numerator)}/${String(value.denominator)}`;
 }
 
-function grid<T>(values: readonly T[], columns: number, cell: (v: T) => number | string) {
+function grid<T>(
+  values: readonly T[],
+  columns: number,
+  cell: (v: T) => number | string,
+): (number | string)[][] {
   const out: (number | string)[][] = [];
   for (let i = 0; i < values.length; i += columns) {
     out.push(values.slice(i, i + columns).map(cell));
@@ -167,7 +171,7 @@ function vectorRows<T>(
 
 /** Read a cell as a fraction: a whole number or text like 3/2. */
 function parseFraction(value: unknown, name: string): Fraction {
-  const [top = "", bottom = "1"] = String(value as string | number).split("/");
+  const [top = "", bottom = "1"] = String(value).split("/");
   if (!/^-?\d+$/u.test(top) || !/^\d+$/u.test(bottom) || BigInt(bottom) === 0n) {
     throw excelError("#NUM!", name);
   }
