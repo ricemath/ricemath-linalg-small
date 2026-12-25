@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `tools/check_language_functions.py` compares each language folder with the C header; the gate runs it (report mode: 18 functions are absent in six folders, see `docs/language-coverage.md`).
 - Go, Ada, JavaScript and the Excel add-in have the `inverse` and `spaces` functions; the Go lint findings are fixed.
 - Added `inverse` and `spaces` modules: exact inverse, null space, column and row space, general solution, exact least squares, matrix power and definiteness, and `Error::RankDeficient`.
 - The C header lists the 18 exports of the `inverse` and `spaces` functions (`rm_python_*`); the C boundary test replays `spaces.tsv`.
