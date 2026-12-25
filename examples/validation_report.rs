@@ -19,8 +19,12 @@ use core::fmt::Write as _;
 use ricemath_linalg_small::Error;
 use ricemath_linalg_small::determinant::determinant;
 use ricemath_linalg_small::echelon::{Ratio, rank, rref};
+use ricemath_linalg_small::inverse::{inverse, is_positive_definite_exact};
 use ricemath_linalg_small::polynomial::characteristic_polynomial;
 use ricemath_linalg_small::solve::{adjugate, solve};
+use ricemath_linalg_small::spaces::{
+    least_squares_exact, nullspace_integer, rank_nullity, residual_exact,
+};
 use std::process::ExitCode;
 
 /// The counts of one fixture function.
@@ -54,6 +58,125 @@ fn same<T: PartialEq + core::fmt::Debug>(got: &T, want: &T, what: &str) -> Resul
     } else {
         Err(format!("{what}: got {got:?}, expected {want:?}"))
     }
+}
+
+/// One row of `tests/fixtures/spaces.tsv`.
+struct SpaceRow {
+    /// The arguments.
+    args: Vec<&'static str>,
+    /// Empty, or the kind of the error.
+    error: &'static str,
+    /// The expected value.
+    value: &'static str,
+}
+
+/// The rows of one function of `tests/fixtures/spaces.tsv`.
+fn space_rows(function: &str) -> Vec<SpaceRow> {
+    let text = include_str!("../tests/fixtures/spaces.tsv");
+    text.lines()
+        .skip(2)
+        .filter_map(|line| {
+            let c: Vec<&str> = line.split('\t').collect();
+            (c[0] == function).then(|| SpaceRow {
+                args: c[1].split(';').collect(),
+                error: c[2],
+                value: c[3],
+            })
+        })
+        .collect()
+}
+
+/// The fixture function that holds the rows of a report name.
+fn fixture_name(name: &str) -> &str {
+    match name {
+        "least_squares_exact" | "residual_exact" => "least_squares",
+        "is_positive_definite_exact" => "positive_definite",
+        other => other,
+    }
+}
+
+/// Replay one row of `spaces.tsv`.
+fn check_space_row(name: &str, r: &SpaceRow) -> Result<(), String> {
+    let z = ratio("0")?;
+    let tag = format!("{name} {:?}", r.args);
+    let ratios = |t: &str| t.split(',').map(ratio).collect::<Result<Vec<_>, _>>();
+    match name {
+        "inverse" => {
+            let n: usize = num(r.args[0])?;
+            let a: Vec<i64> = common::list(r.args[1]);
+            let mut out = vec![z; n * n];
+            let got = inverse(&a, n, &mut vec![z; 2 * n * n], &mut out);
+            if r.error == "Singular" {
+                same(&got, &Err(Error::Singular), &tag)?;
+            } else {
+                same(&got, &Ok(()), &tag)?;
+                same(&out, &ratios(r.value)?, &tag)?;
+            }
+        }
+        "rank_nullity" => {
+            let (m, c): (usize, usize) = (num(r.args[0])?, num(r.args[1])?);
+            let a: Vec<i64> = common::list(r.args[2]);
+            let got = rank_nullity(&a, m, c, &mut vec![0; m * c]);
+            let want: Vec<usize> = common::list(r.value);
+            same(&got, &Ok((want[0], want[1])), &tag)?;
+        }
+        "nullspace_integer" => {
+            let (m, c): (usize, usize) = (num(r.args[0])?, num(r.args[1])?);
+            let a: Vec<i64> = common::list(r.args[2]);
+            let mut out = vec![0_i128; c * c];
+            let got = nullspace_integer(&a, m, c, &mut vec![z; m * c], &mut out);
+            let want: Vec<i128> = r.value.split('|').flat_map(common::list).collect();
+            same(&got, &Ok(want.len() / c), &tag)?;
+            same(&out[..want.len()].to_vec(), &want, &tag)?;
+        }
+        "least_squares_exact" | "residual_exact" => {
+            let (m, c): (usize, usize) = (num(r.args[0])?, num(r.args[1])?);
+            let a: Vec<i64> = common::list(r.args[2]);
+            let b: Vec<i64> = common::list(r.args[3]);
+            let (mut g, mut w) = (vec![0; c * c + c], vec![0; c * (c + 2)]);
+            let mut x = vec![z; c];
+            let got = least_squares_exact(&a, m, c, &b, &mut g, &mut w, &mut x);
+            if r.error == "RankDeficient" {
+                same(&got, &Err(Error::RankDeficient), &tag)?;
+            } else {
+                same(&got, &Ok(()), &tag)?;
+                let parts: Vec<&str> = r.value.split('|').collect();
+                same(&x, &ratios(parts[0])?, &tag)?;
+                let mut res = vec![z; m];
+                let norm = residual_exact(&a, m, c, &b, &x, &mut res);
+                same(&norm, &Ok(ratio(parts[2])?), &tag)?;
+                same(&res, &ratios(parts[1])?, &tag)?;
+            }
+        }
+        "is_positive_definite_exact" => {
+            let n: usize = num(r.args[0])?;
+            let a: Vec<i64> = common::list(r.args[1]);
+            let got = is_positive_definite_exact(&a, n, &mut vec![z; n * n]);
+            same(&got, &Ok(r.value == "true"), &tag)?;
+        }
+        _ => return Err(format!("no replay for {name}")),
+    }
+    Ok(())
+}
+
+/// Replay the rows of one function of `spaces.tsv`.
+fn replay_spaces(name: &'static str) -> Result<Record, String> {
+    let rows = space_rows(fixture_name(name));
+    if rows.is_empty() {
+        return Err(format!("{name}: no fixture rows"));
+    }
+    let mut error_rows = 0;
+    for r in &rows {
+        if !r.error.is_empty() {
+            error_rows += 1;
+        }
+        check_space_row(name, r)?;
+    }
+    Ok(Record {
+        name,
+        rows: rows.len(),
+        error_rows,
+    })
 }
 
 /// Replay one row.
@@ -159,10 +282,28 @@ fn run() -> Result<(), String> {
         "rank",
         "rref",
         "solve",
+        "inverse",
+        "is_positive_definite_exact",
+        "least_squares_exact",
+        "nullspace_integer",
+        "rank_nullity",
+        "residual_exact",
     ];
     let mut text = String::from("[\n");
     for (i, name) in names.iter().enumerate() {
-        let r = replay(name)?;
+        let r = if matches!(
+            *name,
+            "inverse"
+                | "is_positive_definite_exact"
+                | "least_squares_exact"
+                | "nullspace_integer"
+                | "rank_nullity"
+                | "residual_exact"
+        ) {
+            replay_spaces(name)?
+        } else {
+            replay(name)?
+        };
         let comma = if i + 1 == names.len() { "" } else { "," };
         writeln!(
             text,
