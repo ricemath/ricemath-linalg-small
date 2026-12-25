@@ -33,7 +33,7 @@ New error: `Error::RankDeficient`. An empty matrix gives `Error::InvalidInput`.
 
 All results are exact. The tests compare with `tests/fixtures/spaces.tsv`, made by
 `tools/oracle/gen_spaces.py` with Python `fractions.Fraction` and its own elimination code
-(146 rows: 43 matrices from 1x1 to 8x8 and rectangular, with rank-deficient products of thin
+(142 rows: 41 matrices from 1x1 to 8x8 and rectangular, with rank-deficient products of thin
 matrices, 7 scaled Hilbert matrices of order 2 to 8, 11 least-squares cases, 24 definiteness
 cases). The tests also check `A * inverse = I`, `A * v = 0` for each null vector, the count of
 basis vectors (`columns - rank`) and `A' * residual = 0`.

@@ -516,7 +516,7 @@ assert_eq!(rank_nullity(&[1, 2, 3, 2, 4, 6], 2, 3, &mut [0; 6]), Ok((1, 2)));
 ```rust
 use ricemath_linalg_small::{Ratio, spaces::{GeneralSolution, solve_general}};
 let z = Ratio { numerator: 0, denominator: 1 };
-let (mut work, mut p, mut basis) = ([z; 6], [z; 3], [z; 6]);
+let (mut work, mut p, mut basis) = ([z; 8], [z; 3], [z; 6]);
 let got = solve_general(&[1, 2, 3, 2, 4, 6], 2, 3, &[6, 12], &mut work, &mut p, &mut basis);
 assert_eq!(got, Ok(GeneralSolution::Solution { nullity: 2 }));
 ```
