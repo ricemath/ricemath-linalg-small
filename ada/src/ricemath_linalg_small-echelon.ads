@@ -36,4 +36,15 @@ is
    --  Output is too short); Overflow ("rref") when the shape does not fit in
    --  Natural or an exact intermediate value does not fit in Int128.
 
+   function Product (A, B : Ratio; Invert : Boolean) return Ratio
+   with SPARK_Mode => Off;
+   --  Multiply reduced fractions, or divide A by B when Invert is True, with
+   --  cross cancellation. Raises Constraint_Error when a value does not fit
+   --  in Int128 or when the divisor is zero.
+
+   function Difference (A, B : Ratio) return Ratio
+   with SPARK_Mode => Off;
+   --  Subtract reduced fractions using the least common denominator.
+   --  Raises Constraint_Error when a value does not fit in Int128.
+
 end Ricemath_Linalg_Small.Echelon;

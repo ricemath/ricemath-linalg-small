@@ -22,7 +22,7 @@ is
    --  A rational entry of a reduced row echelon form.
 
    type Error_Kind is
-     (Invalid_Input, Length, Overflow, Singular, Writer_Failed);
+     (Invalid_Input, Length, Overflow, Singular, Writer_Failed, Rank_Deficient);
    --  One kind for each variant of the Rust Error enum.
 
    Max_Name : constant := 64;
@@ -47,7 +47,7 @@ is
             Function_Name     : Name_Text := [others => ' '];
             Function_Name_Len : Natural range 0 .. Max_Name := 0;
 
-         when Singular | Writer_Failed =>
+         when Singular | Writer_Failed | Rank_Deficient =>
             null;
       end case;
    end record;

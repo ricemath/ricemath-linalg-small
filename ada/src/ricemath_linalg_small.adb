@@ -79,6 +79,9 @@ is
 
          when Writer_Failed =>
             return "the writer reported an error";
+
+         when Rank_Deficient =>
+            return "a: the matrix does not have full column rank";
       end case;
    end Error_Text;
 
