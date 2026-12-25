@@ -78,7 +78,7 @@ func sameList(t *testing.T, got, want []string, what string) {
 	}
 }
 
-func ratios(n int) []Ratio {
+func zeros(n int) []Ratio {
 	out := make([]Ratio, n)
 	for i := range out {
 		out[i] = zeroRatio()
@@ -91,12 +91,18 @@ func TestInverseReplaysTheFixtures(t *testing.T) {
 		parts := strings.Split(r[0], ";")
 		n, _ := strconv.Atoi(parts[0])
 		a := ints64(t, parts[1])
-		out := ratios(n * n)
+		out := zeros(n * n)
+		if r[1] == "Singular" {
+			if err := Inverse(a, n, out); !errors.Is(err, ErrSingular) {
+				t.Fatalf("%v: want singular, got %v", a, err)
+			}
+			continue
+		}
 		if err := Inverse(a, n, out); err != nil {
 			t.Fatalf("%v: %v", a, err)
 		}
 		sameList(t, texts(out), fracs(t, r[2]), "inverse")
-		withDet := ratios(n * n)
+		withDet := zeros(n * n)
 		det, err := InverseWithDeterminant(a, n, withDet)
 		want, _ := Determinant(a, n, make([]big.Int, n*n))
 		if err != nil || det.Cmp(want) != 0 {
@@ -128,7 +134,7 @@ func TestRankNullityAndNullspaceReplayTheFixtures(t *testing.T) {
 		}
 		want := strings.NewReplacer("|", ",").Replace(ns[i][2])
 		sameList(t, got, fracs(t, want), "nullspace_integer")
-		rat := ratios(cols * cols)
+		rat := zeros(cols * cols)
 		if c, err := Nullspace(a, rows, cols, rat); err != nil || c != count {
 			t.Fatalf("nullspace %d %v", c, err)
 		}
@@ -147,7 +153,7 @@ func TestRankNullityAndNullspaceReplayTheFixtures(t *testing.T) {
 		if c, err := ColumnSpace(a, rows, cols, basis); err != nil || c != rank {
 			t.Fatalf("column space %d %v", c, err)
 		}
-		if c, err := RowSpace(a, rows, cols, ratios(rows*cols)); err != nil || c != rank {
+		if c, err := RowSpace(a, rows, cols, zeros(rows*cols)); err != nil || c != rank {
 			t.Fatalf("row space %d %v", c, err)
 		}
 	}
@@ -159,7 +165,7 @@ func TestLeastSquaresReplaysTheFixtures(t *testing.T) {
 		rows, _ := strconv.Atoi(parts[0])
 		cols, _ := strconv.Atoi(parts[1])
 		a, b := ints64(t, parts[2]), ints64(t, parts[3])
-		x := ratios(cols)
+		x := zeros(cols)
 		err := LeastSquaresExact(a, rows, cols, b, x)
 		if r[1] == "RankDeficient" {
 			if !errors.Is(err, ErrRankDeficient) {
@@ -172,7 +178,7 @@ func TestLeastSquaresReplaysTheFixtures(t *testing.T) {
 		}
 		want := strings.Split(r[2], "|")
 		sameList(t, texts(x), fracs(t, want[0]), "x")
-		res := ratios(rows)
+		res := zeros(rows)
 		norm, err := ResidualExact(a, rows, cols, b, x, res)
 		if err != nil {
 			t.Fatal(err)
@@ -196,7 +202,7 @@ func TestPositiveDefiniteReplaysTheFixtures(t *testing.T) {
 }
 
 func TestHandValues(t *testing.T) {
-	out := ratios(4)
+	out := zeros(4)
 	if err := MatrixPower([]int64{1, 1, 1, 0}, 2, 10, out); err != nil || text(out[0]) != "89" {
 		t.Errorf("power %v %v", texts(out), err)
 	}
@@ -221,7 +227,7 @@ func TestHandValues(t *testing.T) {
 	if ok, _ := IsSymmetric([]int64{1, 2, 2, 1}, 2); !ok {
 		t.Error("symmetric")
 	}
-	p, basis := ratios(3), ratios(6)
+	p, basis := zeros(3), zeros(6)
 	sol, err := SolveGeneral([]int64{1, 2, 3, 2, 4, 6}, 2, 3, []int64{6, 12}, p, basis)
 	if err != nil || !sol.Consistent || sol.Nullity != 2 || text(p[0]) != "6" {
 		t.Errorf("solve general %v %v", sol, err)
@@ -230,14 +236,14 @@ func TestHandValues(t *testing.T) {
 	if err != nil || sol.Consistent {
 		t.Errorf("inconsistent %v %v", sol, err)
 	}
-	proj := ratios(4)
+	proj := zeros(4)
 	if err := ProjectionMatrix([]int64{1, 1}, 2, 1, proj); err != nil || text(proj[0]) != "1/2" {
 		t.Errorf("projection %v %v", texts(proj), err)
 	}
 }
 
 func TestInvalidInputs(t *testing.T) {
-	out := ratios(4)
+	out := zeros(4)
 	if err := Inverse(nil, 0, out); !errors.Is(err, ErrInvalidInput) {
 		t.Errorf("empty: %v", err)
 	}
@@ -253,7 +259,7 @@ func TestInvalidInputs(t *testing.T) {
 	if err := LeastSquaresExact([]int64{1, 1, 2, 2}, 2, 2, []int64{1, 2}, out); !errors.Is(err, ErrRankDeficient) {
 		t.Errorf("rank deficient: %v", err)
 	}
-	if err := ProjectionMatrix([]int64{1, 1, 2, 2}, 2, 2, ratios(4)); !errors.Is(err, ErrRankDeficient) {
+	if err := ProjectionMatrix([]int64{1, 1, 2, 2}, 2, 2, zeros(4)); !errors.Is(err, ErrRankDeficient) {
 		t.Errorf("projection rank deficient: %v", err)
 	}
 }
