@@ -1,5 +1,7 @@
 //! C99 boundary for the inverse, space and least-squares functions.
 //!
+//! These exports are for the Python package only; the public C header does not list them, so
+//! the other language bindings (later tasks) keep their own coverage checks.
 //! Every function has the same shape. Results are rationals (an integer has denominator 1) in
 //! `out`; `counts[0]` is the primary count and `counts[1]` the number of rationals written.
 //! The boundary allocates its own work memory.
@@ -302,7 +304,7 @@ unsafe fn execute(c: Call, detail: *mut Detail) -> i32 {
 /// Nonempty buffers must be live for their declared extent. `counts` must hold two writable
 /// items. All buffers, `counts` and `detail` must be disjoint. Null only for empty buffers.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_linalgsmall_inverse(
+pub unsafe extern "C" fn rm_python_inverse(
     a: Matrix,
     b: Input,
     x: Rationals,
@@ -332,7 +334,7 @@ pub unsafe extern "C" fn rm_linalgsmall_inverse(
 /// Nonempty buffers must be live for their declared extent. `counts` must hold two writable
 /// items. All buffers, `counts` and `detail` must be disjoint. Null only for empty buffers.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_linalgsmall_inverse_with_determinant(
+pub unsafe extern "C" fn rm_python_inverse_with_determinant(
     a: Matrix,
     b: Input,
     x: Rationals,
@@ -362,7 +364,7 @@ pub unsafe extern "C" fn rm_linalgsmall_inverse_with_determinant(
 /// Nonempty buffers must be live for their declared extent. `counts` must hold two writable
 /// items. All buffers, `counts` and `detail` must be disjoint. Null only for empty buffers.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_linalgsmall_matrix_power(
+pub unsafe extern "C" fn rm_python_matrix_power(
     a: Matrix,
     b: Input,
     x: Rationals,
@@ -392,7 +394,7 @@ pub unsafe extern "C" fn rm_linalgsmall_matrix_power(
 /// Nonempty buffers must be live for their declared extent. `counts` must hold two writable
 /// items. All buffers, `counts` and `detail` must be disjoint. Null only for empty buffers.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_linalgsmall_trace(
+pub unsafe extern "C" fn rm_python_trace(
     a: Matrix,
     b: Input,
     x: Rationals,
@@ -422,7 +424,7 @@ pub unsafe extern "C" fn rm_linalgsmall_trace(
 /// Nonempty buffers must be live for their declared extent. `counts` must hold two writable
 /// items. All buffers, `counts` and `detail` must be disjoint. Null only for empty buffers.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_linalgsmall_transpose(
+pub unsafe extern "C" fn rm_python_transpose(
     a: Matrix,
     b: Input,
     x: Rationals,
@@ -452,7 +454,7 @@ pub unsafe extern "C" fn rm_linalgsmall_transpose(
 /// Nonempty buffers must be live for their declared extent. `counts` must hold two writable
 /// items. All buffers, `counts` and `detail` must be disjoint. Null only for empty buffers.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_linalgsmall_multiply(
+pub unsafe extern "C" fn rm_python_multiply(
     a: Matrix,
     b: Input,
     x: Rationals,
@@ -482,7 +484,7 @@ pub unsafe extern "C" fn rm_linalgsmall_multiply(
 /// Nonempty buffers must be live for their declared extent. `counts` must hold two writable
 /// items. All buffers, `counts` and `detail` must be disjoint. Null only for empty buffers.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_linalgsmall_identity(
+pub unsafe extern "C" fn rm_python_identity(
     a: Matrix,
     b: Input,
     x: Rationals,
@@ -512,7 +514,7 @@ pub unsafe extern "C" fn rm_linalgsmall_identity(
 /// Nonempty buffers must be live for their declared extent. `counts` must hold two writable
 /// items. All buffers, `counts` and `detail` must be disjoint. Null only for empty buffers.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_linalgsmall_is_symmetric(
+pub unsafe extern "C" fn rm_python_is_symmetric(
     a: Matrix,
     b: Input,
     x: Rationals,
@@ -542,7 +544,7 @@ pub unsafe extern "C" fn rm_linalgsmall_is_symmetric(
 /// Nonempty buffers must be live for their declared extent. `counts` must hold two writable
 /// items. All buffers, `counts` and `detail` must be disjoint. Null only for empty buffers.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_linalgsmall_is_positive_definite_exact(
+pub unsafe extern "C" fn rm_python_is_positive_definite_exact(
     a: Matrix,
     b: Input,
     x: Rationals,
@@ -572,7 +574,7 @@ pub unsafe extern "C" fn rm_linalgsmall_is_positive_definite_exact(
 /// Nonempty buffers must be live for their declared extent. `counts` must hold two writable
 /// items. All buffers, `counts` and `detail` must be disjoint. Null only for empty buffers.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_linalgsmall_nullspace(
+pub unsafe extern "C" fn rm_python_nullspace(
     a: Matrix,
     b: Input,
     x: Rationals,
@@ -602,7 +604,7 @@ pub unsafe extern "C" fn rm_linalgsmall_nullspace(
 /// Nonempty buffers must be live for their declared extent. `counts` must hold two writable
 /// items. All buffers, `counts` and `detail` must be disjoint. Null only for empty buffers.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_linalgsmall_nullspace_integer(
+pub unsafe extern "C" fn rm_python_nullspace_integer(
     a: Matrix,
     b: Input,
     x: Rationals,
@@ -632,7 +634,7 @@ pub unsafe extern "C" fn rm_linalgsmall_nullspace_integer(
 /// Nonempty buffers must be live for their declared extent. `counts` must hold two writable
 /// items. All buffers, `counts` and `detail` must be disjoint. Null only for empty buffers.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_linalgsmall_column_space(
+pub unsafe extern "C" fn rm_python_column_space(
     a: Matrix,
     b: Input,
     x: Rationals,
@@ -662,7 +664,7 @@ pub unsafe extern "C" fn rm_linalgsmall_column_space(
 /// Nonempty buffers must be live for their declared extent. `counts` must hold two writable
 /// items. All buffers, `counts` and `detail` must be disjoint. Null only for empty buffers.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_linalgsmall_row_space(
+pub unsafe extern "C" fn rm_python_row_space(
     a: Matrix,
     b: Input,
     x: Rationals,
@@ -692,7 +694,7 @@ pub unsafe extern "C" fn rm_linalgsmall_row_space(
 /// Nonempty buffers must be live for their declared extent. `counts` must hold two writable
 /// items. All buffers, `counts` and `detail` must be disjoint. Null only for empty buffers.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_linalgsmall_rank_nullity(
+pub unsafe extern "C" fn rm_python_rank_nullity(
     a: Matrix,
     b: Input,
     x: Rationals,
@@ -722,7 +724,7 @@ pub unsafe extern "C" fn rm_linalgsmall_rank_nullity(
 /// Nonempty buffers must be live for their declared extent. `counts` must hold two writable
 /// items. All buffers, `counts` and `detail` must be disjoint. Null only for empty buffers.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_linalgsmall_solve_general(
+pub unsafe extern "C" fn rm_python_solve_general(
     a: Matrix,
     b: Input,
     x: Rationals,
@@ -752,7 +754,7 @@ pub unsafe extern "C" fn rm_linalgsmall_solve_general(
 /// Nonempty buffers must be live for their declared extent. `counts` must hold two writable
 /// items. All buffers, `counts` and `detail` must be disjoint. Null only for empty buffers.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_linalgsmall_least_squares_exact(
+pub unsafe extern "C" fn rm_python_least_squares_exact(
     a: Matrix,
     b: Input,
     x: Rationals,
@@ -782,7 +784,7 @@ pub unsafe extern "C" fn rm_linalgsmall_least_squares_exact(
 /// Nonempty buffers must be live for their declared extent. `counts` must hold two writable
 /// items. All buffers, `counts` and `detail` must be disjoint. Null only for empty buffers.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_linalgsmall_residual_exact(
+pub unsafe extern "C" fn rm_python_residual_exact(
     a: Matrix,
     b: Input,
     x: Rationals,
@@ -812,7 +814,7 @@ pub unsafe extern "C" fn rm_linalgsmall_residual_exact(
 /// Nonempty buffers must be live for their declared extent. `counts` must hold two writable
 /// items. All buffers, `counts` and `detail` must be disjoint. Null only for empty buffers.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn rm_linalgsmall_projection_matrix(
+pub unsafe extern "C" fn rm_python_projection_matrix(
     a: Matrix,
     b: Input,
     x: Rationals,

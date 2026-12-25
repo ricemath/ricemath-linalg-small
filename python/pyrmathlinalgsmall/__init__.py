@@ -222,7 +222,7 @@ def _call(
     )
     out = (native.Rational * capacity)()
     counts, detail = (ct.c_size_t * 2)(), native.Detail()
-    function = getattr(native.LIBRARY, "rm_linalgsmall_" + name)
+    function = getattr(native.LIBRARY, "rm_python_" + name)
     native.check(
         function(
             matrix,

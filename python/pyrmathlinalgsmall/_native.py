@@ -118,7 +118,7 @@ def _load() -> ct.CDLL:
     ).split():
         signatures[name] = general
     for name, arguments in signatures.items():
-        symbol = "rm_linalgsmall_" + name
+        symbol = ("rm_python_" if arguments is general else "rm_linalgsmall_") + name
         prototype = ct.CFUNCTYPE(ct.c_int32, *arguments)
         setattr(library, symbol, prototype((symbol, library)))
     return library
