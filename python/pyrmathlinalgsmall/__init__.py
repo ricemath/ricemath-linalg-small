@@ -13,32 +13,32 @@ from . import _native as native
 from ._native import LinalgError, LinalgOverflowError
 
 __all__ = [
-    "inverse",
-    "inverse_with_determinant",
-    "matrix_power",
-    "trace",
-    "transpose",
-    "multiply",
-    "identity",
-    "is_symmetric",
-    "is_positive_definite_exact",
-    "nullspace",
-    "nullspace_integer",
-    "column_space",
-    "row_space",
-    "rank_nullity",
-    "solve_general",
-    "least_squares_exact",
-    "residual_exact",
-    "projection_matrix",
     "LinalgError",
     "LinalgOverflowError",
     "adjugate",
     "characteristic_polynomial",
+    "column_space",
     "determinant",
+    "identity",
+    "inverse",
+    "inverse_with_determinant",
+    "is_positive_definite_exact",
+    "is_symmetric",
+    "least_squares_exact",
+    "matrix_power",
+    "multiply",
+    "nullspace",
+    "nullspace_integer",
+    "projection_matrix",
     "rank",
+    "rank_nullity",
+    "residual_exact",
+    "row_space",
     "rref",
     "solve",
+    "solve_general",
+    "trace",
+    "transpose",
 ]
 
 
@@ -411,13 +411,10 @@ def solve_general(
     rows: int,
     columns: int,
     b: Sequence[int],
-    particular: list[Fraction] | None = None,
-    basis: list[Fraction] | None = None,
 ) -> tuple[list[Fraction], list[list[Fraction]]] | None:
     """Return (particular solution, null space basis) of a*x=b, or None if inconsistent.
 
-    The free unknowns of the particular solution are 0. When given, the lists
-    particular and basis (flat, vector after vector) are replaced by the result.
+    The free unknowns of the particular solution are 0.
 
     >>> solve_general([1, 2, 3, 2, 4, 6], rows=2, columns=3, b=[6, 12])[0][0]
     Fraction(6, 1)
@@ -430,8 +427,6 @@ def solve_general(
     )
     if count == 0:
         return None
-    _fill(particular, values[:columns])
-    _fill(basis, values[columns:])
     return values[:columns], _rows(values[columns:], count - 1, columns)
 
 
