@@ -110,12 +110,26 @@ def _load() -> ct.CDLL:
         "rref": [Matrix, Buffer, Rationals, count, detail],
         "characteristic_polynomial": [Matrix, Buffer, Integers, detail],
     }
-    for name in (
-        "inverse inverse_with_determinant matrix_power trace transpose multiply identity "
-        "is_symmetric is_positive_definite_exact nullspace nullspace_integer column_space "
-        "row_space rank_nullity solve_general least_squares_exact residual_exact "
-        "projection_matrix"
-    ).split():
+    for name in [
+        "inverse",
+        "inverse_with_determinant",
+        "matrix_power",
+        "trace",
+        "transpose",
+        "multiply",
+        "identity",
+        "is_symmetric",
+        "is_positive_definite_exact",
+        "nullspace",
+        "nullspace_integer",
+        "column_space",
+        "row_space",
+        "rank_nullity",
+        "solve_general",
+        "least_squares_exact",
+        "residual_exact",
+        "projection_matrix",
+    ]:
         signatures[name] = general
     for name, arguments in signatures.items():
         symbol = ("rm_python_" if arguments is general else "rm_linalgsmall_") + name

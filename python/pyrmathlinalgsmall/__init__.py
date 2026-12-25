@@ -13,6 +13,24 @@ from . import _native as native
 from ._native import LinalgError, LinalgOverflowError
 
 __all__ = [
+    "inverse",
+    "inverse_with_determinant",
+    "matrix_power",
+    "trace",
+    "transpose",
+    "multiply",
+    "identity",
+    "is_symmetric",
+    "is_positive_definite_exact",
+    "nullspace",
+    "nullspace_integer",
+    "column_space",
+    "row_space",
+    "rank_nullity",
+    "solve_general",
+    "least_squares_exact",
+    "residual_exact",
+    "projection_matrix",
     "LinalgError",
     "LinalgOverflowError",
     "adjugate",
@@ -179,27 +197,6 @@ def rref(a: Sequence[int], rows: int, columns: int) -> list[Fraction]:
     return [Fraction(value.numerator.value(), value.denominator.value()) for value in out]
 
 
-_NEW_NAMES = [
-    "inverse",
-    "inverse_with_determinant",
-    "matrix_power",
-    "trace",
-    "transpose",
-    "multiply",
-    "identity",
-    "is_symmetric",
-    "is_positive_definite_exact",
-    "nullspace",
-    "nullspace_integer",
-    "column_space",
-    "row_space",
-    "rank_nullity",
-    "solve_general",
-    "least_squares_exact",
-    "residual_exact",
-    "projection_matrix",
-]
-__all__ += _NEW_NAMES
 _LIMIT = 1 << 26
 
 
