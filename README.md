@@ -33,6 +33,8 @@ assert_eq!(determinant(&[3, 8, 4, 6], 2, &mut work), Ok(-14));
 - `solve::solve`, `solve::adjugate`
 - `echelon::rank`, `echelon::rref`, `echelon::Ratio`
 - `polynomial::characteristic_polynomial`
+- `inverse::inverse`, `inverse_with_determinant`, `matrix_power`, `trace`, `transpose`, `multiply`, `identity`, `is_symmetric`, `is_positive_definite_exact`
+- `spaces::nullspace`, `nullspace_integer`, `column_space`, `row_space`, `rank_nullity`, `solve_general`, `least_squares_exact`, `residual_exact`, `projection_matrix`
 
 ## Limits
 

@@ -11,6 +11,8 @@
 //! - [`rank`]: the [rank](https://en.wikipedia.org/wiki/Rank_(linear_algebra)) of a matrix.
 //! - [`rref`]: the [reduced row echelon form](https://en.wikipedia.org/wiki/Row_echelon_form) with exact fractions.
 //! - [`polynomial::characteristic_polynomial`]: the [characteristic polynomial](https://en.wikipedia.org/wiki/Characteristic_polynomial) of a square matrix.
+//! - [`inverse`]: the exact inverse, matrix power and exact definiteness test.
+//! - [`spaces`]: null space, column and row space, general solution and exact least squares.
 //!
 //! `PLAN.md` lists the functions that follow.
 #![no_std]
