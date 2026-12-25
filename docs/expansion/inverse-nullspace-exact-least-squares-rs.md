@@ -64,4 +64,5 @@ All new public functions have a wasm operation (6 to 23), a function in `wasm/js
 - C (header `capi/include/ricemath_linalg_small.h`, symbols `rm_python_*`, double only) and Python (ctypes): all functions.
 - wasm (JavaScript and TypeScript): all functions.
 - C# (`csharp/src/Spaces.cs`, `Rational` and `Counted` results): all 18 functions.
+- Go (`go/spaces.go`, `go/inverse.go`), Ada (`ada/src/ricemath_linalg_small-spaces.ads`), and the Excel add-in (`LINALGSMALL.*`, fractions as text such as "3/2"): all functions; see `docs/go.md`, `docs/ada.md`, `docs/excel.md`.
 - Java, Perl, MATLAB and Octave, R, Fortran, COBOL, Excel XLL: not yet. A continuation task binds them, in this order.
