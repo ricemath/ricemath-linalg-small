@@ -27,9 +27,9 @@ fixture: "tests/fixtures/spaces.tsv function=nullspace_integer, rank_nullity, le
 formula: "Reduced row echelon form R: one null vector per free column f (1 at f, -R[i][f] at the pivot column of row i); column space is the pivot columns of A; least squares solves A'A x = A'b exactly."
 range_note: "work needs rows*columns Ratio (rows*(columns+1) for solve_general). Error::Length, InvalidInput for an empty matrix, RankDeficient, Overflow. No float and no uncertainty forms."
 citations:
-  - source: "Gauss-Jordan elimination (textbook; derived for this task, not read from a library)"
+  - source: "Gauss-Jordan elimination (textbook; derived, not read from a library)"
     locator: "missing"
-    read: via LINALGSMALL-INVERSE-NULLSPACE-AND-EXACT-LEAST-SQUARES-RS
+    read: via
 validation:
   - route: S
     what: "The generator computes null spaces, ranks and least squares with Python Fraction elimination; the crate must give the same rows"
