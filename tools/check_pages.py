@@ -18,8 +18,7 @@ NOT_LINE = re.compile(r"^Not in this language: (.*)\.$", re.MULTILINE)
 
 def norm(name: str) -> str:
     """Name without `rmc_`, without `_` and without case."""
-    name = name.strip().strip("`").lower().replace("_", "")
-    return name.removeprefix("rmc")
+    return name.strip().strip("`").lower().replace("_", "").removeprefix("rmc")
 
 
 def rust_functions(text: str) -> dict[str, str]:

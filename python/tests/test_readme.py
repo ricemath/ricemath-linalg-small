@@ -3,7 +3,6 @@
 import contextlib
 import io
 import re
-import unittest
 from pathlib import Path
 
 PAGE = Path(__file__).resolve().parents[1] / "README.md"
@@ -15,18 +14,18 @@ def blocks() -> list[tuple[str, str]]:
     return re.findall(pattern, PAGE.read_text(), re.DOTALL)
 
 
-class ReadmeExamples(unittest.TestCase):
-    def test_every_example_prints_its_output(self) -> None:
-        found = blocks()
-        self.assertGreaterEqual(len(found), 5)
-        for code, expected in found:
-            if "LinalgError" in code:
-                continue
-            out = io.StringIO()
-            with contextlib.redirect_stdout(out):
-                exec(compile(code, "README.md", "exec"), {})  # noqa: S102 - the page is part of this repository
-            self.assertEqual(out.getvalue().strip(), expected.strip())
+def test_every_example_prints_its_output() -> None:
+    found = blocks()
+    assert len(found) >= 5
+    for code, expected in found:
+        if "LinalgError" in code:
+            continue
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            exec(compile(code, "README.md", "exec"), {})  # noqa: S102 - the page is part of this repository
+        assert out.getvalue().strip() == expected.strip()
 
 
 if __name__ == "__main__":
-    unittest.main()
+    test_every_example_prints_its_output()
+    print("ok")
