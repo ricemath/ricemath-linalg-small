@@ -159,7 +159,8 @@ test('inverse, spaces and least squares functions give the checked values', () =
   assert.deepEqual(api.multiply([1, 2, 3, 4], [5, 6, 7, 8], 2, 2), [19n, 22n, 43n, 50n]);
   assert.throws(() => api.multiply([1, 2, 3, 4], [5, 6, 7], 2, 2), api.LinalgError);
   assert.deepEqual(api.identity(2), [1n, 0n, 0n, 1n]);
-  assert.throws(() => api.identity(0), api.LinalgError);
+  assert.deepEqual(api.identity(0), []);
+  assert.throws(() => api.isSymmetric([1, 2], 1), api.LinalgError);
   assert.equal(api.isSymmetric([1, 2, 2, 1], 2), true);
   assert.equal(api.isSymmetric([1, 2, 3, 1], 2), false);
   assert.equal(api.isPositiveDefiniteExact([2, -1, -1, 2], 2), true);

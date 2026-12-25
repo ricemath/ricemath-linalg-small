@@ -3,10 +3,10 @@ use core::cell::RefCell;
 use ricemath_linalg_small::{
     Error, Ratio,
     determinant::determinant,
+    inverse as inv,
     polynomial::characteristic_polynomial,
     rank, rref,
     solve::{adjugate, solve},
-    inverse as inv,
     spaces::{self, GeneralSolution},
 };
 
@@ -177,7 +177,9 @@ impl State {
                 let mut list = Vec::new();
                 if op == 7 {
                     let mut dw = buffer(size, 0_i128)?;
-                    list.push(inv::inverse_with_determinant(&a, rows, &mut work, &mut dw, &mut out)?);
+                    list.push(inv::inverse_with_determinant(
+                        &a, rows, &mut work, &mut dw, &mut out,
+                    )?);
                 } else {
                     inv::inverse(&a, rows, &mut work, &mut out)?;
                 }
@@ -226,11 +228,20 @@ impl State {
             14 => {
                 square("a")?;
                 let mut work = buffer(size, ZERO)?;
-                vec![i128::from(inv::is_positive_definite_exact(&a, rows, &mut work)?)]
+                vec![i128::from(inv::is_positive_definite_exact(
+                    &a, rows, &mut work,
+                )?)]
             }
             15 | 18 => {
                 let mut work = buffer(size, ZERO)?;
-                let mut out = buffer(if op == 15 { mul(columns, columns)? } else { size }, ZERO)?;
+                let mut out = buffer(
+                    if op == 15 {
+                        mul(columns, columns)?
+                    } else {
+                        size
+                    },
+                    ZERO,
+                )?;
                 let count = if op == 15 {
                     spaces::nullspace(&a, rows, columns, &mut work, &mut out)?
                 } else {
@@ -265,7 +276,15 @@ impl State {
                 let mut work = buffer(mul(rows, columns.saturating_add(1))?, ZERO)?;
                 let mut particular = buffer(columns, ZERO)?;
                 let mut basis = buffer(mul(columns, columns)?, ZERO)?;
-                match spaces::solve_general(&a, rows, columns, &b, &mut work, &mut particular, &mut basis)? {
+                match spaces::solve_general(
+                    &a,
+                    rows,
+                    columns,
+                    &b,
+                    &mut work,
+                    &mut particular,
+                    &mut basis,
+                )? {
                     GeneralSolution::Inconsistent => vec![0],
                     GeneralSolution::Solution { nullity } => {
                         let mut list = vec![1, count_item(nullity)?];
