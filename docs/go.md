@@ -35,12 +35,56 @@ All matrices are `[]int64` in row order. There are no physical units.
 | `rank` | `Rank` |
 | `rref` | `Rref` |
 | `characteristic_polynomial` | `CharacteristicPolynomial` |
+| `inverse` | `Inverse` |
+| `inverse_with_determinant` | `InverseWithDeterminant` |
+| `matrix_power` | `MatrixPower` |
+| `trace` | `Trace` |
+| `transpose` | `Transpose` |
+| `multiply` | `Multiply` |
+| `identity` | `Identity` |
+| `is_symmetric` | `IsSymmetric` |
+| `is_positive_definite_exact` | `IsPositiveDefiniteExact` |
+| `nullspace` | `Nullspace` |
+| `nullspace_integer` | `NullspaceInteger` |
+| `column_space` | `ColumnSpace` |
+| `row_space` | `RowSpace` |
+| `rank_nullity` | `RankNullity` |
+| `solve_general` | `SolveGeneral` |
+| `least_squares_exact` | `LeastSquaresExact` |
+| `residual_exact` | `ResidualExact` |
+| `projection_matrix` | `ProjectionMatrix` |
 | `Ratio` | `Ratio` |
+| `Error::RankDeficient` | `RankDeficientError`, `ErrRankDeficient` |
 | `Error::InvalidInput` | `InvalidInputError`, `ErrInvalidInput` |
 | `Error::Length` | `LengthError`, `ErrLength` |
 | `Error::Overflow` | `OverflowError`, `ErrOverflow` |
 | `Error::Singular` | `SingularError`, `ErrSingular` |
 | `Error::Write` | `WriteError`, `ErrWrite` |
+
+## Inverse, null space and exact least squares
+
+These 18 functions are in package `linalgsmall` only, not in the cgo package. They take the matrix as `[]int64` in row order and write fractions to a `[]Ratio` that you give. They allocate their own work memory, so they have no `work` argument. A result with several values is a struct (`GeneralSolution`) or a count. Matrices have no physical unit.
+
+- `Inverse(a, n, out)` writes the exact inverse. `InverseWithDeterminant` also gives the determinant. `MatrixPower` gives `A` to an integer power; a negative power uses the inverse.
+- `Trace`, `Transpose`, `Multiply`, `Identity` and `IsSymmetric` are plain helpers.
+- `IsPositiveDefiniteExact` tests a symmetric matrix by exact elimination.
+- `Nullspace` and `NullspaceInteger` write a null space basis and give the number of vectors. `ColumnSpace` and `RowSpace` write a basis and give the rank. `RankNullity` gives the rank and the nullity.
+- `SolveGeneral(a, rows, columns, b, particular, out)` gives a particular solution and a null space basis. `GeneralSolution.Consistent` is false when there is no solution.
+- `LeastSquaresExact`, `ResidualExact` and `ProjectionMatrix` do exact least squares. They need full column rank.
+
+Errors: `InvalidInputError` for an empty matrix, `LengthError` for a wrong slice length, `SingularError` for the inverse of a singular matrix, `RankDeficientError` when the columns depend on each other, and `OverflowError` when a value does not fit in 128 bits. The tests read `tests/fixtures/spaces.tsv` in place.
+
+```go
+out := make([]linalgsmall.Ratio, 4)
+err := linalgsmall.Inverse([]int64{1, 2, 3, 4}, 2, out)
+fmt.Println(err, out[0].Numerator, out[2].Numerator, out[2].Denominator)
+```
+
+Output (checked by `ExampleInverse`):
+
+```text
+<nil> -2 3 2
+```
 
 ## cgo package
 

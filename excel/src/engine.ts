@@ -1,3 +1,9 @@
+/** An exact fraction. */
+export interface Fraction {
+  numerator: bigint;
+  denominator: bigint;
+}
+
 /** The part of the wasm wrapper (`wasm/js/linalg.js`) that the custom functions use. */
 export interface Engine {
   determinant(a: readonly number[], n: number): bigint;
@@ -14,6 +20,47 @@ export interface Engine {
     b: readonly number[],
   ): { numerators: bigint[]; denominator: bigint };
   adjugate(a: readonly number[], n: number): bigint[];
+  inverse(a: readonly number[], n: number): Fraction[];
+  inverseWithDeterminant(
+    a: readonly number[],
+    n: number,
+  ): { inverse: Fraction[]; determinant: bigint };
+  matrixPower(a: readonly number[], n: number, power: number | bigint): Fraction[];
+  trace(a: readonly number[], n: number): bigint;
+  transpose(a: readonly number[], rows: number, columns: number): bigint[];
+  multiply(a: readonly number[], b: readonly number[], rows: number, k: number): bigint[];
+  identity(n: number): bigint[];
+  isSymmetric(a: readonly number[], n: number): boolean;
+  isPositiveDefiniteExact(a: readonly number[], n: number): boolean;
+  nullspace(a: readonly number[], rows: number, columns: number): Fraction[][];
+  nullspaceInteger(a: readonly number[], rows: number, columns: number): bigint[][];
+  columnSpace(a: readonly number[], rows: number, columns: number): bigint[][];
+  rowSpace(a: readonly number[], rows: number, columns: number): Fraction[][];
+  rankNullity(
+    a: readonly number[],
+    rows: number,
+    columns: number,
+  ): { rank: number; nullity: number };
+  solveGeneral(
+    a: readonly number[],
+    rows: number,
+    columns: number,
+    b: readonly number[],
+  ): { particular: Fraction[]; nullspaceBasis: Fraction[][]; nullity: number } | null;
+  leastSquaresExact(
+    a: readonly number[],
+    rows: number,
+    columns: number,
+    b: readonly number[],
+  ): Fraction[];
+  residualExact(
+    a: readonly number[],
+    rows: number,
+    columns: number,
+    b: readonly number[],
+    x: readonly Fraction[],
+  ): { residual: Fraction[]; squaredNorm: Fraction };
+  projectionMatrix(a: readonly number[], rows: number, columns: number): Fraction[];
 }
 
 /** An Excel error code. */

@@ -55,13 +55,13 @@ is
    function Error_Text (E : Error) return String with SPARK_Mode => Off is
    begin
       case E.Kind is
-         when Invalid_Input =>
+         when Invalid_Input  =>
             return
               E.Input_Name (1 .. E.Input_Name_Len)
               & ": "
               & E.Reason (1 .. E.Reason_Len);
 
-         when Length        =>
+         when Length         =>
             return
               E.Arg_Name (1 .. E.Arg_Name_Len)
               & ": length "
@@ -69,16 +69,19 @@ is
               & ", expected "
               & Img (E.Expected);
 
-         when Overflow      =>
+         when Overflow       =>
             return
               E.Function_Name (1 .. E.Function_Name_Len)
               & ": the value does not fit";
 
-         when Singular      =>
+         when Singular       =>
             return "a: the matrix is singular";
 
-         when Writer_Failed =>
+         when Writer_Failed  =>
             return "the writer reported an error";
+
+         when Rank_Deficient =>
+            return "a: the matrix does not have full column rank";
       end case;
    end Error_Text;
 

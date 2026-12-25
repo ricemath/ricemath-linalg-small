@@ -155,18 +155,36 @@ func TestSolveAndAdjugateHugeValuesGiveAnErrorAndNoPanic(t *testing.T) {
 
 // goFunctions maps the name of each public Rust function to its Go function.
 var goFunctions = map[string]any{
-	"determinant":               Determinant,
-	"rank":                      Rank,
-	"rref":                      Rref,
-	"characteristic_polynomial": CharacteristicPolynomial,
-	"solve":                     Solve,
-	"adjugate":                  Adjugate,
+	"determinant":                Determinant,
+	"rank":                       Rank,
+	"rref":                       Rref,
+	"characteristic_polynomial":  CharacteristicPolynomial,
+	"solve":                      Solve,
+	"adjugate":                   Adjugate,
+	"inverse":                    Inverse,
+	"inverse_with_determinant":   InverseWithDeterminant,
+	"matrix_power":               MatrixPower,
+	"trace":                      Trace,
+	"transpose":                  Transpose,
+	"multiply":                   Multiply,
+	"identity":                   Identity,
+	"is_symmetric":               IsSymmetric,
+	"is_positive_definite_exact": IsPositiveDefiniteExact,
+	"nullspace":                  Nullspace,
+	"nullspace_integer":          NullspaceInteger,
+	"column_space":               ColumnSpace,
+	"row_space":                  RowSpace,
+	"rank_nullity":               RankNullity,
+	"solve_general":              SolveGeneral,
+	"least_squares_exact":        LeastSquaresExact,
+	"residual_exact":             ResidualExact,
+	"projection_matrix":          ProjectionMatrix,
 }
 
 func TestEveryRustFunctionHasAGoFunction(t *testing.T) {
 	re := regexp.MustCompile(`(?m)^pub fn (\w+)`)
 	var found []string
-	for _, file := range []string{"determinant", "echelon", "polynomial", "solve"} {
+	for _, file := range []string{"determinant", "echelon", "polynomial", "solve", "inverse", "spaces"} {
 		data, err := fs.ReadFile(os.DirFS("../src"), file+".rs")
 		if err != nil {
 			t.Fatal(err)

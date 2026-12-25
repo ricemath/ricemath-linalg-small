@@ -155,6 +155,516 @@
         "type": "any",
         "dimensionality": "matrix"
       }
+    },
+    {
+      "id": "INVERSE",
+      "name": "INVERSE",
+      "description": "Exact inverse of a square integer matrix.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Matrix entries, whole numbers that fit in 64 bits, as a range of n rows and n columns.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "n",
+          "description": "Number of rows and columns, a whole number from 1 to 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "INVERSEDET",
+      "name": "INVERSEDET",
+      "description": "Exact inverse of a square integer matrix and its determinant.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Matrix entries, whole numbers that fit in 64 bits, as a range of n rows and n columns.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "n",
+          "description": "Number of rows and columns, a whole number from 1 to 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "MATRIXPOWER",
+      "name": "MATRIXPOWER",
+      "description": "A square integer matrix to a whole power. A negative power uses the inverse.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Matrix entries, whole numbers that fit in 64 bits, as a range of n rows and n columns.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "n",
+          "description": "Number of rows and columns, a whole number from 1 to 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "power",
+          "description": "The power, a whole number.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "TRACE",
+      "name": "TRACE",
+      "description": "Trace of a square integer matrix: the sum of the diagonal.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Matrix entries, whole numbers that fit in 64 bits, as a range of n rows and n columns.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "n",
+          "description": "Number of rows and columns, a whole number from 0 to 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "TRANSPOSE",
+      "name": "TRANSPOSE",
+      "description": "Transpose of an integer matrix.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Matrix entries, whole numbers that fit in 64 bits, as a range of rows by columns.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "rows",
+          "description": "Number of rows, a whole number from 0 to 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "columns",
+          "description": "Number of columns, a whole number from 0 to 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "MULTIPLY",
+      "name": "MULTIPLY",
+      "description": "Product of two integer matrices.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Matrix entries, whole numbers that fit in 64 bits, as a range of rows by k.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "b",
+          "description": "Matrix entries, whole numbers that fit in 64 bits, as a range of k by columns.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "rows",
+          "description": "Number of rows of a, a whole number from 0 to 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "k",
+          "description": "Number of columns of a and rows of b, a whole number from 0 to 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "IDENTITY",
+      "name": "IDENTITY",
+      "description": "The identity matrix.",
+      "parameters": [
+        {
+          "name": "n",
+          "description": "Number of rows and columns, a whole number from 1 to 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "ISSYMMETRIC",
+      "name": "ISSYMMETRIC",
+      "description": "Whether a square integer matrix equals its transpose.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Matrix entries, whole numbers that fit in 64 bits, as a range of n rows and n columns.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "n",
+          "description": "Number of rows and columns, a whole number from 0 to 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "ISPOSDEF",
+      "name": "ISPOSDEF",
+      "description": "Whether a square integer matrix is symmetric and positive definite, exactly.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Matrix entries, whole numbers that fit in 64 bits, as a range of n rows and n columns.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "n",
+          "description": "Number of rows and columns, a whole number from 1 to 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "NULLSPACE",
+      "name": "NULLSPACE",
+      "description": "Basis of the null space of an integer matrix. Each basis vector is one row.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Matrix entries, whole numbers that fit in 64 bits, as a range of rows by columns.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "rows",
+          "description": "Number of rows, a whole number from 1 to 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "columns",
+          "description": "Number of columns, a whole number from 1 to 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "NULLSPACEINT",
+      "name": "NULLSPACEINT",
+      "description": "Basis of the null space of an integer matrix with whole numbers. Each basis vector is one row.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Matrix entries, whole numbers that fit in 64 bits, as a range of rows by columns.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "rows",
+          "description": "Number of rows, a whole number from 1 to 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "columns",
+          "description": "Number of columns, a whole number from 1 to 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "COLUMNSPACE",
+      "name": "COLUMNSPACE",
+      "description": "Basis of the column space of an integer matrix: its pivot columns. Each basis vector is one row.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Matrix entries, whole numbers that fit in 64 bits, as a range of rows by columns.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "rows",
+          "description": "Number of rows, a whole number from 1 to 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "columns",
+          "description": "Number of columns, a whole number from 1 to 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "ROWSPACE",
+      "name": "ROWSPACE",
+      "description": "Basis of the row space of an integer matrix: the non-zero rows of its echelon form.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Matrix entries, whole numbers that fit in 64 bits, as a range of rows by columns.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "rows",
+          "description": "Number of rows, a whole number from 1 to 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "columns",
+          "description": "Number of columns, a whole number from 1 to 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "RANKNULLITY",
+      "name": "RANKNULLITY",
+      "description": "Rank and nullity of an integer matrix.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Matrix entries, whole numbers that fit in 64 bits, as a range of rows by columns.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "rows",
+          "description": "Number of rows, a whole number from 0 to 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "columns",
+          "description": "Number of columns, a whole number from 0 to 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "SOLVEGENERAL",
+      "name": "SOLVEGENERAL",
+      "description": "General solution of A x = b: a particular solution and a null space basis.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Matrix entries, whole numbers that fit in 64 bits, as a range of rows by columns.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "rows",
+          "description": "Number of rows, a whole number from 1 to 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "columns",
+          "description": "Number of columns, a whole number from 1 to 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "b",
+          "description": "Right side, whole numbers that fit in 64 bits, as a range of rows entries.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "LEASTSQUARES",
+      "name": "LEASTSQUARES",
+      "description": "Exact least-squares solution of A x = b. A needs full column rank.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Matrix entries, whole numbers that fit in 64 bits, as a range of rows by columns.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "rows",
+          "description": "Number of rows, a whole number from 1 to 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "columns",
+          "description": "Number of columns, a whole number from 1 to 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "b",
+          "description": "Right side, whole numbers that fit in 64 bits, as a range of rows entries.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "RESIDUAL",
+      "name": "RESIDUAL",
+      "description": "Exact residual b - A x and its squared norm.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Matrix entries, whole numbers that fit in 64 bits, as a range of rows by columns.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "rows",
+          "description": "Number of rows, a whole number from 1 to 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "columns",
+          "description": "Number of columns, a whole number from 1 to 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "b",
+          "description": "Right side, whole numbers that fit in 64 bits, as a range of rows entries.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "x",
+          "description": "The solution, as a range of columns entries; a fraction is text like 5/6.",
+          "type": "any",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "PROJECTION",
+      "name": "PROJECTION",
+      "description": "Projection matrix onto the column space of A. A needs full column rank.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Matrix entries, whole numbers that fit in 64 bits, as a range of rows by columns.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "rows",
+          "description": "Number of rows, a whole number from 1 to 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "columns",
+          "description": "Number of columns, a whole number from 1 to 4294967295.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
     }
   ]
 }

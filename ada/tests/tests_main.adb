@@ -5,6 +5,7 @@ with Fixture_Reader; use Fixture_Reader;
 with Replay;
 with Det_Ech_Tests;
 with Poly_Solve_Tests;
+with Spaces_Tests;
 with Docs_Tests;
 with AUnit.Reporter.Text;
 with AUnit.Run;
@@ -62,6 +63,10 @@ procedure Tests_Main is
       Assert
         (Error_Text ((Kind => Writer_Failed)) = "the writer reported an error",
          "write");
+      Assert
+        (Error_Text ((Kind => Rank_Deficient))
+         = "a: the matrix does not have full column rank",
+         "rank deficient");
       --  Ratio defaults are 0/1.
       Assert
         (Ratio'(others => <>) = (Numerator => 0, Denominator => 1), "ratio");
@@ -178,6 +183,7 @@ procedure Tests_Main is
    Fixture   : aliased Fixture_Case;
    Det_Ech   : aliased Det_Ech_Tests.Test_Case;
    Poly_Solve : aliased Poly_Solve_Tests.Test_Case;
+   Spaces     : aliased Spaces_Tests.Test_Case;
    Docs      : aliased Docs_Tests.Test_Case;
    The_Suite : aliased AUnit.Test_Suites.Test_Suite;
 
@@ -188,6 +194,7 @@ procedure Tests_Main is
       The_Suite.Add_Test (Fixture'Unchecked_Access);
       The_Suite.Add_Test (Det_Ech'Unchecked_Access);
       The_Suite.Add_Test (Poly_Solve'Unchecked_Access);
+      The_Suite.Add_Test (Spaces'Unchecked_Access);
       The_Suite.Add_Test (Docs'Unchecked_Access);
       return The_Suite'Unchecked_Access;
    end Suite;

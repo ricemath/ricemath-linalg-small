@@ -1,5 +1,30 @@
 import { setEngine, setErrorFactory, type Engine, type ExcelErrorCode } from "./engine.ts";
-import { adjugate, determinant, echelon, polynomial, rank, solve } from "./functions.ts";
+import {
+  adjugate,
+  columnspace,
+  determinant,
+  echelon,
+  identity,
+  inverse,
+  inversedet,
+  isposdef,
+  issymmetric,
+  leastsquares,
+  matrixpower,
+  multiply,
+  nullspace,
+  nullspaceint,
+  polynomial,
+  projection,
+  rank,
+  ranknullity,
+  residual,
+  rowspace,
+  solve,
+  solvegeneral,
+  trace,
+  transpose,
+} from "./functions.ts";
 
 // Ambient declarations for the parts of Office.js that this page uses.
 declare const Office: { onReady(callback: () => void): Promise<unknown> };
@@ -17,6 +42,24 @@ export const FUNCTION_MAP: Record<string, (...args: never[]) => unknown> = {
   POLYNOMIAL: polynomial,
   RANK: rank,
   SOLVE: solve,
+  INVERSE: inverse,
+  INVERSEDET: inversedet,
+  MATRIXPOWER: matrixpower,
+  TRACE: trace,
+  TRANSPOSE: transpose,
+  MULTIPLY: multiply,
+  IDENTITY: identity,
+  ISSYMMETRIC: issymmetric,
+  ISPOSDEF: isposdef,
+  NULLSPACE: nullspace,
+  NULLSPACEINT: nullspaceint,
+  COLUMNSPACE: columnspace,
+  ROWSPACE: rowspace,
+  RANKNULLITY: ranknullity,
+  SOLVEGENERAL: solvegeneral,
+  LEASTSQUARES: leastsquares,
+  RESIDUAL: residual,
+  PROJECTION: projection,
 };
 
 // The module sits next to the page (the build writes it there).

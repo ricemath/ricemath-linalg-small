@@ -23,12 +23,12 @@ function copyExcel(): string {
 }
 
 void describe("functions.json", () => {
-  void it("matches the JSDoc and holds 6 functions", () => {
+  void it("matches the JSDoc and holds 24 functions", () => {
     assert.equal(run(REPO, "functions-json", "--check").status, 0);
     const json = JSON.parse(readFileSync(join(REPO, "excel/generated/functions.json"), "utf8")) as {
       functions: unknown[];
     };
-    assert.equal(json.functions.length, 6);
+    assert.equal(json.functions.length, 24);
   });
 
   void it("fails and names the function when a @param text changes", () => {

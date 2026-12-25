@@ -23,12 +23,6 @@ is
    function Make_Ratio (N, D : Int128) return Ratio;
    --  A reduced fraction with the sign in the numerator.
 
-   function Product (A, B : Ratio; Invert : Boolean) return Ratio;
-   --  Multiply fractions, or divide them, with cross cancellation.
-
-   function Difference (A, B : Ratio) return Ratio;
-   --  Subtract reduced fractions using the least common denominator.
-
    function Shape_Overflows (Rows, Columns : Natural) return Boolean;
    --  True when Rows * Columns does not fit in Natural.
 

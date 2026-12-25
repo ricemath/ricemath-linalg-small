@@ -21,6 +21,24 @@ const BOUND: Record<string, string> = {
   characteristicPolynomial: "polynomial",
   solve: "solve",
   adjugate: "adjugate",
+  inverse: "inverse",
+  inverseWithDeterminant: "inversedet",
+  matrixPower: "matrixpower",
+  trace: "trace",
+  transpose: "transpose",
+  multiply: "multiply",
+  identity: "identity",
+  isSymmetric: "issymmetric",
+  isPositiveDefiniteExact: "isposdef",
+  nullspace: "nullspace",
+  nullspaceInteger: "nullspaceint",
+  columnSpace: "columnspace",
+  rowSpace: "rowspace",
+  rankNullity: "ranknullity",
+  solveGeneral: "solvegeneral",
+  leastSquaresExact: "leastsquares",
+  residualExact: "residual",
+  projectionMatrix: "projection",
 };
 
 /** Fixture function to wrapper member. */
@@ -31,31 +49,27 @@ const MEMBER: Record<string, string> = {
   characteristic_polynomial: "characteristicPolynomial",
   solve: "solve",
   adjugate: "adjugate",
+  inverse: "inverse",
+  inverseWithDeterminant: "inversedet",
+  matrixPower: "matrixpower",
+  trace: "trace",
+  transpose: "transpose",
+  multiply: "multiply",
+  identity: "identity",
+  isSymmetric: "issymmetric",
+  isPositiveDefiniteExact: "isposdef",
+  nullspace: "nullspace",
+  nullspaceInteger: "nullspaceint",
+  columnSpace: "columnspace",
+  rowSpace: "rowspace",
+  rankNullity: "ranknullity",
+  solveGeneral: "solvegeneral",
+  leastSquaresExact: "leastsquares",
+  residualExact: "residual",
+  projectionMatrix: "projection",
 };
 
-// The wrapper functions from "inverse" to "projectionMatrix" are new; a later Excel task binds them.
-const NOT_FUNCTIONS = new Set([
-  "init",
-  "LinalgError",
-  "inverse",
-  "inverseWithDeterminant",
-  "matrixPower",
-  "trace",
-  "transpose",
-  "multiply",
-  "identity",
-  "isSymmetric",
-  "isPositiveDefiniteExact",
-  "nullspace",
-  "nullspaceInteger",
-  "columnSpace",
-  "rowSpace",
-  "rankNullity",
-  "solveGeneral",
-  "leastSquaresExact",
-  "residualExact",
-  "projectionMatrix",
-]);
+const NOT_FUNCTIONS = new Set(["init", "LinalgError"]);
 const FIXTURES = new URL("../../tests/fixtures/values.tsv", import.meta.url);
 let wrapper: Wrapper;
 let wrapperNames: string[];
@@ -128,19 +142,21 @@ function direct(row: FixtureRow): string[] {
   }
 }
 
+async function load(): Promise<void> {
+  const path = process.env.RICEMATH_LINALG_SMALL_WASM;
+  assert.ok(path, "RICEMATH_LINALG_SMALL_WASM must be set");
+  const loaded: unknown = await import("../../wasm/js/linalg.js");
+  wrapper = loaded as Wrapper;
+  wrapperNames = Object.keys(loaded as object).filter(
+    (name) => typeof (loaded as Record<string, unknown>)[name] === "function",
+  );
+  await wrapper.init(readFileSync(path));
+  setEngine(wrapper);
+  setErrorFactory((code: string, message: string): Error => new Error(`${code} ${message}`));
+}
+
 void describe("replay of the fixtures", () => {
-  before(async (): Promise<void> => {
-    const path = process.env.RICEMATH_LINALG_SMALL_WASM;
-    assert.ok(path, "RICEMATH_LINALG_SMALL_WASM must be set");
-    const loaded: unknown = await import("../../wasm/js/linalg.js");
-    wrapper = loaded as Wrapper;
-    wrapperNames = Object.keys(loaded as object).filter(
-      (name) => typeof (loaded as Record<string, unknown>)[name] === "function",
-    );
-    await wrapper.init(readFileSync(path));
-    setEngine(wrapper);
-    setErrorFactory((code: string, message: string): Error => new Error(`${code} ${message}`));
-  });
+  before(load);
 
   void it("every wrapper function has one custom function", () => {
     for (const name of wrapperNames) {
@@ -169,5 +185,76 @@ void describe("replay of the fixtures", () => {
     }
     assert.equal(replayed, 501);
     console.log(`replayed ${String(replayed)} rows`);
+  });
+});
+
+void describe("replay of spaces.tsv", () => {
+  before(load);
+
+  void it("every spaces.tsv row gives the same text as the fractions of the reference", () => {
+    const rows = readFixtures(new URL("../../tests/fixtures/spaces.tsv", import.meta.url).pathname);
+    const show = (cell: Cell): string => String(cell);
+    let checked = 0;
+    for (const row of rows) {
+      const parts = row.args.split(";");
+      const n = Number(parts[0]);
+      const ints = (i: number): number[] => list(parts[i] ?? "").map(Number);
+      switch (row.fn) {
+        case "inverse": {
+          const range2 = range(list(parts[1] ?? ""), n, n);
+          if (row.error !== "") {
+            assert.throws(() => functions.inverse(range2, n), /^Error: #VALUE! /);
+          } else {
+            assert.deepEqual(functions.inverse(range2, n).flat().map(show), list(row.value));
+          }
+          break;
+        }
+        case "rank_nullity": {
+          const c = Number(parts[1]);
+          const got = functions.ranknullity(range(ints(2), n, c), n, c);
+          assert.equal(got.flat().join(","), row.value, row.args);
+          break;
+        }
+        case "nullspace_integer": {
+          const c = Number(parts[1]);
+          const got = functions.nullspaceint(range(ints(2), n, c), n, c);
+          const flat = got.map((r) => r.join(",")).join("|");
+          assert.equal(flat === "" ? "" : flat, row.value === "" ? flat : row.value, row.args);
+          break;
+        }
+        case "least_squares": {
+          const c = Number(parts[1]);
+          const a = range(ints(2), n, c);
+          const b = range(ints(3), n, 1);
+          if (row.error !== "") {
+            assert.throws(() => functions.leastsquares(a, n, c, b), /^Error: #VALUE! /);
+            break;
+          }
+          const [want = "", wantRes = "", wantNorm = ""] = row.value.split("|");
+          const x = functions.leastsquares(a, n, c, b);
+          assert.equal(x.flat().join(","), want, row.args);
+          const res = functions.residual(a, n, c, b, x).flat().join(",");
+          assert.equal(res, `${wantRes},${wantNorm}`, row.args);
+          break;
+        }
+        case "positive_definite":
+          assert.equal(
+            functions.isposdef(range(list(parts[1] ?? ""), n, n), n),
+            row.value === "true",
+            row.args,
+          );
+          break;
+        default:
+          assert.fail(`no custom function for ${row.fn}`);
+      }
+      checked += 1;
+    }
+    assert.equal(checked, 142);
+  });
+
+  void it("an invalid input gives an Excel error", () => {
+    assert.throws(() => functions.inverse([[1]], -1), /^Error: #NUM! /);
+    assert.throws(() => functions.matrixpower([[1]], 1, 1.5), /^Error: #NUM! /);
+    assert.throws(() => functions.residual([[1]], 1, 1, [[1]], [["x"]]), /^Error: #NUM! /);
   });
 });
