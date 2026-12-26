@@ -398,6 +398,126 @@ static XLOPER12 *shape_rref(rref_fn function, const XLOPER12 *a, double rows, do
     return answer;
 }
 
+/* ---- the 18 exact-matrix functions: rm_python_<name> ---- */
+
+typedef int32_t (*space_fn)(rm_linalgsmall_matrix, rm_linalgsmall_input, rm_linalgsmall_rationals,
+                            int64_t, rm_linalgsmall_rationals, size_t *, rm_linalgsmall_detail *);
+
+static rm_linalgsmall_integer wide(int64_t value)
+{
+    rm_linalgsmall_integer out;
+    out.low = (uint64_t)value;
+    out.high = value < 0 ? -1 : 0;
+    return out;
+}
+
+/* Number of columns of a range: 1 for a number. */
+static int64_t range_columns(const XLOPER12 *arg)
+{
+    return ((arg->xltype & 0x0fffU) == xltypeMulti) ? (int64_t)arg->val.array.columns : 1;
+}
+
+/* Put the count, then the numerator and the denominator of each fraction, in one row. */
+static XLOPER12 *emit_fractions(size_t primary, const rm_linalgsmall_rational *items, size_t count)
+{
+    int good = 1;
+    put_cell(0, (double)primary);
+    for (size_t i = 0; i < count && good; i++) {
+        good = put_integer(1U + 2U * i, items[i].numerator) &&
+               put_integer(2U + 2U * i, items[i].denominator);
+    }
+    return good ? finish_row(1U + 2U * count) : fail(xlerrNum);
+}
+
+/* The room for the output: as in the MATLAB binding, from the sizes of the inputs. */
+static size_t space_room(size_t entries, size_t rows, size_t columns, int64_t param, int64_t b_columns)
+{
+    size_t room = entries + rows * rows + columns * columns + rows + columns + 2U;
+    if (b_columns > 0) {
+        room += rows * (size_t)b_columns;
+    }
+    if (param > 0 && param < 1000) {
+        room += (size_t)param * (size_t)param;
+    }
+    return room;
+}
+
+/* a, b and x can be NULL. The scalar is the power or the size. */
+static XLOPER12 *shape_space(space_fn function, const XLOPER12 *a, double rows, double columns,
+                             const XLOPER12 *b, const XLOPER12 *x, double scalar, int is_multiply)
+{
+    cells entries = {NULL, 0};
+    cells right = {NULL, 0};
+    cells trial = {NULL, 0};
+    size_t row_count = 0;
+    size_t column_count = 0;
+    int64_t param = 0;
+    rm_linalgsmall_rational *given = NULL;
+    rm_linalgsmall_rational *items = NULL;
+    size_t room = 0;
+    size_t counts[2] = {0, 0};
+    int32_t code = -1;
+    XLOPER12 *answer = NULL;
+    if (a != NULL) {
+        code = read_cells(a, &entries);
+    }
+    if (code < 0 && !(dimension(rows, &row_count) && dimension(columns, &column_count))) {
+        code = xlerrNum;
+    }
+    if (code < 0 && !(fabs(scalar) < XLL_MAX_INT && scalar == floor(scalar))) {
+        code = xlerrNum;
+    }
+    if (code < 0 && b != NULL) {
+        code = read_cells(b, &right);
+    }
+    if (code < 0 && x != NULL) {
+        code = read_cells(x, &trial);
+    }
+    if (code < 0 && trial.len % 2U != 0U) {
+        code = xlerrValue;
+    }
+    if (code < 0) {
+        param = (int64_t)scalar;
+        room = space_room(entries.len, row_count, column_count, param,
+                          is_multiply ? range_columns(b) : 0);
+        if (room >= XLL_MAX_OUT / 2U) {
+            code = xlerrNum;
+        }
+    }
+    if (code < 0) {
+        items = calloc(room + 1U, sizeof(rm_linalgsmall_rational));
+        given = calloc(trial.len / 2U + 1U, sizeof(rm_linalgsmall_rational));
+        code = (items == NULL || given == NULL) ? xlerrValue : -1;
+    }
+    if (code >= 0) {
+        answer = fail(code);
+    } else {
+        rm_linalgsmall_detail detail;
+        const rm_linalgsmall_matrix matrix = {entries.data, entries.len, row_count, column_count};
+        const rm_linalgsmall_input input = {right.data, right.len};
+        const size_t parts = trial.len / 2U;
+        for (size_t i = 0; i < parts; i++) {
+            given[i].numerator = wide(trial.data[i]);
+            given[i].denominator = wide(trial.data[parts + i]);
+        }
+        const rm_linalgsmall_rationals known = {given, parts};
+        const rm_linalgsmall_rationals out = {items, room};
+        if (is_multiply) {
+            param = range_columns(b);
+        } else if (b != NULL) {
+            param = 0;
+        }
+        const int32_t status = function(matrix, input, known, param, out, counts, &detail);
+        answer = (status != 0) ? fail_status(status) : emit_fractions(counts[0], items, counts[1]);
+    }
+    free(entries.data);
+    free(right.data);
+    free(trial.data);
+    free(items);
+    free(given);
+    return answer;
+}
+
 /* ---- exports and registration rows, from udf_list.h ---- */
 
 // NOLINTNEXTLINE(bugprone-macro-parentheses): a declaration cannot be in parentheses
@@ -420,6 +540,22 @@ static XLOPER12 *shape_rref(rref_fn function, const XLOPER12 *a, double rows, do
 #define RM_DECL_SOLVE_SYSTEM(fn) \
     XLOPER12 *xll_##fn(const XLOPER12 *a, double n, const XLOPER12 *b, double work)
 #define RM_BODY_SOLVE_SYSTEM(fn) return shape_solve(rm_linalgsmall_##fn, a, n, b, work)
+
+#define RM_DECL_SPACE_A(fn) XLOPER12 *xll_##fn(const XLOPER12 *a, double rows, double columns)
+#define RM_BODY_SPACE_A(fn) \
+    return shape_space(rm_python_##fn, a, rows, columns, NULL, NULL, 0.0, 0)
+#define RM_DECL_SPACE_POWER(fn) \
+    XLOPER12 *xll_##fn(const XLOPER12 *a, double rows, double columns, double p)
+#define RM_BODY_SPACE_POWER(fn) return shape_space(rm_python_##fn, a, rows, columns, NULL, NULL, p, 0)
+#define RM_DECL_SPACE_SIZE(fn) XLOPER12 *xll_##fn(double n)
+#define RM_BODY_SPACE_SIZE(fn) return shape_space(rm_python_##fn, NULL, 0.0, 0.0, NULL, NULL, n, 0)
+#define RM_DECL_SPACE_AB(fn) \
+    XLOPER12 *xll_##fn(const XLOPER12 *a, double rows, double columns, const XLOPER12 *b)
+#define RM_BODY_SPACE_AB(fn) \
+    return shape_space(rm_python_##fn, a, rows, columns, b, NULL, 0.0, strcmp(#fn, "multiply") == 0)
+#define RM_DECL_SPACE_AX(fn) \
+    XLOPER12 *xll_##fn(const XLOPER12 *a, double rows, double columns, const XLOPER12 *b, const XLOPER12 *x)
+#define RM_BODY_SPACE_AX(fn) return shape_space(rm_python_##fn, a, rows, columns, b, x, 0.0, 0)
 
 #define RM_UDF(fn, id, shape, help) __declspec(dllexport) RM_DECL_##shape(fn);
 #include "udf_list.h"
