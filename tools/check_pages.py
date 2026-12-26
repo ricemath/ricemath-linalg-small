@@ -1,4 +1,6 @@
-"""Check the language pages and the form of each user page: python3 -I tools/check_pages.py [--self-test] (standard library only).
+"""Check the language pages and each user page: python3 -I tools/check_pages.py [--self-test].
+
+Standard library only.
 
 Each function of docs/pages/functions.md must have a section on each language page (a heading
 that names it), with the same words as the Rust page, or its name must be on the line
@@ -118,10 +120,12 @@ def self_test() -> None:
     renamed = "### rmc_trace(a)\n\nThe sum.\n\nNot in this language: `Inverse`.\n"
     assert not check_page(renamed, funcs)
     assert len(check_page("", funcs)) == 2
-    page = f"# T\n\n**Languages:** x\n\n## Release notes\n\njustanyone.com LICENSE-MIT LICENSE-APACHE\n{MARK}\n"
+    body = "**Languages:** x\n\n## Release notes\n\njustanyone.com LICENSE-MIT LICENSE-APACHE"
+    page = f"# T\n\n{body}\n{MARK}\n"
     assert not faults("a.md", page)
     bad = faults("b.md", page.replace("justanyone.com ", ""))
-    assert len(bad) == 1 and bad[0].startswith("b.md: missing: justanyone.com")
+    assert len(bad) == 1
+    assert bad[0].startswith("b.md: missing: justanyone.com")
     assert faults("c.md", page + "PLAN.md")
 
 

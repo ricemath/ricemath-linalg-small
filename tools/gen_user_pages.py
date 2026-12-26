@@ -31,10 +31,26 @@ LANGS = [
     ("Visual Basic", "vb", ("vb/README.md",), "vb"),
 ]
 WAITING = {
-    "kotlin": ("Kotlin", "a Kotlin package with the same functions as the Java package", "the [Java page](java/README.md), which Kotlin code can call"),
-    "php": ("PHP", "a PHP package with the same functions as the C library", "the [C page](docs/c-api.md)"),
-    "swift": ("Swift", "a Swift package with the same functions as the C library", "the [C page](docs/c-api.md)"),
-    "vb": ("Visual Basic", "a Visual Basic package with the same functions as the .NET package", "the [C# and .NET page](csharp/README.md), which Visual Basic code can call"),
+    "kotlin": (
+        "Kotlin",
+        "a Kotlin package with the same functions as the Java package",
+        "the [Java page](java/README.md), which Kotlin code can call",
+    ),
+    "php": (
+        "PHP",
+        "a PHP package with the same functions as the C library",
+        "the [C page](docs/c-api.md)",
+    ),
+    "swift": (
+        "Swift",
+        "a Swift package with the same functions as the C library",
+        "the [C page](docs/c-api.md)",
+    ),
+    "vb": (
+        "Visual Basic",
+        "a Visual Basic package with the same functions as the .NET package",
+        "the [C# and .NET page](csharp/README.md), which Visual Basic code can call",
+    ),
 }
 PAGES = [
     "README.md",
@@ -57,15 +73,14 @@ PAGES = [
 ]
 FOOTER = (
     "---\n"
-    "**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.\n\n"
+    "**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, "
+    "who makes this library.\n\n"
     f"Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence]({B}LICENSE-MIT) "
     f"or the [Apache Licence 2.0]({B}LICENSE-APACHE), at your option.\n\n"
     f"{MARK}\n"
 )
 NOTES = (
-    "## Release notes\n\n"
-    "The "
-    f"[change log]({B}CHANGELOG.md) lists what is new in each version.\n"
+    f"## Release notes\n\nThe [change log]({B}CHANGELOG.md) lists what is new in each version.\n"
 )
 
 
@@ -77,7 +92,9 @@ def language_line() -> str:
             page = next((p for p in pages if (ROOT / p).is_file()), pages[-1])
             parts.append(f"[{name}]({B}{page})")
         else:
-            parts.append(f"[{name} (under construction)]({B}docs/pages/under-construction.md#{anchor})")
+            parts.append(
+                f"[{name} (under construction)]({B}docs/pages/under-construction.md#{anchor})"
+            )
     return "**Languages:** " + " | ".join(parts)
 
 
@@ -97,7 +114,9 @@ def strip_tail(text: str) -> str:
     lines = text.rstrip("\n").split("\n")
     while lines:
         last = lines[-1].strip()
-        if last in ("", MARK, "---") or re.match(r"^(Footer: |Help: )?https://justanyone\.com$", last):
+        if last in ("", MARK, "---") or re.match(
+            r"^(Footer: |Help: )?https://justanyone\.com$", last
+        ):
             lines.pop()
         else:
             break
@@ -107,7 +126,11 @@ def strip_tail(text: str) -> str:
 def fix(name: str) -> None:
     """Rewrite one page."""
     path = ROOT / name
-    text = under_construction() if name.endswith("under-construction.md") else path.read_text(encoding="utf-8")
+    text = (
+        under_construction()
+        if name.endswith("under-construction.md")
+        else path.read_text(encoding="utf-8")
+    )
     lines = text.split("\n")
     line = language_line()
     idx = next((i for i, v in enumerate(lines[:8]) if re.match(r"^(\*\*)?Languages:", v)), None)
