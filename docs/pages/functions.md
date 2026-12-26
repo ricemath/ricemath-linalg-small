@@ -207,9 +207,9 @@ The module `solve` holds [solve](#solve) and [adjugate](#adjugate).
 
 ## Rank and echelon form
 
-The module `echelon` holds [rank](#rank), [rref](#rref) and the type `Ratio`. Both functions take a matrix with any number of `rows` and `columns`. Both are also exported at the crate root.
+The module `echelon` holds [rank](#rank), [rref](#rref) and the type `Fraction`. Both functions take a matrix with any number of `rows` and `columns`. Both are also exported at the crate root.
 
-`Ratio` is a rational entry of a reduced row echelon form. It has two public fields, `numerator` (an `i128` with the sign of the value) and `denominator` (an `i128`, above 0 in a returned value). A returned `Ratio` is reduced, and zero is `0/1`. You can fill an output buffer with any `Ratio` values, because [rref](#rref) ignores them.
+`Fraction` is the exact fraction type of the shared number crate (`num_core::Fraction`, from `ricemath-core`). It is two `i128` values, always reduced, with a positive denominator; zero is `0/1`. The fields are private: read them with `numer()` and `denom()`, and make a value with `Fraction::new(n, d)` (it gives `None` when `d` is 0 or a part does not fit) or `Fraction::from_int(n)`. A value of this library goes into the other exact libraries with no conversion. The old name `Ratio` stays as a deprecated alias. Fill an output buffer with `Fraction::ZERO`: [rref](#rref) ignores the initial values.
 
 ![The matrix 2,0,1 over 0,0,0 becomes 1,0,1/2 over 0,0,0 under rref. The one pivot gives rank 1.](../images/echelon-steps.svg)
 
@@ -245,7 +245,7 @@ The module `echelon` holds [rank](#rank), [rref](#rref) and the type `Ratio`. Bo
 - `a`: the matrix, a list of `rows * columns` `i64` entries, row by row.
 - `rows`: the number of rows, a `usize`.
 - `columns`: the number of columns, a `usize`.
-- `out`: a buffer of at least `rows * columns` `Ratio` items. The initial values are ignored. Extra items are unchanged.
+- `out`: a buffer of at least `rows * columns` `Fraction` items. The initial values are ignored. Extra items are unchanged.
 
 **Result:** The rank, a `usize`. The echelon form is in `out[..rows * columns]`, row by row. Each fraction is reduced and has a positive denominator. A matrix with `rows` or `columns` equal to 0 has rank 0. On a length or shape error `out` is unchanged. On an arithmetic overflow its matrix entries have no meaning.
 
@@ -259,7 +259,7 @@ The module `echelon` holds [rank](#rank), [rref](#rref) and the type `Ratio`. Bo
 
 ## Inverse, spaces and exact least squares
 
-The modules `inverse` and `spaces` hold the functions below. All results are exact: they are whole numbers or `Ratio` fractions. There are no floating-point forms and no uncertainty forms, because the gain of this crate is the exact result. The caller gives the work memory. `adjugate` is in [adjugate](#adjugate) already. Units: matrix entries have no unit; matrices are stored row by row.
+The modules `inverse` and `spaces` hold the functions below. All results are exact: they are whole numbers or `Fraction` fractions. There are no floating-point forms and no uncertainty forms, because the gain of this crate is the exact result. The caller gives the work memory. `adjugate` is in [adjugate](#adjugate) already. Units: matrix entries have no unit; matrices are stored row by row.
 
 ### inverse
 
@@ -269,15 +269,15 @@ The modules `inverse` and `spaces` hold the functions below. All results are exa
 
 **Call:** `inverse(a, n, work, out)`
 
-**Inputs:** `a`: `n * n` `i64` entries. `n`: size, above 0. `work`: at least `2 * n * n` `Ratio` items. `out`: at least `n * n` `Ratio` items.
+**Inputs:** `a`: `n * n` `i64` entries. `n`: size, above 0. `work`: at least `2 * n * n` `Fraction` items. `out`: at least `n * n` `Fraction` items.
 
 **It fails when:** `Length`; `InvalidInput` for `n = 0`; `Singular`; `Overflow`.
 
 **Example:**
 
 ```rust
-use ricemath_linalg_small::{Ratio, inverse::inverse};
-let z = Ratio { numerator: 0, denominator: 1 };
+use ricemath_linalg_small::{Fraction, inverse::inverse};
+let z = Fraction::ZERO;
 let (mut work, mut out) = ([z; 8], [z; 4]);
 inverse(&[2, 1, 5, 3], 2, &mut work, &mut out).unwrap();
 // out is 3, -1, -5, 2
@@ -298,8 +298,8 @@ inverse(&[2, 1, 5, 3], 2, &mut work, &mut out).unwrap();
 **Example:**
 
 ```rust
-use ricemath_linalg_small::{Ratio, inverse::inverse_with_determinant};
-let z = Ratio { numerator: 0, denominator: 1 };
+use ricemath_linalg_small::{Fraction, inverse::inverse_with_determinant};
+let z = Fraction::ZERO;
 let (mut work, mut out, mut dw) = ([z; 8], [z; 4], [0_i128; 4]);
 assert_eq!(inverse_with_determinant(&[2, 1, 5, 3], 2, &mut work, &mut dw, &mut out), Ok(1));
 ```
@@ -312,15 +312,15 @@ assert_eq!(inverse_with_determinant(&[2, 1, 5, 3], 2, &mut work, &mut dw, &mut o
 
 **Call:** `matrix_power(a, n, power, work, out)`
 
-**Inputs:** `power`: an `i64`. `work`: at least `5 * n * n` `Ratio` items. `out`: at least `n * n` `Ratio` items.
+**Inputs:** `power`: an `i64`. `work`: at least `5 * n * n` `Fraction` items. `out`: at least `n * n` `Fraction` items.
 
 **It fails when:** `Length`; `InvalidInput`; `Singular` (negative power); `Overflow`.
 
 **Example:**
 
 ```rust
-use ricemath_linalg_small::{Ratio, inverse::matrix_power};
-let z = Ratio { numerator: 0, denominator: 1 };
+use ricemath_linalg_small::{Fraction, inverse::matrix_power};
+let z = Fraction::ZERO;
 let (mut work, mut out) = ([z; 20], [z; 4]);
 matrix_power(&[1, 1, 1, 0], 2, 10, &mut work, &mut out).unwrap();
 // out is 89, 55, 55, 34
@@ -430,15 +430,15 @@ assert_eq!(ricemath_linalg_small::inverse::is_symmetric(&[1, 2, 2, 1], 2), Ok(tr
 
 **Call:** `is_positive_definite_exact(a, n, work)`
 
-**Inputs:** `work`: at least `n * n` `Ratio` items.
+**Inputs:** `work`: at least `n * n` `Fraction` items.
 
 **It fails when:** `Length`; `InvalidInput` for `n = 0`; `Overflow`.
 
 **Example:**
 
 ```rust
-use ricemath_linalg_small::{Ratio, inverse::is_positive_definite_exact};
-let mut work = [Ratio { numerator: 0, denominator: 1 }; 4];
+use ricemath_linalg_small::{Fraction, inverse::is_positive_definite_exact};
+let mut work = [Fraction::ZERO; 4];
 assert_eq!(is_positive_definite_exact(&[2, -1, -1, 2], 2, &mut work), Ok(true));
 assert_eq!(is_positive_definite_exact(&[1, 2, 2, 1], 2, &mut work), Ok(false));
 ```
@@ -451,15 +451,15 @@ assert_eq!(is_positive_definite_exact(&[1, 2, 2, 1], 2, &mut work), Ok(false));
 
 **Call:** `nullspace(a, rows, columns, work, out)`
 
-**Inputs:** `work`: at least `rows * columns` `Ratio` items. `out`: at least `nullity * columns` `Ratio` items, one vector after another.
+**Inputs:** `work`: at least `rows * columns` `Fraction` items. `out`: at least `nullity * columns` `Fraction` items, one vector after another.
 
 **It fails when:** `Length`; `InvalidInput` for an empty matrix; `Overflow`.
 
 **Example:**
 
 ```rust
-use ricemath_linalg_small::{Ratio, spaces::nullspace};
-let z = Ratio { numerator: 0, denominator: 1 };
+use ricemath_linalg_small::{Fraction, spaces::nullspace};
+let z = Fraction::ZERO;
 let (mut work, mut out) = ([z; 6], [z; 6]);
 assert_eq!(nullspace(&[1, 2, 3, 2, 4, 6], 2, 3, &mut work, &mut out), Ok(2));
 // vectors (-2, 1, 0) and (-3, 0, 1)
@@ -480,8 +480,8 @@ assert_eq!(nullspace(&[1, 2, 3, 2, 4, 6], 2, 3, &mut work, &mut out), Ok(2));
 **Example:**
 
 ```rust
-use ricemath_linalg_small::{Ratio, spaces::nullspace_integer};
-let z = Ratio { numerator: 0, denominator: 1 };
+use ricemath_linalg_small::{Fraction, spaces::nullspace_integer};
+let z = Fraction::ZERO;
 let (mut work, mut out) = ([z; 4], [0_i128; 4]);
 assert_eq!(nullspace_integer(&[3, 2], 1, 2, &mut work, &mut out), Ok(1));
 assert_eq!(out[..2], [-2, 3]);
@@ -502,8 +502,8 @@ assert_eq!(out[..2], [-2, 3]);
 **Example:**
 
 ```rust
-use ricemath_linalg_small::{Ratio, spaces::column_space};
-let z = Ratio { numerator: 0, denominator: 1 };
+use ricemath_linalg_small::{Fraction, spaces::column_space};
+let z = Fraction::ZERO;
 let (mut work, mut out) = ([z; 6], [0; 6]);
 assert_eq!(column_space(&[1, 2, 3, 2, 4, 6], 2, 3, &mut work, &mut out), Ok(1));
 assert_eq!(out[..2], [1, 2]);
@@ -517,15 +517,15 @@ assert_eq!(out[..2], [1, 2]);
 
 **Call:** `row_space(a, rows, columns, work, out)`
 
-**Inputs:** `out`: at least `rank * columns` `Ratio` items.
+**Inputs:** `out`: at least `rank * columns` `Fraction` items.
 
 **It fails when:** As `nullspace`.
 
 **Example:**
 
 ```rust
-use ricemath_linalg_small::{Ratio, spaces::row_space};
-let z = Ratio { numerator: 0, denominator: 1 };
+use ricemath_linalg_small::{Fraction, spaces::row_space};
+let z = Fraction::ZERO;
 let (mut work, mut out) = ([z; 6], [z; 6]);
 assert_eq!(row_space(&[2, 4, 6, 1, 2, 3], 2, 3, &mut work, &mut out), Ok(1));
 ```
@@ -557,15 +557,15 @@ assert_eq!(rank_nullity(&[1, 2, 3, 2, 4, 6], 2, 3, &mut [0; 6]), Ok((1, 2)));
 
 **Call:** `solve_general(a, rows, columns, b, work, particular, out)`
 
-**Inputs:** `work`: at least `rows * (columns + 1)` `Ratio` items. `particular`: `columns` items. `out`: `nullity * columns` items.
+**Inputs:** `work`: at least `rows * (columns + 1)` `Fraction` items. `particular`: `columns` items. `out`: `nullity * columns` items.
 
 **It fails when:** `Length`; `InvalidInput` for an empty matrix; `Overflow`.
 
 **Example:**
 
 ```rust
-use ricemath_linalg_small::{Ratio, spaces::{GeneralSolution, solve_general}};
-let z = Ratio { numerator: 0, denominator: 1 };
+use ricemath_linalg_small::{Fraction, spaces::{GeneralSolution, solve_general}};
+let z = Fraction::ZERO;
 let (mut work, mut p, mut basis) = ([z; 8], [z; 3], [z; 6]);
 let got = solve_general(&[1, 2, 3, 2, 4, 6], 2, 3, &[6, 12], &mut work, &mut p, &mut basis);
 assert_eq!(got, Ok(GeneralSolution::Solution { nullity: 2 }));
@@ -579,15 +579,15 @@ assert_eq!(got, Ok(GeneralSolution::Solution { nullity: 2 }));
 
 **Call:** `least_squares_exact(a, rows, columns, b, gram, work, out)`
 
-**Inputs:** `gram`: at least `columns * columns + columns` `i64` items. `work`: at least `columns * (columns + 2)` `i128` items. `out`: `columns` `Ratio` items.
+**Inputs:** `gram`: at least `columns * columns + columns` `i64` items. `work`: at least `columns * (columns + 2)` `i128` items. `out`: `columns` `Fraction` items.
 
 **It fails when:** `Length`; `InvalidInput`; `RankDeficient`; `Overflow`.
 
 **Example:**
 
 ```rust
-use ricemath_linalg_small::{Ratio, spaces::least_squares_exact};
-let z = Ratio { numerator: 0, denominator: 1 };
+use ricemath_linalg_small::{Fraction, spaces::least_squares_exact};
+let z = Fraction::ZERO;
 let (mut gram, mut work, mut out) = ([0; 6], [0; 8], [z; 2]);
 least_squares_exact(&[1, 0, 1, 1, 1, 2], 3, 2, &[1, 2, 4], &mut gram, &mut work, &mut out).unwrap();
 // x = (5/6, 3/2)
@@ -601,18 +601,18 @@ least_squares_exact(&[1, 0, 1, 1, 1, 2], 3, 2, &[1, 2, 4], &mut gram, &mut work,
 
 **Call:** `residual_exact(a, rows, columns, b, x, out)`
 
-**Inputs:** `out`: at least `rows` `Ratio` items.
+**Inputs:** `out`: at least `rows` `Fraction` items.
 
 **It fails when:** `Length`; `Overflow`.
 
 **Example:**
 
 ```rust
-use ricemath_linalg_small::{Ratio, spaces::residual_exact};
-let z = Ratio { numerator: 0, denominator: 1 };
-let x = [Ratio { numerator: 5, denominator: 6 }, Ratio { numerator: 3, denominator: 2 }];
+use ricemath_linalg_small::{Fraction, spaces::residual_exact};
+let z = Fraction::ZERO;
+let x = [Fraction::new(5, 6).unwrap(), Fraction::new(3, 2).unwrap()];
 let mut out = [z; 3];
-assert_eq!(residual_exact(&[1, 0, 1, 1, 1, 2], 3, 2, &[1, 2, 4], &x, &mut out), Ok(Ratio { numerator: 1, denominator: 6 }));
+assert_eq!(residual_exact(&[1, 0, 1, 1, 1, 2], 3, 2, &[1, 2, 4], &x, &mut out), Ok(Fraction::new(1, 6).unwrap()));
 ```
 
 ### projection_matrix
@@ -623,15 +623,15 @@ assert_eq!(residual_exact(&[1, 0, 1, 1, 1, 2], 3, 2, &[1, 2, 4], &x, &mut out), 
 
 **Call:** `projection_matrix(a, rows, columns, gram, work, out)`
 
-**Inputs:** `gram`: `columns * columns` `i64` items. `work`: at least `3 * columns * columns + rows * columns` `Ratio` items. `out`: `rows * rows` items.
+**Inputs:** `gram`: `columns * columns` `i64` items. `work`: at least `3 * columns * columns + rows * columns` `Fraction` items. `out`: `rows * rows` items.
 
 **It fails when:** `Length`; `InvalidInput`; `RankDeficient`; `Overflow`.
 
 **Example:**
 
 ```rust
-use ricemath_linalg_small::{Ratio, spaces::projection_matrix};
-let z = Ratio { numerator: 0, denominator: 1 };
+use ricemath_linalg_small::{Fraction, spaces::projection_matrix};
+let z = Fraction::ZERO;
 let (mut gram, mut work, mut out) = ([0; 1], [z; 5], [z; 4]);
 projection_matrix(&[1, 1], 2, 1, &mut gram, &mut work, &mut out).unwrap();
 // every entry is 1/2

@@ -8,18 +8,12 @@ use ricemath_linalg_small::spaces::{
     GeneralSolution, column_space, least_squares_exact, nullspace, nullspace_integer,
     projection_matrix, rank_nullity, residual_exact, row_space, solve_general,
 };
-use ricemath_linalg_small::{Error, Ratio};
+use ricemath_linalg_small::{Error, Fraction};
 
-const Z: Ratio = Ratio {
-    numerator: 0,
-    denominator: 1,
-};
+const Z: Fraction = Fraction::ZERO;
 
-fn r(n: i128, d: i128) -> Ratio {
-    Ratio {
-        numerator: n,
-        denominator: d,
-    }
+fn r(n: i128, d: i128) -> Fraction {
+    Fraction::new(n, d).unwrap()
 }
 
 fn gcd(a: i128, b: i128) -> i128 {
@@ -27,15 +21,14 @@ fn gcd(a: i128, b: i128) -> i128 {
 }
 
 /// Exact `x * y + acc` of reduced fractions, small values only.
-fn fma(x: Ratio, y: Ratio, acc: Ratio) -> Ratio {
-    let n =
-        x.numerator * y.numerator * acc.denominator + acc.numerator * x.denominator * y.denominator;
-    let d = x.denominator * y.denominator * acc.denominator;
+fn fma(x: Fraction, y: Fraction, acc: Fraction) -> Fraction {
+    let n = x.numer() * y.numer() * acc.denom() + acc.numer() * x.denom() * y.denom();
+    let d = x.denom() * y.denom() * acc.denom();
     let g = gcd(n, d).max(1);
     r(n / g, d / g)
 }
 
-fn frac(text: &str) -> Ratio {
+fn frac(text: &str) -> Fraction {
     let (n, d) = text.split_once('/').unwrap_or((text, "1"));
     r(n.parse().unwrap(), d.parse().unwrap())
 }
@@ -110,7 +103,7 @@ fn inverse_replays_the_fixtures_and_multiplies_to_identity() {
         match inverse(&a, n, &mut w, &mut o) {
             Ok(()) => {
                 assert_eq!(error, "");
-                let want: Vec<Ratio> = value.split(',').map(frac).collect();
+                let want: Vec<Fraction> = value.split(',').map(frac).collect();
                 assert_eq!(o, want, "{a:?}");
                 for i in 0..n {
                     for j in 0..n {
@@ -317,12 +310,12 @@ fn least_squares_fixtures() {
         }
         assert_eq!(got, Ok(()));
         let parts: Vec<&str> = value.split('|').collect();
-        let want_x: Vec<Ratio> = parts[0].split(',').map(frac).collect();
+        let want_x: Vec<Fraction> = parts[0].split(',').map(frac).collect();
         assert_eq!(x, want_x);
         let mut res = vec![Z; rows];
         let norm = residual_exact(&a, rows, cols, &b, &x, &mut res).unwrap();
         assert_eq!(norm, frac(parts[2]));
-        let want_r: Vec<Ratio> = parts[1].split(',').map(frac).collect();
+        let want_r: Vec<Fraction> = parts[1].split(',').map(frac).collect();
         assert_eq!(res, want_r);
         for j in 0..cols {
             let mut acc = Z;

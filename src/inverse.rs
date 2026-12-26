@@ -1,20 +1,17 @@
 //! Exact inverse, matrix power, basic matrix helpers and exact definiteness test.
 //!
-//! All results are exact fractions ([`Ratio`]). There are no floating-point forms and no
+//! All results are exact fractions ([`Fraction`]). There are no floating-point forms and no
 //! uncertainty forms: the gain of this crate is the exact result. Each function takes the work
 //! memory from the caller. Units: matrices are stored row by row; entries have no unit.
 
 use crate::Error;
 use crate::determinant::determinant;
-use crate::echelon::{Ratio, ZERO, difference, product, reduce_in_place, sum};
+use crate::echelon::{Fraction, difference, product, reduce_in_place, sum};
 
 const INVERSE: Error = Error::Overflow {
     function: "inverse",
 };
-const ONE: Ratio = Ratio {
-    numerator: 1,
-    denominator: 1,
-};
+const ONE: Fraction = Fraction::ONE;
 
 fn length(name: &'static str, expected: usize, found: usize) -> Error {
     Error::Length {
@@ -31,23 +28,20 @@ fn empty(name: &'static str) -> Error {
     }
 }
 
-fn int(x: i64) -> Ratio {
-    Ratio {
-        numerator: i128::from(x),
-        denominator: 1,
-    }
+fn int(x: i64) -> Fraction {
+    Fraction::from_int(i128::from(x))
 }
 
 /// Multiply the `r` by `k` matrix `a` with the `k` by `c` matrix `b` into `out` (`r` by `c`).
 pub(crate) fn mul_ratio(
-    a: &[Ratio],
-    b: &[Ratio],
+    a: &[Fraction],
+    b: &[Fraction],
     (r, k, c): (usize, usize, usize),
-    out: &mut [Ratio],
+    out: &mut [Fraction],
 ) -> Result<(), Error> {
     for i in 0..r {
         for j in 0..c {
-            let mut acc = ZERO;
+            let mut acc = Fraction::ZERO;
             for t in 0..k {
                 let x = a.get(i * k + t).copied().ok_or(INVERSE)?;
                 let y = b.get(t * c + j).copied().ok_or(INVERSE)?;
@@ -73,14 +67,19 @@ pub(crate) fn mul_ratio(
 ///
 /// # Examples
 /// ```
-/// use ricemath_linalg_small::{Ratio, inverse::inverse};
-/// let z = Ratio { numerator: 0, denominator: 1 };
+/// use ricemath_linalg_small::{Fraction, inverse::inverse};
+/// let z = Fraction::ZERO;
 /// let (mut work, mut out) = ([z; 8], [z; 4]);
 /// assert_eq!(inverse(&[2, 1, 5, 3], 2, &mut work, &mut out), Ok(()));
-/// assert_eq!(out[0], Ratio { numerator: 3, denominator: 1 });
-/// assert_eq!(out[1], Ratio { numerator: -1, denominator: 1 });
+/// assert_eq!(out[0], Fraction::new(3, 1).unwrap());
+/// assert_eq!(out[1], Fraction::new(-1, 1).unwrap());
 /// ```
-pub fn inverse(a: &[i64], n: usize, work: &mut [Ratio], out: &mut [Ratio]) -> Result<(), Error> {
+pub fn inverse(
+    a: &[i64],
+    n: usize,
+    work: &mut [Fraction],
+    out: &mut [Fraction],
+) -> Result<(), Error> {
     if n == 0 {
         return Err(empty("n"));
     }
@@ -102,7 +101,7 @@ pub fn inverse(a: &[i64], n: usize, work: &mut [Ratio], out: &mut [Ratio]) -> Re
             *to = match (j < n, a.get(i * n + j)) {
                 (true, Some(&x)) => int(x),
                 (false, _) if j - n == i => ONE,
-                _ => ZERO,
+                _ => Fraction::ZERO,
             };
         }
     }
@@ -130,17 +129,17 @@ pub fn inverse(a: &[i64], n: usize, work: &mut [Ratio], out: &mut [Ratio]) -> Re
 ///
 /// # Examples
 /// ```
-/// use ricemath_linalg_small::{Ratio, inverse::inverse_with_determinant};
-/// let z = Ratio { numerator: 0, denominator: 1 };
+/// use ricemath_linalg_small::{Fraction, inverse::inverse_with_determinant};
+/// let z = Fraction::ZERO;
 /// let (mut work, mut out, mut dw) = ([z; 8], [z; 4], [0_i128; 4]);
 /// assert_eq!(inverse_with_determinant(&[2, 1, 5, 3], 2, &mut work, &mut dw, &mut out), Ok(1));
 /// ```
 pub fn inverse_with_determinant(
     a: &[i64],
     n: usize,
-    work: &mut [Ratio],
+    work: &mut [Fraction],
     det_work: &mut [i128],
-    out: &mut [Ratio],
+    out: &mut [Fraction],
 ) -> Result<i128, Error> {
     inverse(a, n, work, out)?;
     determinant(a, n, det_work)
@@ -160,18 +159,18 @@ pub fn inverse_with_determinant(
 ///
 /// # Examples
 /// ```
-/// use ricemath_linalg_small::{Ratio, inverse::matrix_power};
-/// let z = Ratio { numerator: 0, denominator: 1 };
+/// use ricemath_linalg_small::{Fraction, inverse::matrix_power};
+/// let z = Fraction::ZERO;
 /// let (mut work, mut out) = ([z; 20], [z; 4]);
 /// assert_eq!(matrix_power(&[1, 1, 1, 0], 2, 10, &mut work, &mut out), Ok(()));
-/// assert_eq!(out[0].numerator, 89);
+/// assert_eq!(out[0].numer(), 89);
 /// ```
 pub fn matrix_power(
     a: &[i64],
     n: usize,
     power: i64,
-    work: &mut [Ratio],
-    out: &mut [Ratio],
+    work: &mut [Fraction],
+    out: &mut [Fraction],
 ) -> Result<(), Error> {
     if n == 0 {
         return Err(empty("n"));
@@ -198,7 +197,7 @@ pub fn matrix_power(
         }
     }
     for (i, to) in result.iter_mut().enumerate() {
-        *to = if i / n == i % n { ONE } else { ZERO };
+        *to = if i / n == i % n { ONE } else { Fraction::ZERO };
     }
     let mut e = power.unsigned_abs();
     while e > 0 {
@@ -381,12 +380,16 @@ pub fn is_symmetric(a: &[i64], n: usize) -> Result<bool, Error> {
 ///
 /// # Examples
 /// ```
-/// use ricemath_linalg_small::{Ratio, inverse::is_positive_definite_exact};
-/// let mut work = [Ratio { numerator: 0, denominator: 1 }; 4];
+/// use ricemath_linalg_small::{Fraction, inverse::is_positive_definite_exact};
+/// let mut work = [Fraction::ZERO; 4];
 /// assert_eq!(is_positive_definite_exact(&[2, -1, -1, 2], 2, &mut work), Ok(true));
 /// assert_eq!(is_positive_definite_exact(&[1, 2, 2, 1], 2, &mut work), Ok(false));
 /// ```
-pub fn is_positive_definite_exact(a: &[i64], n: usize, work: &mut [Ratio]) -> Result<bool, Error> {
+pub fn is_positive_definite_exact(
+    a: &[i64],
+    n: usize,
+    work: &mut [Fraction],
+) -> Result<bool, Error> {
     if n == 0 {
         return Err(empty("n"));
     }
@@ -405,7 +408,7 @@ pub fn is_positive_definite_exact(a: &[i64], n: usize, work: &mut [Ratio]) -> Re
         let (head, tail) = m.split_at_mut((k + 1) * n);
         let pivot_row = head.get(k * n..).ok_or(INVERSE)?;
         let pivot = pivot_row.get(k).copied().ok_or(INVERSE)?;
-        if pivot.numerator <= 0 {
+        if pivot.numer() <= 0 {
             return Ok(false);
         }
         for row in tail.chunks_exact_mut(n) {

@@ -9,7 +9,7 @@ Exact linear algebra for small integer matrices: determinant, adjugate, characte
 
 - `determinant`: determinant(a: &[i64], n, work: &mut [i128]) -> i128 (seed)
 - `solve`: solve(a, n, b, work, out: &mut [i128]) -> i128 (out has the numerators, the result is the common denominator, above 0, with no common factor), adjugate(a, n, work, out)
-- `echelon`: type Ratio { numerator: i128, denominator: i128 } (reduced, denominator above 0), rank(a, rows, columns, work) -> usize, rref(a, rows, columns, out: &mut [Ratio]) -> usize
+- `echelon`: type Fraction (the shared `num_core::Fraction`: reduced, denominator above 0; `Ratio` is a deprecated alias), rank(a, rows, columns, work) -> usize, rref(a, rows, columns, out: &mut [Fraction]) -> usize
 - `polynomial`: characteristic_polynomial(a, n, work, out: &mut [i128]) (coefficients of det(x I - A), highest power first)
 
 Signatures are the short form: a function that can fail gives `Result<_, Error>`, `out` and `work` or

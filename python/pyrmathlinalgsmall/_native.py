@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import ctypes as ct
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -101,8 +101,8 @@ def _load() -> ct.CDLL:
     scalar = ct.POINTER(Integer)
     count = ct.POINTER(ct.c_size_t)
     ratios = Rationals
-    general = [Matrix, Input, ratios, ct.c_int64, ratios, count, detail]
-    signatures = {
+    general: list[Any] = [Matrix, Input, ratios, ct.c_int64, ratios, count, detail]
+    signatures: dict[str, list[Any]] = {
         "determinant": [Matrix, Buffer, scalar, detail],
         "solve": [Matrix, Input, Buffer, Integers, scalar, detail],
         "adjugate": [Matrix, Buffer, Integers, detail],

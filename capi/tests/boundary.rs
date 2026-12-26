@@ -167,13 +167,7 @@ fn rref_replays_fixtures() {
             .map(rational)
             .collect();
         assert_eq!(out, expected);
-        let mut rust_out = vec![
-            ricemath_linalg_small::Ratio {
-                numerator: 0,
-                denominator: 1
-            };
-            a.len
-        ];
+        let mut rust_out = vec![ricemath_linalg_small::Fraction::ZERO; a.len];
         // SAFETY: a still points to the live input vector.
         let input = unsafe { core::slice::from_raw_parts(a.data, a.len) };
         assert_eq!(
@@ -181,8 +175,8 @@ fn rref_replays_fixtures() {
             Ok(scalar)
         );
         for (c, r) in out.iter().zip(rust_out) {
-            assert_eq!(c.numerator, Integer::from(r.numerator));
-            assert_eq!(c.denominator, Integer::from(r.denominator));
+            assert_eq!(c.numerator, Integer::from(r.numer()));
+            assert_eq!(c.denominator, Integer::from(r.denom()));
         }
     }
 }
