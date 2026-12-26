@@ -313,6 +313,11 @@ fn length_errors_for_work_and_out_slices() {
         Err(Error::Length { .. })
     ));
     assert!(solve(&a, 2, &[1, 1], &mut [0; 6], &mut [0; 2]).is_ok());
+}
+
+#[test]
+fn length_errors_for_work_and_out_slices_2() {
+    let a = [1_i64, 2, 3, 4];
     assert!(matches!(
         characteristic_polynomial(&a, 2, &mut [0; 7], &mut [0; 3]),
         Err(Error::Length { .. })
