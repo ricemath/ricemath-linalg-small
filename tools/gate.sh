@@ -23,9 +23,10 @@ python3 -I tools/check_pages.py
 
 step "each language folder has each function of the C header"
 python3 -I tools/check_language_functions.py --self-test
-# --report: the absent functions of r, perl, java, fortran, matlab and excel-xll are listed, not yet added.
-# Drop --report when they are added: the check then fails on any absent function.
-python3 -I tools/check_language_functions.py --report
+# --open: the folders still without the 18 functions of the part-two group are listed, not fatal.
+# An absent function in any other folder (fortran and matlab now) stops the gate. Remove a folder
+# from the list when its functions are added.
+python3 -I tools/check_language_functions.py --open r,perl,java,excel-xll
 
 step "bibliography register and generated files"
 python3 -I tools/bibliography.py --check

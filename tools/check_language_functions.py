@@ -1,6 +1,6 @@
 """Check that each language folder has each function of the C header.
 
-python3 -I tools/check_language_functions.py [--self-test | --report]
+python3 -I tools/check_language_functions.py [--self-test | --report | --open folder,folder]
 (standard library only).
 
 The names come from capi/include/*.h (no fixed count). Each language folder is searched in its
@@ -183,14 +183,28 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     return report, problems + check_rows(rows, funcs, used)
 
 
-def run(root: Path, *, report_only: bool = False) -> int:
-    """Print the report and the problems; return the exit code (0 with --report)."""
+def open_folders(argv: list[str]) -> set[str]:
+    """Return the folders named by `--open a,b`: they may still lack functions (listed, not fatal)."""
+    for i, arg in enumerate(argv):
+        if arg == "--open" and i + 1 < len(argv):
+            return {x for x in argv[i + 1].split(",") if x}
+    return set()
+
+
+def run(root: Path, *, report_only: bool = False, open_langs: frozenset[str] = frozenset()) -> int:
+    """Print the report and the problems; return the exit code (0 with --report).
+
+    A problem of a folder in `open_langs` is printed but does not fail the check.
+    """
     report, problems = check(root)
     for line in report:
         print(line)
+    fatal = 0
     for p in problems:
-        print(f"PROBLEM: {p}")
-    return 1 if problems and not report_only else 0
+        tolerated = p.split(":", 1)[0] in open_langs
+        print(f"PROBLEM: {p}" + (" (folder still open)" if tolerated else ""))
+        fatal += 0 if tolerated else 1
+    return 1 if fatal and not report_only else 0
 
 
 def self_test() -> int:
@@ -238,5 +252,9 @@ if __name__ == "__main__":
     sys.exit(
         self_test()
         if "--self-test" in sys.argv[1:]
-        else run(ROOT, report_only="--report" in sys.argv[1:])
+        else run(
+            ROOT,
+            report_only="--report" in sys.argv[1:],
+            open_langs=frozenset(open_folders(sys.argv[1:])),
+        )
     )
