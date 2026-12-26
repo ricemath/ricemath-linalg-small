@@ -217,7 +217,16 @@ end
 %!test
 %! out = replay(results_path());
 %! names = ricemath_linalgsmall_call('functions');
+%! % The exact-matrix functions replay tests/fixtures/spaces.tsv in test_spaces.m instead.
+%! spaces = {'column_space', 'identity', 'inverse', 'inverse_with_determinant', ...
+%!           'is_positive_definite_exact', 'is_symmetric', 'least_squares_exact', ...
+%!           'matrix_power', 'multiply', 'nullspace', 'nullspace_integer', ...
+%!           'projection_matrix', 'rank_nullity', 'residual_exact', 'row_space', ...
+%!           'solve_general', 'trace', 'transpose'};
 %! for k = 1:numel(names)
+%!   if any(strcmp(spaces, names{k}))
+%!     continue;
+%!   end
 %!   assert(any(strcmp(out.names, names{k})), ['no R line for ' names{k}]);
 %! end
 
