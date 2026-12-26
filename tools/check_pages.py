@@ -1,4 +1,6 @@
-"""Check the language pages: python3 -I tools/check_pages.py [--self-test] (standard library only).
+"""Check the language pages and each user page: python3 -I tools/check_pages.py [--self-test].
+
+Standard library only.
 
 Each function of docs/pages/functions.md must have a section on each language page (a heading
 that names it), with the same words as the Rust page, or its name must be on the line
@@ -21,6 +23,57 @@ PAGES = [
 ]
 LABEL = "**In plain words:** "
 NOT_LINE = re.compile(r"^Not in this language: (.*)\.$", re.MULTILINE)
+
+MARK = "<!-- user-page -->"
+NEEDED = ("README.md", "docs/pages/functions.md", "docs/pages/under-construction.md")
+FOLDERS = {
+    "capi": ("docs/c-api.md",),
+    "wasm": ("wasm/js/README.md",),
+    "python": ("python/README.md",),
+    "go": ("go/README.md",),
+    "ada": ("ada/README.md", "docs/ada.md"),
+    "r": ("r/README.md",),
+    "java": ("java/README.md",),
+    "csharp": ("csharp/README.md",),
+    "fortran": ("fortran/README.md",),
+    "cobol": ("cobol/README.md",),
+    "perl": ("perl/README.md", "docs/perl.md"),
+    "matlab": ("matlab/README.md", "docs/matlab.md"),
+    "excel": ("excel/README.md", "docs/excel.md"),
+    "excel-xll": ("excel-xll/README.md", "docs/excel-xll.md"),
+}
+PARTS = ("**Languages:**", "justanyone.com", "LICENSE-MIT", "LICENSE-APACHE")
+BANNED = re.compile(r"factory-progress|\bdev-0\d\d\b|PLAN\.md|/home/")
+
+
+def faults(label: str, text: str) -> list[str]:
+    """Return the faults of one user page."""
+    out = [f"{label}: missing: {part}" for part in (MARK, *PARTS) if part not in text]
+    out += [f"{label}: not for a user page: {m}" for m in sorted(set(BANNED.findall(text)))]
+    if not label.startswith("docs/pages/") and "\n## Release notes" not in text:
+        out.append(f"{label}: missing: ## Release notes")
+    return out
+
+
+def check_user_pages() -> list[str]:
+    """Check the needed pages and the page of each language folder."""
+    pages = list(NEEDED)
+    out = []
+    for folder, names in FOLDERS.items():
+        if (ROOT / folder).is_dir():
+            here = [name for name in names if (ROOT / name).is_file()]
+            pages += here[:1]
+            if not here:
+                out.append(f"{names[0]}: missing: the page of {folder}/")
+    for name in pages:
+        path = ROOT / name
+        if path.is_file():
+            out += faults(name, path.read_text(encoding="utf-8"))
+        else:
+            out.append(f"{name}: missing")
+    if not out:
+        print(f"user pages: ok, {len(pages)} pages")
+    return out
 
 
 def norm(name: str) -> str:
@@ -67,6 +120,13 @@ def self_test() -> None:
     renamed = "### rmc_trace(a)\n\nThe sum.\n\nNot in this language: `Inverse`.\n"
     assert not check_page(renamed, funcs)
     assert len(check_page("", funcs)) == 2
+    body = "**Languages:** x\n\n## Release notes\n\njustanyone.com LICENSE-MIT LICENSE-APACHE"
+    page = f"# T\n\n{body}\n{MARK}\n"
+    assert not faults("a.md", page)
+    bad = faults("b.md", page.replace("justanyone.com ", ""))
+    assert len(bad) == 1
+    assert bad[0].startswith("b.md: missing: justanyone.com")
+    assert faults("c.md", page + "PLAN.md")
 
 
 def main() -> int:
@@ -81,6 +141,9 @@ def main() -> int:
         for error in check_page((ROOT / page).read_text(), functions):
             print(f"{page}: {error}")
             failed = 1
+    for error in check_user_pages():
+        print(error)
+        failed = 1
     if not failed:
         print(f"check_pages: {len(PAGES)} pages ok")
     return failed
