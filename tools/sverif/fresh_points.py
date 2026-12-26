@@ -150,7 +150,7 @@ def regime_change(sink: Sink, rng: Lcg) -> None:
             m[-1] = [x + y for x, y in zip(m[0], m[1], strict=True)]
         else:
             m[-1] = [2 * x for x in m[0]]
-        square_rows(sink, [x for r in m for x in r], n, rng)
+        square_rows(sink, list(itertools.chain.from_iterable(m)), n, rng)
 
 
 def rectangular(sink: Sink, rng: Lcg) -> None:
