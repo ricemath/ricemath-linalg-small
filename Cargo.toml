@@ -9,7 +9,7 @@ readme = "README.md"
 keywords = ["linear-algebra", "determinant", "exact", "rational", "no-std"]
 categories = ["mathematics", "science", "no-std"]
 repository = "https://github.com/ricemath/ricemath-linalg-small"
-include = ["/src/**", "/tests/**", "/examples/**", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md", "/CITATION.cff", "/Cargo.toml"]
+include = ["/src/**", "/tests/**", "!/tests/c_release_workflow.rs", "!/tests/maven_workflow.rs", "!/tests/nuget_workflow.rs", "!/tests/platform_workflows.rs", "!/tests/release_files.rs", "!/tests/validation_report_coverage.rs", "!/tests/bibliography/**", "/examples/**", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md", "/CITATION.cff", "/Cargo.toml"]
 
 [lib]
 name = "ricemath_linalg_small"
