@@ -560,3 +560,47 @@ fn properties_spaces() {
         }
     }
 }
+
+#[test]
+fn changelog_names_all_24_functions() {
+    let text =
+        std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/CHANGELOG.md")).unwrap();
+    for name in [
+        "determinant",
+        "solve",
+        "adjugate",
+        "characteristic_polynomial",
+        "rank",
+        "rref",
+        "inverse",
+        "inverse_with_determinant",
+        "matrix_power",
+        "trace",
+        "transpose",
+        "multiply",
+        "identity",
+        "is_symmetric",
+        "is_positive_definite_exact",
+        "nullspace",
+        "nullspace_integer",
+        "column_space",
+        "row_space",
+        "rank_nullity",
+        "solve_general",
+        "least_squares_exact",
+        "residual_exact",
+        "projection_matrix",
+    ] {
+        assert!(text.contains(name), "{name}");
+    }
+}
+
+#[test]
+fn specs_have_no_ratio_and_error_write_doc_says_unreturned() {
+    for f in ["spec/inverse.yaml", "spec/spaces.yaml"] {
+        let t = std::fs::read_to_string(format!("{}/{f}", env!("CARGO_MANIFEST_DIR"))).unwrap();
+        assert!(!t.contains("Ratio"), "{f}");
+    }
+    let e = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/src/error.rs")).unwrap();
+    assert!(e.contains("No function of release 0.1 returns this variant"));
+}

@@ -12,20 +12,20 @@ functions:
   - is_symmetric
   - is_positive_definite_exact
 signatures: |
-  pub fn inverse(a: &[i64], n: usize, work: &mut [Ratio], out: &mut [Ratio]) -> Result<(), Error>
-  pub fn inverse_with_determinant(a: &[i64], n: usize, work: &mut [Ratio], det_work: &mut [i128], out: &mut [Ratio]) -> Result<i128, Error>
-  pub fn matrix_power(a: &[i64], n: usize, power: i64, work: &mut [Ratio], out: &mut [Ratio]) -> Result<(), Error>
+  pub fn inverse(a: &[i64], n: usize, work: &mut [Fraction], out: &mut [Fraction]) -> Result<(), Error>
+  pub fn inverse_with_determinant(a: &[i64], n: usize, work: &mut [Fraction], det_work: &mut [i128], out: &mut [Fraction]) -> Result<i128, Error>
+  pub fn matrix_power(a: &[i64], n: usize, power: i64, work: &mut [Fraction], out: &mut [Fraction]) -> Result<(), Error>
   pub fn trace(a: &[i64], n: usize) -> Result<i128, Error>
   pub fn transpose(a: &[i64], rows: usize, columns: usize, out: &mut [i64]) -> Result<(), Error>
   pub fn multiply(a: &[i64], b: &[i64], dims: (usize, usize, usize), out: &mut [i128]) -> Result<(), Error>
   pub fn identity(n: usize, out: &mut [i64]) -> Result<(), Error>
   pub fn is_symmetric(a: &[i64], n: usize) -> Result<bool, Error>
-  pub fn is_positive_definite_exact(a: &[i64], n: usize, work: &mut [Ratio]) -> Result<bool, Error>
+  pub fn is_positive_definite_exact(a: &[i64], n: usize, work: &mut [Fraction]) -> Result<bool, Error>
 
 summary: "Exact inverse, matrix power, small matrix helpers and exact positive-definiteness test."
 fixture: "tests/fixtures/spaces.tsv function=inverse, positive_definite"
 formula: "Reduced row echelon form of [A | I]; Singular when a pivot is missing; power by repeated squaring; positive definite when symmetric and elimination without row exchange has all pivots above 0."
-range_note: "work sizes: inverse 2*n*n Ratio, matrix_power 5*n*n Ratio. Error::Length for a wrong slice length, InvalidInput for n = 0, Singular, Overflow when a value does not fit in i128. No float and no uncertainty forms."
+range_note: "work sizes: inverse 2*n*n Fraction, matrix_power 5*n*n Fraction. Error::Length for a wrong slice length, InvalidInput for n = 0, Singular, Overflow when a value does not fit in i128. No float and no uncertainty forms."
 citations:
   - source: "Gauss-Jordan elimination (textbook; derived, not read from a library)"
     locator: "missing"
@@ -40,4 +40,4 @@ validation:
 types:
   - i64 (input matrix)
   - i128 (work, output)
-  - Ratio (exact fraction, work and output)
+  - Fraction (exact fraction, work and output)
