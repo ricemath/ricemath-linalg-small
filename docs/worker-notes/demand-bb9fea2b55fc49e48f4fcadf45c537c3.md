@@ -3,3 +3,4 @@ Fortran+MATLAB done on branch. Remaining: COBOL (rmc_* flat layer + test + READM
 COBOL: rmcobol.c flat layer + spaces.cob written; next errors_spaces.cob, run.sh, README, then XLL
 COBOL layer+tests green (run.sh). Next: cobol README, then XLL.
 COBOL README done. Next XLL (xll.c, udf_list.h, tests, docs/excel-xll.md).
+- 2026-12-26T09:09:05Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: cobol/README.md, cobol/src/rmcobol.c, cobol/test/errors_spaces.cob, cobol/test/run.sh, cobol/test/spaces.cob, docs/worker-notes/demand-bb9fea2b55fc49e48f4fcadf45c537c3.md.
