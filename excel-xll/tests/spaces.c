@@ -221,6 +221,9 @@ static void sp_line(HMODULE xll, char *line, sp_counts *counts)
         }
         return;
     }
+    for (char *bar = strchr(text, '|'); bar != NULL; bar = strchr(bar, '|')) {
+        *bar = ',';
+    }
     {
         const size_t count = (text[0] == '\0') ? 0U : sp_fractions(text, num, den, &big);
         const char *why = sp_compare(answer, num, den, count, big);
