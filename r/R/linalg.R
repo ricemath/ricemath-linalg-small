@@ -73,7 +73,8 @@ rref <- function(a, rows, columns) {
   if (!is.null(x) && (!is.list(x) || is.null(x$numerators) || is.null(x$denominators))) {
     stop("x: use a list with numerators and denominators", call. = FALSE)
   }
-  if (capacity > 2^24) stop("out: size does not fit", call. = FALSE)
+  capacity <- suppressWarnings(as.numeric(capacity))
+  if (is.na(capacity) || capacity > 2^24) stop("out: size does not fit", call. = FALSE)
   xn <- if (is.null(x)) character() else .entries(x$numerators, "x")
   xd <- if (is.null(x)) character() else .entries(x$denominators, "x")
   .Call(C_rm_space, as.integer(op), .entries(a, "a"), rows, columns, .entries(b, "b"),
