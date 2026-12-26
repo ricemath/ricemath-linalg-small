@@ -81,7 +81,9 @@ fn call(
             denominator: v.denom().into(),
         })
         .collect();
-    let capacity = (a.rows + a.columns + 1).pow(2);
+    let capacity = (a.rows + a.columns + 1)
+        .pow(2)
+        .max((usize::try_from(param).unwrap_or(0) + 1).pow(2));
     let mut out = vec![zero(); capacity];
     let mut counts = [usize::MAX; 2];
     let mut detail = Detail {
@@ -179,7 +181,8 @@ fn inverse_and_matrix_exports_replay_fixtures() {
         let a = ints(args[1]);
         let shape = matrix(&a, n, n);
         let want = fractions(c[3]);
-        for export in [rm_python_inverse as Export, rm_python_matrix_power] {
+        let exports: [Export; 2] = [rm_python_inverse, rm_python_matrix_power];
+        for export in exports {
             let (got, count) = call(export, shape, &[], &[], -1, c[2]);
             if c[2].is_empty() {
                 assert_eq!(got, want, "{}", c[1]);
@@ -268,9 +271,10 @@ fn spaces_exports_replay_fixtures() {
         );
         let pivots: Vec<_> = (0..n).filter(|j| !free.contains(j)).collect();
         assert_eq!(pivots.len(), rank);
+        let entries = &a;
         let columns = pivots
             .iter()
-            .flat_map(|&j| (0..r).map(move |i| Fraction::from_int(i128::from(a[i * n + j]))))
+            .flat_map(|&j| (0..r).map(move |i| Fraction::from_int(i128::from(entries[i * n + j]))))
             .collect();
         assert_eq!(
             call(rm_python_column_space, shape, &[], &[], 0, ""),

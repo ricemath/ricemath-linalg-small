@@ -236,7 +236,10 @@ class PackageTests(unittest.TestCase):
                 assert all(type(value) is Fraction for value in projection)
                 fitted = [sum((projection[i * r + j] * b[j] for j in range(r)), Fraction(0))
                           for i in range(r)]
-                exact(fitted, [Fraction(value) - res for value, res in zip(b, residual, strict=True)])
+                exact(
+                    fitted,
+                    [Fraction(value) - res for value, res in zip(b, residual, strict=True)],
+                )
 
     def test_spaces_definiteness_fixtures(self) -> None:
         """Given definiteness rows, check exact true and false outcomes."""
@@ -244,7 +247,9 @@ class PackageTests(unittest.TestCase):
             assert not error
             size, entries = arguments.split(";")
             with self.subTest(arguments=arguments):
-                exact(api.is_positive_definite_exact(integers(entries), int(size)), expected == "true")
+                exact(
+                    api.is_positive_definite_exact(integers(entries), int(size)), expected == "true"
+                )
 
     def test_errors(self) -> None:
         """Given rejected input, errors retain kind, name, and reason."""
