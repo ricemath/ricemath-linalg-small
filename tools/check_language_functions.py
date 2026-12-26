@@ -184,7 +184,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
 
 
 def blocking(problems: list[str], open_langs: tuple[str, ...]) -> list[str]:
-    """The problems that stop the gate: all, except those of a folder that is still open."""
+    """Return the problems that stop the gate: all, except those of a folder that is still open."""
     return [p for p in problems if p.split(":", 1)[0] not in open_langs]
 
 
@@ -256,7 +256,7 @@ def self_test() -> int:
 
 
 def open_option(args: list[str]) -> tuple[str, ...]:
-    """The folder names of --open=a,b (empty without the option)."""
+    """Return the folder names of --open=a,b (empty without the option)."""
     for a in args:
         if a.startswith("--open="):
             return tuple(x for x in a.removeprefix("--open=").split(",") if x)
