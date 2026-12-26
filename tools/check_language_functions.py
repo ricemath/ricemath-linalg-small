@@ -184,7 +184,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
 
 
 def open_folders(argv: list[str]) -> set[str]:
-    """Return the folders named by `--open a,b`: they may still lack functions (listed, not fatal)."""
+    """Return folders named by `--open a,b`: they may still lack functions (listed, not fatal)."""
     for i, arg in enumerate(argv):
         if arg == "--open" and i + 1 < len(argv):
             return {x for x in argv[i + 1].split(",") if x}
