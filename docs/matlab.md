@@ -318,6 +318,420 @@ disp(r.out.low')
 
 **Method:** The C library uses an exact division-free method on integers.
 
+### `inverse`
+
+**In plain words:** The exact inverse of a square matrix, as fractions.
+
+**Call:** `r = ricemath.linalgsmall.inverse(a)`
+
+**Inputs:** `a`: a square matrix of whole numbers. No physical units.
+
+**Result:** `r.out` holds the fractions of the inverse, in row order. `r.counts` has the two counts of the C function. Each fraction has a numerator and a denominator, each a struct with `low` and `high`.
+
+**Errors:** `ricemath:linalgsmall:invalid_input`, `length`, `overflow`, `null_pointer` and `internal`, as for the other functions.
+
+**Example:**
+
+```matlab
+r = ricemath.linalgsmall.inverse([2 1; 5 3]);
+disp(r.counts)
+```
+
+```text
+0 4
+```
+
+### `inverse_with_determinant`
+
+**In plain words:** The inverse and the determinant.
+
+**Call:** `r = ricemath.linalgsmall.inverse_with_determinant(a)`
+
+**Inputs:** `a`: a square matrix of whole numbers. No physical units.
+
+**Result:** `r.out` holds the inverse fractions in row order, then the determinant. `r.counts` has the two counts of the C function. Each fraction has a numerator and a denominator, each a struct with `low` and `high`.
+
+**Errors:** `ricemath:linalgsmall:invalid_input`, `length`, `overflow`, `null_pointer` and `internal`, as for the other functions.
+
+**Example:**
+
+```matlab
+r = ricemath.linalgsmall.inverse_with_determinant([2 1; 5 3]);
+disp(r.counts)
+```
+
+```text
+0 5
+```
+
+### `matrix_power`
+
+**In plain words:** A square matrix to an integer power; a negative power uses the inverse.
+
+**Call:** `r = ricemath.linalgsmall.matrix_power(a, p)`
+
+**Inputs:** `a`: a square matrix of whole numbers. `p`: a whole power, may be negative. No physical units.
+
+**Result:** `r.out` holds the fractions of a to the power p. `r.counts` has the two counts of the C function. Each fraction has a numerator and a denominator, each a struct with `low` and `high`.
+
+**Errors:** `ricemath:linalgsmall:invalid_input`, `length`, `overflow`, `null_pointer` and `internal`, as for the other functions.
+
+**Example:**
+
+```matlab
+r = ricemath.linalgsmall.matrix_power([1 1; 0 1], 3);
+disp(r.counts)
+```
+
+```text
+0 4
+```
+
+### `trace`
+
+**In plain words:** The sum of the diagonal.
+
+**Call:** `r = ricemath.linalgsmall.trace(a)`
+
+**Inputs:** `a`: a square matrix of whole numbers. No physical units.
+
+**Result:** `r.out` holds the trace. `r.counts` has the two counts of the C function. Each fraction has a numerator and a denominator, each a struct with `low` and `high`.
+
+**Errors:** `ricemath:linalgsmall:invalid_input`, `length`, `overflow`, `null_pointer` and `internal`, as for the other functions.
+
+**Example:**
+
+```matlab
+r = ricemath.linalgsmall.trace([1 2; 3 4]);
+disp(r.counts)
+```
+
+```text
+0 1
+```
+
+### `transpose`
+
+**In plain words:** The transpose.
+
+**Call:** `r = ricemath.linalgsmall.transpose(a)`
+
+**Inputs:** `a`: a matrix of whole numbers. No physical units.
+
+**Result:** `r.out` holds the transpose in row order. `r.counts` has the two counts of the C function. Each fraction has a numerator and a denominator, each a struct with `low` and `high`.
+
+**Errors:** `ricemath:linalgsmall:invalid_input`, `length`, `overflow`, `null_pointer` and `internal`, as for the other functions.
+
+**Example:**
+
+```matlab
+r = ricemath.linalgsmall.transpose([1 2 3; 4 5 6]);
+disp(r.counts)
+```
+
+```text
+0 6
+```
+
+### `multiply`
+
+**In plain words:** The product of an `r` by `k` and a `k` by `c` matrix, in `i128`.
+
+**Call:** `r = ricemath.linalgsmall.multiply(a, b)`
+
+**Inputs:** `a`: a matrix of whole numbers. `b`: a matrix with as many rows as a has columns. No physical units.
+
+**Result:** `r.out` holds the product in row order. `r.counts` has the two counts of the C function. Each fraction has a numerator and a denominator, each a struct with `low` and `high`.
+
+**Errors:** `ricemath:linalgsmall:invalid_input`, `length`, `overflow`, `null_pointer` and `internal`, as for the other functions.
+
+**Example:**
+
+```matlab
+r = ricemath.linalgsmall.multiply([1 2; 3 4], [1 0; 0 1]);
+disp(r.counts)
+```
+
+```text
+0 4
+```
+
+### `identity`
+
+**In plain words:** The identity matrix.
+
+**Call:** `r = ricemath.linalgsmall.identity(n)`
+
+**Inputs:** `n`: the size, a whole number. No physical units.
+
+**Result:** `r.out` holds the identity matrix in row order. `r.counts` has the two counts of the C function. Each fraction has a numerator and a denominator, each a struct with `low` and `high`.
+
+**Errors:** `ricemath:linalgsmall:invalid_input`, `length`, `overflow`, `null_pointer` and `internal`, as for the other functions.
+
+**Example:**
+
+```matlab
+r = ricemath.linalgsmall.identity(3);
+disp(r.counts)
+```
+
+```text
+0 9
+```
+
+### `is_symmetric`
+
+**In plain words:** Whether a square matrix equals its transpose.
+
+**Call:** `r = ricemath.linalgsmall.is_symmetric(a)`
+
+**Inputs:** `a`: a square matrix of whole numbers. No physical units.
+
+**Result:** `r.counts(1)` is 1 if the matrix is symmetric, else 0. `r.counts` has the two counts of the C function. Each fraction has a numerator and a denominator, each a struct with `low` and `high`.
+
+**Errors:** `ricemath:linalgsmall:invalid_input`, `length`, `overflow`, `null_pointer` and `internal`, as for the other functions.
+
+**Example:**
+
+```matlab
+r = ricemath.linalgsmall.is_symmetric([1 2; 2 1]);
+disp(r.counts(1))
+```
+
+```text
+1
+```
+
+### `is_positive_definite_exact`
+
+**In plain words:** Whether a matrix is symmetric positive definite, with no tolerance.
+
+**Call:** `r = ricemath.linalgsmall.is_positive_definite_exact(a)`
+
+**Inputs:** `a`: a square matrix of whole numbers. No physical units.
+
+**Result:** `r.counts(1)` is 1 if the matrix is positive definite, else 0. `r.counts` has the two counts of the C function. Each fraction has a numerator and a denominator, each a struct with `low` and `high`.
+
+**Errors:** `ricemath:linalgsmall:invalid_input`, `length`, `overflow`, `null_pointer` and `internal`, as for the other functions.
+
+**Example:**
+
+```matlab
+r = ricemath.linalgsmall.is_positive_definite_exact([2 1; 1 2]);
+disp(r.counts(1))
+```
+
+```text
+1
+```
+
+### `nullspace`
+
+**In plain words:** A basis of the null space, as fractions. Gives the nullity.
+
+**Call:** `r = ricemath.linalgsmall.nullspace(a)`
+
+**Inputs:** `a`: a matrix of whole numbers. No physical units.
+
+**Result:** `r.counts(1)` is the nullity. `r.out` holds the basis fractions. `r.counts` has the two counts of the C function. Each fraction has a numerator and a denominator, each a struct with `low` and `high`.
+
+**Errors:** `ricemath:linalgsmall:invalid_input`, `length`, `overflow`, `null_pointer` and `internal`, as for the other functions.
+
+**Example:**
+
+```matlab
+r = ricemath.linalgsmall.nullspace([1 2; 2 4]);
+disp(r.counts(1))
+```
+
+```text
+1
+```
+
+### `nullspace_integer`
+
+**In plain words:** The null space basis with whole numbers.
+
+**Call:** `r = ricemath.linalgsmall.nullspace_integer(a)`
+
+**Inputs:** `a`: a matrix of whole numbers. No physical units.
+
+**Result:** `r.counts(1)` is the nullity. `r.out` holds the whole-number basis. `r.counts` has the two counts of the C function. Each fraction has a numerator and a denominator, each a struct with `low` and `high`.
+
+**Errors:** `ricemath:linalgsmall:invalid_input`, `length`, `overflow`, `null_pointer` and `internal`, as for the other functions.
+
+**Example:**
+
+```matlab
+r = ricemath.linalgsmall.nullspace_integer([1 2; 2 4]);
+disp(r.counts(1))
+```
+
+```text
+1
+```
+
+### `column_space`
+
+**In plain words:** A basis of the column space: the pivot columns of `a`. Gives the rank.
+
+**Call:** `r = ricemath.linalgsmall.column_space(a)`
+
+**Inputs:** `a`: a matrix of whole numbers. No physical units.
+
+**Result:** `r.counts(1)` is the rank. `r.out` holds the basis. `r.counts` has the two counts of the C function. Each fraction has a numerator and a denominator, each a struct with `low` and `high`.
+
+**Errors:** `ricemath:linalgsmall:invalid_input`, `length`, `overflow`, `null_pointer` and `internal`, as for the other functions.
+
+**Example:**
+
+```matlab
+r = ricemath.linalgsmall.column_space([1 2; 2 4]);
+disp(r.counts(1))
+```
+
+```text
+1
+```
+
+### `row_space`
+
+**In plain words:** A basis of the row space: the non-zero rows of the reduced form. Gives the rank.
+
+**Call:** `r = ricemath.linalgsmall.row_space(a)`
+
+**Inputs:** `a`: a matrix of whole numbers. No physical units.
+
+**Result:** `r.counts(1)` is the rank. `r.out` holds the basis fractions. `r.counts` has the two counts of the C function. Each fraction has a numerator and a denominator, each a struct with `low` and `high`.
+
+**Errors:** `ricemath:linalgsmall:invalid_input`, `length`, `overflow`, `null_pointer` and `internal`, as for the other functions.
+
+**Example:**
+
+```matlab
+r = ricemath.linalgsmall.row_space([1 2; 2 4]);
+disp(r.counts(1))
+```
+
+```text
+1
+```
+
+### `rank_nullity`
+
+**In plain words:** The rank and the nullity.
+
+**Call:** `r = ricemath.linalgsmall.rank_nullity(a)`
+
+**Inputs:** `a`: a matrix of whole numbers. No physical units.
+
+**Result:** `r.counts(1)` is the rank. `r.out` holds the nullity. `r.counts` has the two counts of the C function. Each fraction has a numerator and a denominator, each a struct with `low` and `high`.
+
+**Errors:** `ricemath:linalgsmall:invalid_input`, `length`, `overflow`, `null_pointer` and `internal`, as for the other functions.
+
+**Example:**
+
+```matlab
+r = ricemath.linalgsmall.rank_nullity([1 2; 2 4]);
+disp(r.counts(1))
+```
+
+```text
+1
+```
+
+### `solve_general`
+
+**In plain words:** The general solution of `A x = b`: a particular solution (free unknowns 0) and a null space basis, or `Inconsistent`.
+
+**Call:** `r = ricemath.linalgsmall.solve_general(a, b)`
+
+**Inputs:** `a`: a matrix of whole numbers. `b`: a vector with one entry per row. No physical units.
+
+**Result:** `r.counts(1)` is the nullity plus 1, or 0 when there is no solution. `r.out` holds the particular solution, then the basis. `r.counts` has the two counts of the C function. Each fraction has a numerator and a denominator, each a struct with `low` and `high`.
+
+**Errors:** `ricemath:linalgsmall:invalid_input`, `length`, `overflow`, `null_pointer` and `internal`, as for the other functions.
+
+**Example:**
+
+```matlab
+r = ricemath.linalgsmall.solve_general([1 1; 2 2], [2; 4]);
+disp(r.counts(1))
+```
+
+```text
+2
+```
+
+### `least_squares_exact`
+
+**In plain words:** The exact least-squares solution from the normal equations `A'A x = A'b`.
+
+**Call:** `r = ricemath.linalgsmall.least_squares_exact(a, b)`
+
+**Inputs:** `a`: a matrix of whole numbers. `b`: a vector with one entry per row. No physical units.
+
+**Result:** `r.out` holds the fractions of the best fit x. `r.counts` has the two counts of the C function. Each fraction has a numerator and a denominator, each a struct with `low` and `high`.
+
+**Errors:** `ricemath:linalgsmall:invalid_input`, `length`, `overflow`, `null_pointer` and `internal`, as for the other functions.
+
+**Example:**
+
+```matlab
+r = ricemath.linalgsmall.least_squares_exact([1 0; 0 1; 1 1], [1; 2; 3]);
+disp(r.counts(2))
+```
+
+```text
+2
+```
+
+### `residual_exact`
+
+**In plain words:** The residual `b - A x` and its squared norm.
+
+**Call:** `r = ricemath.linalgsmall.residual_exact(a, b, xn, xd)`
+
+**Inputs:** `a`: a matrix of whole numbers. `b`: a vector. `xn`, `xd`: numerators and positive denominators of x. No physical units.
+
+**Result:** `r.out` holds b - A x, then its squared norm. `r.counts` has the two counts of the C function. Each fraction has a numerator and a denominator, each a struct with `low` and `high`.
+
+**Errors:** `ricemath:linalgsmall:invalid_input`, `length`, `overflow`, `null_pointer` and `internal`, as for the other functions.
+
+**Example:**
+
+```matlab
+r = ricemath.linalgsmall.residual_exact([1 0; 0 1], [1; 2], [1; 2], [1; 1]);
+disp(r.counts(2))
+```
+
+```text
+3
+```
+
+### `projection_matrix`
+
+**In plain words:** The projection matrix `A (A'A)^-1 A'`.
+
+**Call:** `r = ricemath.linalgsmall.projection_matrix(a)`
+
+**Inputs:** `a`: a matrix of whole numbers. No physical units.
+
+**Result:** `r.out` holds the projection matrix in row order. `r.counts` has the two counts of the C function. Each fraction has a numerator and a denominator, each a struct with `low` and `high`.
+
+**Errors:** `ricemath:linalgsmall:invalid_input`, `length`, `overflow`, `null_pointer` and `internal`, as for the other functions.
+
+**Example:**
+
+```matlab
+r = ricemath.linalgsmall.projection_matrix([1; 1]);
+disp(r.counts(2))
+```
+
+```text
+4
+```
+
 ## Errors
 
 A call with one output raises an error. The identifier is `ricemath:linalgsmall:<kind>`. The kind is one of `internal`, `invalid_input`, `length`, `overflow` or `null_pointer`.

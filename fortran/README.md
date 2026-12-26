@@ -165,6 +165,186 @@ It reduces a matrix of whole numbers to its reduced row echelon form, with exact
 `result` points to an `integer(c_size_t)` for the rank.
 An empty matrix has rank 0 and no fractions.
 
+### rm_linalgsmall_inverse(a, b, x, param, out, counts, detail)
+
+**In plain words:** The exact inverse of a square matrix, as fractions.
+
+**Inputs:** `a`, `b`, `x`, `param`, `out`, `counts`, `detail` as in the C header function `rm_python_inverse`. No physical units. `a` and `b` hold whole numbers. `x` and `out` hold fractions. `counts` is a `c_size_t` array of two items. Meaning of this function: `a`: a square matrix of whole numbers.
+
+**Result:** `out` holds the fractions of the inverse, in row order. `counts(1)` is the primary count and `counts(2)` the number of fractions written. The return value is `RM_SUCCESS` or a status code.
+
+**Example:** call `status = rm_linalgsmall_inverse(a, b, x, param, out, c_loc(counts), c_loc(detail))`. The tests `test/spaces.f90` and `test/errors_spaces.f90` run it.
+
+### rm_linalgsmall_inverse_with_determinant(a, b, x, param, out, counts, detail)
+
+**In plain words:** The inverse and the determinant.
+
+**Inputs:** `a`, `b`, `x`, `param`, `out`, `counts`, `detail` as in the C header function `rm_python_inverse_with_determinant`. No physical units. `a` and `b` hold whole numbers. `x` and `out` hold fractions. `counts` is a `c_size_t` array of two items. Meaning of this function: `a`: a square matrix of whole numbers.
+
+**Result:** `out` holds the inverse fractions in row order, then the determinant. `counts(1)` is the primary count and `counts(2)` the number of fractions written. The return value is `RM_SUCCESS` or a status code.
+
+**Example:** call `status = rm_linalgsmall_inverse_with_determinant(a, b, x, param, out, c_loc(counts), c_loc(detail))`. The tests `test/spaces.f90` and `test/errors_spaces.f90` run it.
+
+### rm_linalgsmall_matrix_power(a, b, x, param, out, counts, detail)
+
+**In plain words:** A square matrix to an integer power; a negative power uses the inverse.
+
+**Inputs:** `a`, `b`, `x`, `param`, `out`, `counts`, `detail` as in the C header function `rm_python_matrix_power`. No physical units. `a` and `b` hold whole numbers. `x` and `out` hold fractions. `counts` is a `c_size_t` array of two items. Meaning of this function: `a`: a square matrix of whole numbers. `p`: a whole power, may be negative.
+
+**Result:** `out` holds the fractions of a to the power p. `counts(1)` is the primary count and `counts(2)` the number of fractions written. The return value is `RM_SUCCESS` or a status code.
+
+**Example:** call `status = rm_linalgsmall_matrix_power(a, b, x, param, out, c_loc(counts), c_loc(detail))`. The tests `test/spaces.f90` and `test/errors_spaces.f90` run it.
+
+### rm_linalgsmall_trace(a, b, x, param, out, counts, detail)
+
+**In plain words:** The sum of the diagonal.
+
+**Inputs:** `a`, `b`, `x`, `param`, `out`, `counts`, `detail` as in the C header function `rm_python_trace`. No physical units. `a` and `b` hold whole numbers. `x` and `out` hold fractions. `counts` is a `c_size_t` array of two items. Meaning of this function: `a`: a square matrix of whole numbers.
+
+**Result:** `out` holds the trace. `counts(1)` is the primary count and `counts(2)` the number of fractions written. The return value is `RM_SUCCESS` or a status code.
+
+**Example:** call `status = rm_linalgsmall_trace(a, b, x, param, out, c_loc(counts), c_loc(detail))`. The tests `test/spaces.f90` and `test/errors_spaces.f90` run it.
+
+### rm_linalgsmall_transpose(a, b, x, param, out, counts, detail)
+
+**In plain words:** The transpose.
+
+**Inputs:** `a`, `b`, `x`, `param`, `out`, `counts`, `detail` as in the C header function `rm_python_transpose`. No physical units. `a` and `b` hold whole numbers. `x` and `out` hold fractions. `counts` is a `c_size_t` array of two items. Meaning of this function: `a`: a matrix of whole numbers.
+
+**Result:** `out` holds the transpose in row order. `counts(1)` is the primary count and `counts(2)` the number of fractions written. The return value is `RM_SUCCESS` or a status code.
+
+**Example:** call `status = rm_linalgsmall_transpose(a, b, x, param, out, c_loc(counts), c_loc(detail))`. The tests `test/spaces.f90` and `test/errors_spaces.f90` run it.
+
+### rm_linalgsmall_multiply(a, b, x, param, out, counts, detail)
+
+**In plain words:** The product of an `r` by `k` and a `k` by `c` matrix, in `i128`.
+
+**Inputs:** `a`, `b`, `x`, `param`, `out`, `counts`, `detail` as in the C header function `rm_python_multiply`. No physical units. `a` and `b` hold whole numbers. `x` and `out` hold fractions. `counts` is a `c_size_t` array of two items. Meaning of this function: `a`: a matrix of whole numbers. `b`: a matrix with as many rows as a has columns.
+
+**Result:** `out` holds the product in row order. `counts(1)` is the primary count and `counts(2)` the number of fractions written. The return value is `RM_SUCCESS` or a status code.
+
+**Example:** call `status = rm_linalgsmall_multiply(a, b, x, param, out, c_loc(counts), c_loc(detail))`. The tests `test/spaces.f90` and `test/errors_spaces.f90` run it.
+
+### rm_linalgsmall_identity(a, b, x, param, out, counts, detail)
+
+**In plain words:** The identity matrix.
+
+**Inputs:** `a`, `b`, `x`, `param`, `out`, `counts`, `detail` as in the C header function `rm_python_identity`. No physical units. `a` and `b` hold whole numbers. `x` and `out` hold fractions. `counts` is a `c_size_t` array of two items. Meaning of this function: `n`: the size, a whole number.
+
+**Result:** `out` holds the identity matrix in row order. `counts(1)` is the primary count and `counts(2)` the number of fractions written. The return value is `RM_SUCCESS` or a status code.
+
+**Example:** call `status = rm_linalgsmall_identity(a, b, x, param, out, c_loc(counts), c_loc(detail))`. The tests `test/spaces.f90` and `test/errors_spaces.f90` run it.
+
+### rm_linalgsmall_is_symmetric(a, b, x, param, out, counts, detail)
+
+**In plain words:** Whether a square matrix equals its transpose.
+
+**Inputs:** `a`, `b`, `x`, `param`, `out`, `counts`, `detail` as in the C header function `rm_python_is_symmetric`. No physical units. `a` and `b` hold whole numbers. `x` and `out` hold fractions. `counts` is a `c_size_t` array of two items. Meaning of this function: `a`: a square matrix of whole numbers.
+
+**Result:** `counts`(1)` is 1 if the matrix is symmetric, else 0. `counts(1)` is the primary count and `counts(2)` the number of fractions written. The return value is `RM_SUCCESS` or a status code.
+
+**Example:** call `status = rm_linalgsmall_is_symmetric(a, b, x, param, out, c_loc(counts), c_loc(detail))`. The tests `test/spaces.f90` and `test/errors_spaces.f90` run it.
+
+### rm_linalgsmall_is_positive_definite_exact(a, b, x, param, out, counts, detail)
+
+**In plain words:** Whether a matrix is symmetric positive definite, with no tolerance.
+
+**Inputs:** `a`, `b`, `x`, `param`, `out`, `counts`, `detail` as in the C header function `rm_python_is_positive_definite_exact`. No physical units. `a` and `b` hold whole numbers. `x` and `out` hold fractions. `counts` is a `c_size_t` array of two items. Meaning of this function: `a`: a square matrix of whole numbers.
+
+**Result:** `counts`(1)` is 1 if the matrix is positive definite, else 0. `counts(1)` is the primary count and `counts(2)` the number of fractions written. The return value is `RM_SUCCESS` or a status code.
+
+**Example:** call `status = rm_linalgsmall_is_positive_definite_exact(a, b, x, param, out, c_loc(counts), c_loc(detail))`. The tests `test/spaces.f90` and `test/errors_spaces.f90` run it.
+
+### rm_linalgsmall_nullspace(a, b, x, param, out, counts, detail)
+
+**In plain words:** A basis of the null space, as fractions. Gives the nullity.
+
+**Inputs:** `a`, `b`, `x`, `param`, `out`, `counts`, `detail` as in the C header function `rm_python_nullspace`. No physical units. `a` and `b` hold whole numbers. `x` and `out` hold fractions. `counts` is a `c_size_t` array of two items. Meaning of this function: `a`: a matrix of whole numbers.
+
+**Result:** `counts`(1)` is the nullity. `out` holds the basis fractions. `counts(1)` is the primary count and `counts(2)` the number of fractions written. The return value is `RM_SUCCESS` or a status code.
+
+**Example:** call `status = rm_linalgsmall_nullspace(a, b, x, param, out, c_loc(counts), c_loc(detail))`. The tests `test/spaces.f90` and `test/errors_spaces.f90` run it.
+
+### rm_linalgsmall_nullspace_integer(a, b, x, param, out, counts, detail)
+
+**In plain words:** The null space basis with whole numbers.
+
+**Inputs:** `a`, `b`, `x`, `param`, `out`, `counts`, `detail` as in the C header function `rm_python_nullspace_integer`. No physical units. `a` and `b` hold whole numbers. `x` and `out` hold fractions. `counts` is a `c_size_t` array of two items. Meaning of this function: `a`: a matrix of whole numbers.
+
+**Result:** `counts`(1)` is the nullity. `out` holds the whole-number basis. `counts(1)` is the primary count and `counts(2)` the number of fractions written. The return value is `RM_SUCCESS` or a status code.
+
+**Example:** call `status = rm_linalgsmall_nullspace_integer(a, b, x, param, out, c_loc(counts), c_loc(detail))`. The tests `test/spaces.f90` and `test/errors_spaces.f90` run it.
+
+### rm_linalgsmall_column_space(a, b, x, param, out, counts, detail)
+
+**In plain words:** A basis of the column space: the pivot columns of `a`. Gives the rank.
+
+**Inputs:** `a`, `b`, `x`, `param`, `out`, `counts`, `detail` as in the C header function `rm_python_column_space`. No physical units. `a` and `b` hold whole numbers. `x` and `out` hold fractions. `counts` is a `c_size_t` array of two items. Meaning of this function: `a`: a matrix of whole numbers.
+
+**Result:** `counts`(1)` is the rank. `out` holds the basis. `counts(1)` is the primary count and `counts(2)` the number of fractions written. The return value is `RM_SUCCESS` or a status code.
+
+**Example:** call `status = rm_linalgsmall_column_space(a, b, x, param, out, c_loc(counts), c_loc(detail))`. The tests `test/spaces.f90` and `test/errors_spaces.f90` run it.
+
+### rm_linalgsmall_row_space(a, b, x, param, out, counts, detail)
+
+**In plain words:** A basis of the row space: the non-zero rows of the reduced form. Gives the rank.
+
+**Inputs:** `a`, `b`, `x`, `param`, `out`, `counts`, `detail` as in the C header function `rm_python_row_space`. No physical units. `a` and `b` hold whole numbers. `x` and `out` hold fractions. `counts` is a `c_size_t` array of two items. Meaning of this function: `a`: a matrix of whole numbers.
+
+**Result:** `counts`(1)` is the rank. `out` holds the basis fractions. `counts(1)` is the primary count and `counts(2)` the number of fractions written. The return value is `RM_SUCCESS` or a status code.
+
+**Example:** call `status = rm_linalgsmall_row_space(a, b, x, param, out, c_loc(counts), c_loc(detail))`. The tests `test/spaces.f90` and `test/errors_spaces.f90` run it.
+
+### rm_linalgsmall_rank_nullity(a, b, x, param, out, counts, detail)
+
+**In plain words:** The rank and the nullity.
+
+**Inputs:** `a`, `b`, `x`, `param`, `out`, `counts`, `detail` as in the C header function `rm_python_rank_nullity`. No physical units. `a` and `b` hold whole numbers. `x` and `out` hold fractions. `counts` is a `c_size_t` array of two items. Meaning of this function: `a`: a matrix of whole numbers.
+
+**Result:** `counts`(1)` is the rank. `out` holds the nullity. `counts(1)` is the primary count and `counts(2)` the number of fractions written. The return value is `RM_SUCCESS` or a status code.
+
+**Example:** call `status = rm_linalgsmall_rank_nullity(a, b, x, param, out, c_loc(counts), c_loc(detail))`. The tests `test/spaces.f90` and `test/errors_spaces.f90` run it.
+
+### rm_linalgsmall_solve_general(a, b, x, param, out, counts, detail)
+
+**In plain words:** The general solution of `A x = b`: a particular solution (free unknowns 0) and a null space basis, or `Inconsistent`.
+
+**Inputs:** `a`, `b`, `x`, `param`, `out`, `counts`, `detail` as in the C header function `rm_python_solve_general`. No physical units. `a` and `b` hold whole numbers. `x` and `out` hold fractions. `counts` is a `c_size_t` array of two items. Meaning of this function: `a`: a matrix of whole numbers. `b`: a vector with one entry per row.
+
+**Result:** `counts`(1)` is the nullity plus 1, or 0 when there is no solution. `out` holds the particular solution, then the basis. `counts(1)` is the primary count and `counts(2)` the number of fractions written. The return value is `RM_SUCCESS` or a status code.
+
+**Example:** call `status = rm_linalgsmall_solve_general(a, b, x, param, out, c_loc(counts), c_loc(detail))`. The tests `test/spaces.f90` and `test/errors_spaces.f90` run it.
+
+### rm_linalgsmall_least_squares_exact(a, b, x, param, out, counts, detail)
+
+**In plain words:** The exact least-squares solution from the normal equations `A'A x = A'b`.
+
+**Inputs:** `a`, `b`, `x`, `param`, `out`, `counts`, `detail` as in the C header function `rm_python_least_squares_exact`. No physical units. `a` and `b` hold whole numbers. `x` and `out` hold fractions. `counts` is a `c_size_t` array of two items. Meaning of this function: `a`: a matrix of whole numbers. `b`: a vector with one entry per row.
+
+**Result:** `out` holds the fractions of the best fit x. `counts(1)` is the primary count and `counts(2)` the number of fractions written. The return value is `RM_SUCCESS` or a status code.
+
+**Example:** call `status = rm_linalgsmall_least_squares_exact(a, b, x, param, out, c_loc(counts), c_loc(detail))`. The tests `test/spaces.f90` and `test/errors_spaces.f90` run it.
+
+### rm_linalgsmall_residual_exact(a, b, x, param, out, counts, detail)
+
+**In plain words:** The residual `b - A x` and its squared norm.
+
+**Inputs:** `a`, `b`, `x`, `param`, `out`, `counts`, `detail` as in the C header function `rm_python_residual_exact`. No physical units. `a` and `b` hold whole numbers. `x` and `out` hold fractions. `counts` is a `c_size_t` array of two items. Meaning of this function: `a`: a matrix of whole numbers. `b`: a vector. `xn`, `xd`: numerators and positive denominators of x.
+
+**Result:** `out` holds b - A x, then its squared norm. `counts(1)` is the primary count and `counts(2)` the number of fractions written. The return value is `RM_SUCCESS` or a status code.
+
+**Example:** call `status = rm_linalgsmall_residual_exact(a, b, x, param, out, c_loc(counts), c_loc(detail))`. The tests `test/spaces.f90` and `test/errors_spaces.f90` run it.
+
+### rm_linalgsmall_projection_matrix(a, b, x, param, out, counts, detail)
+
+**In plain words:** The projection matrix `A (A'A)^-1 A'`.
+
+**Inputs:** `a`, `b`, `x`, `param`, `out`, `counts`, `detail` as in the C header function `rm_python_projection_matrix`. No physical units. `a` and `b` hold whole numbers. `x` and `out` hold fractions. `counts` is a `c_size_t` array of two items. Meaning of this function: `a`: a matrix of whole numbers.
+
+**Result:** `out` holds the projection matrix in row order. `counts(1)` is the primary count and `counts(2)` the number of fractions written. The return value is `RM_SUCCESS` or a status code.
+
+**Example:** call `status = rm_linalgsmall_projection_matrix(a, b, x, param, out, c_loc(counts), c_loc(detail))`. The tests `test/spaces.f90` and `test/errors_spaces.f90` run it.
+
 ## Errors
 
 Every function returns an `integer(c_int32_t)` status. Check it before you use outputs.
