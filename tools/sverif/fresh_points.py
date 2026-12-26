@@ -13,9 +13,7 @@ import argparse
 import importlib
 import itertools
 import math
-import random
 import sys
-from fractions import Fraction
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -25,6 +23,19 @@ oracle = importlib.import_module("gen_fixtures")  # the module only defines func
 OUT = ROOT / "tests" / "sverif" / "generated" / "fresh_points.tsv"
 I128 = 2**127
 DATE = "2026-12-26"
+
+
+class Lcg:
+    """A fixed-seed generator, so the file is the same at each run (not for secrets)."""
+
+    def __init__(self, seed: int) -> None:
+        """Start from a seed."""
+        self.state = seed
+
+    def randint(self, low: int, high: int) -> int:
+        """Give an integer from low to high, both included."""
+        self.state = (self.state * 6364136223846793005 + 1442695040888963407) % 2**64
+        return low + (self.state >> 11) % (high - low + 1)
 
 
 def known() -> set[tuple[str, str]]:
@@ -48,7 +59,7 @@ def fits(v: int) -> bool:
     return -I128 <= v < I128
 
 
-def draw(rng: random.Random, n: int, size: int) -> list[int]:
+def draw(rng: Lcg, n: int, size: int) -> list[int]:
     """Draw n*n entries from -size to size."""
     return [rng.randint(-size, size) for _ in range(n * n)]
 
@@ -66,7 +77,7 @@ def main() -> None:
         print("SKIPPED: mpmath missing", file=sys.stderr)
         mp_version = "none"
     upstream = "none" if args.upstream_src is None else "given"
-    rng = random.Random(20261226)
+    rng = Lcg(20261226)
     seen = known()
     rows: list[str] = []
 
