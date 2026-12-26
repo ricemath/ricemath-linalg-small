@@ -154,6 +154,99 @@ static void rm_prepare(const rm_mex_entry *e, rm_mex_args *g, const mxArray *prh
     g->out_rat.data = (rm_linalgsmall_rational *)mxCalloc(count + 1U, sizeof(rm_linalgsmall_rational));
 }
 
+static rm_linalgsmall_integer rm_wide(int64_t value)
+{
+    rm_linalgsmall_integer out;
+    out.low = (uint64_t)value;
+    out.high = value < 0 ? -1 : 0;
+    return out;
+}
+
+static double rm_scalar(const mxArray *array)
+{
+    if (mxIsDouble(array) == 0 || mxIsComplex(array) != 0 || mxGetNumberOfElements(array) != 1U) {
+        rm_fail("invalid_input", "a scalar whole number is required");
+    }
+    return mxGetPr(array)[0];
+}
+
+/* The functions of the shared shape: arguments are a, b, xn and xd, then a scalar. */
+static void rm_spaces(const rm_mex_entry *e, size_t id, mxArray *plhs[], int nrhs,
+                      const mxArray *prhs[])
+{
+    const char *fields[] = {"counts", "out"};
+    rm_mex_args g;
+    int next = 1;
+    size_t rows = 0;
+    size_t columns = 0;
+    size_t cap = 0;
+    mxArray *counts = NULL;
+    const int want = 1 + e->has_a + e->has_b + 2 * e->has_x + (e->param_mode == 1 ? 1 : 0);
+    if (nrhs != want) {
+        rm_fail("invalid_input", "wrong number of arguments");
+    }
+    memset(&g, 0, sizeof g);
+    if (e->has_a != 0) {
+        if (mxIsDouble(prhs[next]) == 0 || mxIsComplex(prhs[next]) != 0 ||
+            mxGetNumberOfDimensions(prhs[next]) != 2) {
+            rm_fail("invalid_input", "wrong arguments: real matrices are required");
+        }
+        rows = mxGetM(prhs[next]);
+        columns = mxGetN(prhs[next]);
+        g.a.data = rm_to_int64(prhs[next], rows, columns);
+        g.a.len = rows * columns;
+        g.a.rows = rows;
+        g.a.columns = columns;
+        next++;
+    }
+    if (e->has_b != 0) {
+        const size_t br = mxGetM(prhs[next]);
+        const size_t bc = mxGetN(prhs[next]);
+        g.b.data = rm_to_int64(prhs[next], br, bc);
+        g.b.len = br * bc;
+        g.param = (int64_t)bc;
+        next++;
+    }
+    if (e->has_x != 0) {
+        const size_t count = mxGetNumberOfElements(prhs[next]);
+        const double *den = mxGetPr(prhs[next + 1]);
+        int64_t *num = rm_to_int64(prhs[next], count, 1U);
+        if (mxGetNumberOfElements(prhs[next + 1]) != count) {
+            rm_fail("invalid_input", "xn and xd need the same length");
+        }
+        g.x.data = (rm_linalgsmall_rational *)mxCalloc(count + 1U, sizeof(rm_linalgsmall_rational));
+        g.x.len = count;
+        for (size_t k = 0; k < count; k++) {
+            g.x.data[k].numerator = rm_wide(num[k]);
+            g.x.data[k].denominator = rm_wide((int64_t)den[k]);
+        }
+        next += 2;
+    }
+    if (e->param_mode == 1) {
+        const double p = rm_scalar(prhs[next]);
+        if (!(fabs(p) < 9.2e18) || p != floor(p)) {
+            rm_fail("invalid_input", "the scalar must be a whole number that fits in int64");
+        }
+        g.param = (int64_t)p;
+    }
+    cap = g.a.len + rows * rows + columns * columns + rows + columns + 2U;
+    if (e->param_mode == 2) {
+        cap += rows * (size_t)g.param;
+    }
+    if (e->param_mode == 1 && g.param > 0 && g.param < 1000) {
+        cap += (size_t)g.param * (size_t)g.param;
+    }
+    g.out_rat.len = cap;
+    g.out_rat.data = (rm_linalgsmall_rational *)mxCalloc(cap + 1U, sizeof(rm_linalgsmall_rational));
+    rm_check_status(rm_mex_invoke(id, &g), &g);
+    plhs[0] = mxCreateStructMatrix(1, 1, 2, fields);
+    counts = mxCreateDoubleMatrix(1, 2, mxREAL);
+    mxGetPr(counts)[0] = (double)g.counts[0];
+    mxGetPr(counts)[1] = (double)g.counts[1];
+    mxSetField(plhs[0], 0, "counts", counts);
+    mxSetField(plhs[0], 0, "out", rm_rationals(g.out_rat.data, 1U, g.counts[1]));
+}
+
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     char name[64];
@@ -177,6 +270,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     }
     const size_t id = rm_find(name);
     const rm_mex_entry *e = &rm_mex_table[id];
+    if (e->spaces != 0) {
+        rm_spaces(e, id, plhs, nrhs, prhs);
+        return;
+    }
     if (nrhs != 2 + e->has_b || mxIsDouble(prhs[1]) == 0 || mxIsComplex(prhs[1]) != 0 ||
         mxGetNumberOfDimensions(prhs[1]) != 2) {
         rm_fail("invalid_input", "wrong arguments: real matrices are required");
