@@ -20,7 +20,7 @@
        01  F-FUNC            PIC X(40).
        01  F-ARGS            PIC X(1500).
        01  F-ERR             PIC X(20).
-       01  F-VAL             PIC X(1000).
+       01  F-VAL             PIC X(1500).
        01  F-SCALE           PIC X(20).
        01  A1                PIC X(1500).
        01  A2                PIC X(1500).
@@ -63,7 +63,7 @@
        01  TXT               PIC X(100).
        01  TXT-LEN           BINARY-DOUBLE UNSIGNED VALUE 100.
        01  ACTUAL            PIC X(1500).
-       01  EXPECTED          PIC X(1000).
+       01  EXPECTED          PIC X(1500).
        01  APTR              BINARY-LONG.
        01  COUNT-EDIT        PIC Z(17)9.
        01  SHOWN             BINARY-LONG.
