@@ -443,6 +443,7 @@ static size_t space_room(size_t entries, size_t rows, size_t columns, int64_t pa
 }
 
 /* a, b and x can be NULL. The scalar is the power or the size. */
+// NOLINTNEXTLINE(readability-function-cognitive-complexity): one flat list of argument checks
 static XLOPER12 *shape_space(space_fn function, const XLOPER12 *a, double rows, double columns,
                              const XLOPER12 *b, const XLOPER12 *x, double scalar, int is_multiply)
 {
@@ -547,6 +548,7 @@ static XLOPER12 *shape_space(space_fn function, const XLOPER12 *a, double rows, 
 #define RM_DECL_SPACE_POWER(fn) \
     XLOPER12 *xll_##fn(const XLOPER12 *a, double rows, double columns, double p)
 #define RM_BODY_SPACE_POWER(fn) return shape_space(rm_python_##fn, a, rows, columns, NULL, NULL, p, 0)
+// NOLINTNEXTLINE(bugprone-macro-parentheses): a declaration cannot be in parentheses
 #define RM_DECL_SPACE_SIZE(fn) XLOPER12 *xll_##fn(double n)
 #define RM_BODY_SPACE_SIZE(fn) return shape_space(rm_python_##fn, NULL, 0.0, 0.0, NULL, NULL, n, 0)
 #define RM_DECL_SPACE_AB(fn) \

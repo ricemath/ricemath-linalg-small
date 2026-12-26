@@ -31,7 +31,8 @@ static size_t sp_numbers(char *text, const char *separator, double *out)
 static size_t sp_fractions(char *text, double *num, double *den, int *big)
 {
     size_t count = 0;
-    for (char *token = strtok(text, ","); token != NULL && count < SP_MAX; token = strtok(NULL, ",")) {
+    for (const char *token = strtok(text, ","); token != NULL && count < SP_MAX;
+         token = strtok(NULL, ",")) {
         const char *slash = strchr(token, '/');
         num[count] = strtod(token, NULL);
         den[count] = (slash == NULL) ? 1.0 : strtod(slash + 1, NULL);
@@ -76,17 +77,19 @@ static void sp_fail(sp_counts *counts, const char *name, const char *why)
     }
 }
 
+static double rhs[SP_MAX];
+static double trial[2U * SP_MAX];
+
+// NOLINTNEXTLINE(readability-function-cognitive-complexity,readability-function-size): one flat replay of five fixture shapes
 static void sp_line(HMODULE xll, char *line, sp_counts *counts)
 {
     char *fields[5] = {NULL, NULL, NULL, NULL, NULL};
     char *args[4] = {NULL, NULL, NULL, NULL};
     double entries[SP_MAX];
-    double rhs[SP_MAX];
     double num[SP_MAX];
     double den[SP_MAX];
     double residual_num[SP_MAX];
     double residual_den[SP_MAX];
-    double trial[2U * SP_MAX];
     static XLOPER12 cells[3][SP_MAX * 2U];
     XLOPER12 a;
     XLOPER12 b;
