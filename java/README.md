@@ -96,7 +96,8 @@ on more than one thread. Do not change an input array while a call copies it.
 
 Import `com.ricemath.linalgsmall.LinalgSmall`. All methods below are static.
 The C names have the prefix `rm_linalgsmall_`.
-All six header functions have Java methods. The exception list is empty.
+All header functions have Java methods. The exception list is empty.
+The 18 exact matrix functions call the C functions `rm_python_<name>`.
 The header has no float forms, double forms, or callbacks.
 
 | Java method | C function | Inputs | Result |
@@ -110,6 +111,627 @@ The header has no float forms, double forms, or callbacks.
 
 Every method can report invalid input, a wrong length, or overflow.
 `solve` also reports a singular matrix.
+
+### `determinant(a, n)`
+
+**In plain words:** It gives the determinant of a square matrix of whole numbers. You need it to know if a matrix has an inverse and if a linear system has one answer.
+
+**Call:** `determinant(a, n)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `long[]` or `int` | none | The matrix in row order. | Length `n * n`. Each entry fits in 64 bits. |
+| `n` | integer | none | Number of rows and columns. | At least 0. |
+
+**Result:** an `Integer128`. The empty determinant is 1.
+
+**Errors:** `Length` when the array length is not `n * n`. `Overflow` when a value needs more than 128 bits. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```jshell
+System.out.println(LinalgSmall.determinant(new long[]{3, 8, 4, 6}, 2).value());
+```
+
+Output: `-14`.
+
+### `characteristicPolynomial(a, n)`
+
+**In plain words:** It gives the characteristic polynomial of a square matrix of whole numbers. You need it to find the eigenvalues of a matrix.
+
+**Call:** `characteristicPolynomial(a, n)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `long[]` or `int` | none | The matrix in row order. | Length `n * n`. Each entry fits in 64 bits. |
+| `n` | integer | none | Number of rows and columns. | At least 0. |
+
+**Result:** a `List<Integer128>` of `n + 1` coefficients of det(x I - A), highest power first.
+
+**Errors:** `Length` when the array length is not `n * n`. `Overflow` when a value needs more than 128 bits. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```jshell
+System.out.println(LinalgSmall.characteristicPolynomial(new long[]{2}, 1).get(1).value());
+```
+
+Output: `-2`.
+
+### `solve(a, n, b)`
+
+**In plain words:** It solves a system of linear equations `A x = b` exactly. You need it when the answers must be exact fractions, not rounded decimals.
+
+**Call:** `solve(a, n, b)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `long[]` or `int` | none | The matrix in row order. | Length `n * n`. Each entry fits in 64 bits. |
+| `n` | integer | none | Number of rows and columns. | At least 0. |
+| `b` | `long[]` or `int` | none | The right side. | Length `rows`. Each entry fits in 64 bits. |
+
+**Result:** The numerators and one positive common denominator.
+
+**Errors:** `Length` for a wrong size. `InvalidInput` for a singular matrix. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```jshell
+System.out.println(LinalgSmall.solve(new long[]{2}, 1, new long[]{3}).numerators().get(0).value());
+```
+
+Output: `3`.
+
+### `adjugate(a, n)`
+
+**In plain words:** It gives the adjugate of a square matrix of whole numbers. You need it to write the inverse of a matrix as whole numbers over one determinant.
+
+**Call:** `adjugate(a, n)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `long[]` or `int` | none | The matrix in row order. | Length `n * n`. Each entry fits in 64 bits. |
+| `n` | integer | none | Number of rows and columns. | At least 0. |
+
+**Result:** a `List<Integer128>` of the adjugate in row order. A singular matrix is valid.
+
+**Errors:** `Length` when the array length is not `n * n`. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```jshell
+System.out.println(LinalgSmall.adjugate(new long[]{2}, 1).get(0).value());
+```
+
+Output: `1`.
+
+### `rank(a, rows, columns)`
+
+**In plain words:** It counts the independent rows of a matrix of whole numbers. You need it to know how many of your equations really add information.
+
+**Call:** `rank(a, rows, columns)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `long[]` or `int` | none | The matrix in row order. | Length `rows * columns`. Each entry fits in 64 bits. |
+| `rows` | integer | none | Number of rows. | At least 0. |
+| `columns` | integer | none | Number of columns. | At least 0. |
+
+**Result:** The rank, as a number. An empty matrix has rank 0.
+
+**Errors:** `Length` when the array length is not `rows * columns`. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```jshell
+System.out.println(LinalgSmall.rank(new long[]{1, 2, 2, 4}, 2, 2));
+```
+
+Output: `1`.
+
+### `rref(a, rows, columns)`
+
+**In plain words:** It reduces a matrix of whole numbers to its reduced row echelon form, with exact fractions. You need it to see which unknowns are free and what each other unknown depends on.
+
+**Call:** `rref(a, rows, columns)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `long[]` or `int` | none | The matrix in row order. | Length `rows * columns`. Each entry fits in 64 bits. |
+| `rows` | integer | none | Number of rows. | At least 0. |
+| `columns` | integer | none | Number of columns. | At least 0. |
+
+**Result:** The reduced row echelon form as a `List<Rational>` in row order, and the rank.
+
+**Errors:** `Length` when the array length is not `rows * columns`. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```jshell
+System.out.println(LinalgSmall.rref(new long[]{1, 2}, 1, 2).rank());
+```
+
+Output: `1`.
+
+### `inverse(a, n)`
+
+**In plain words:** The exact inverse of a square matrix, as fractions.
+
+**Call:** `inverse(a, n)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `long[]` or `int` | none | The matrix in row order. | Length `n * n`. Each entry fits in 64 bits. |
+| `n` | integer | none | Number of rows and columns. | At least 0. |
+
+**Result:** a `List<Rational>` of the inverse in row order.
+
+**Errors:** `Length` when the matrix is not square or the length is wrong. `InvalidInput` for a singular matrix. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```jshell
+System.out.println(LinalgSmall.inverse(new long[]{2, 1, 5, 3}, 2).get(0).numerator().value());
+```
+
+Output: `3`.
+
+### `inverseWithDeterminant(a, n)`
+
+**In plain words:** The inverse and the determinant.
+
+**Call:** `inverseWithDeterminant(a, n)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `long[]` or `int` | none | The matrix in row order. | Length `n * n`. Each entry fits in 64 bits. |
+| `n` | integer | none | Number of rows and columns. | At least 0. |
+
+**Result:** The inverse as a `List<Rational>`, and the determinant as an `Integer128`.
+
+**Errors:** As `inverse`. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```jshell
+System.out.println(LinalgSmall.inverseWithDeterminant(new long[]{2, 0, 0, 2}, 2).determinant().value());
+```
+
+Output: `4`.
+
+### `matrixPower(a, n, power)`
+
+**In plain words:** A square matrix to an integer power; a negative power uses the inverse.
+
+**Call:** `matrixPower(a, n, power)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `long[]` or `int` | none | The matrix in row order. | Length `n * n`. Each entry fits in 64 bits. |
+| `n` | integer | none | Number of rows and columns. | At least 0. |
+| `power` | integer | none | The power. | A whole number. A negative power uses the inverse. |
+
+**Result:** a `List<Rational>` of the matrix to the power, in row order.
+
+**Errors:** `Length` for a wrong size. `InvalidInput` for a negative power of a singular matrix. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```jshell
+System.out.println(LinalgSmall.matrixPower(new long[]{1, 1, 0, 1}, 2, 2).get(1).numerator().value());
+```
+
+Output: `2`.
+
+### `trace(a, n)`
+
+**In plain words:** The sum of the diagonal.
+
+**Call:** `trace(a, n)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `long[]` or `int` | none | The matrix in row order. | Length `n * n`. Each entry fits in 64 bits. |
+| `n` | integer | none | Number of rows and columns. | At least 0. |
+
+**Result:** The sum of the diagonal, as an `Integer128`.
+
+**Errors:** `Length` when the matrix is not square. `Overflow` when the sum is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```jshell
+System.out.println(LinalgSmall.trace(new long[]{1, 2, 3, 4}, 2).value());
+```
+
+Output: `5`.
+
+### `transpose(a, rows, columns)`
+
+**In plain words:** The transpose.
+
+**Call:** `transpose(a, rows, columns)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `long[]` or `int` | none | The matrix in row order. | Length `rows * columns`. Each entry fits in 64 bits. |
+| `rows` | integer | none | Number of rows. | At least 0. |
+| `columns` | integer | none | Number of columns. | At least 0. |
+
+**Result:** a `List<Integer128>` of the transpose, with `columns` rows, in row order.
+
+**Errors:** `Length` when the array length is not `rows * columns`. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```jshell
+System.out.println(LinalgSmall.transpose(new long[]{1, 2, 3, 4, 5, 6}, 2, 3).get(1).value());
+```
+
+Output: `4`.
+
+### `multiply(a, rows, k, b, columns)`
+
+**In plain words:** The product of an `r` by `k` and a `k` by `c` matrix, in `i128`.
+
+**Call:** `multiply(a, rows, k, b, columns)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `long[]` or `int` | none | The matrix in row order. | Length `rows * columns`. Each entry fits in 64 bits. |
+| `rows` | integer | none | Number of rows. | At least 0. |
+| `k` | integer | none | Columns of `a` and rows of `b`. | At least 0. |
+| `b` | `long[]` or `int` | none | The right matrix in row order. | Length `k * columns`. Each entry fits in 64 bits. |
+| `columns` | integer | none | Number of columns of `b`. | At least 0. |
+
+**Result:** a `List<Integer128>` of the product, `rows` by `columns`, in row order. Here `a` has `k` columns.
+
+**Errors:** `Length` when a size is wrong. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```jshell
+System.out.println(LinalgSmall.multiply(new long[]{1, 2}, 1, 2, new long[]{3, 4}, 1).get(0).value());
+```
+
+Output: `11`.
+
+### `identity(n)`
+
+**In plain words:** The identity matrix.
+
+**Call:** `identity(n)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | integer | none | Size of the identity matrix. | At least 0. |
+
+**Result:** a `List<Integer128>` of the identity matrix in row order.
+
+**Errors:** `InvalidInput` when `n` is negative. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```jshell
+System.out.println(LinalgSmall.identity(2).get(0).value());
+```
+
+Output: `1`.
+
+### `isSymmetric(a, n)`
+
+**In plain words:** Whether a square matrix equals its transpose.
+
+**Call:** `isSymmetric(a, n)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `long[]` or `int` | none | The matrix in row order. | Length `n * n`. Each entry fits in 64 bits. |
+| `n` | integer | none | Number of rows and columns. | At least 0. |
+
+**Result:** A `boolean`: true when the matrix equals its transpose.
+
+**Errors:** `Length` when the matrix is not square. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```jshell
+System.out.println(LinalgSmall.isSymmetric(new long[]{1, 2, 2, 1}, 2));
+```
+
+Output: `true`.
+
+### `isPositiveDefiniteExact(a, n)`
+
+**In plain words:** Whether a matrix is symmetric positive definite, with no tolerance.
+
+**Call:** `isPositiveDefiniteExact(a, n)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `long[]` or `int` | none | The matrix in row order. | Length `n * n`. Each entry fits in 64 bits. |
+| `n` | integer | none | Number of rows and columns. | At least 0. |
+
+**Result:** A `boolean`: true when the matrix is symmetric and positive definite.
+
+**Errors:** `Length` when the matrix is not square. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```jshell
+System.out.println(LinalgSmall.isPositiveDefiniteExact(new long[]{2, 0, 0, 2}, 2));
+```
+
+Output: `true`.
+
+### `nullspace(a, rows, columns)`
+
+**In plain words:** A basis of the null space, as fractions. Gives the nullity.
+
+**Call:** `nullspace(a, rows, columns)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `long[]` or `int` | none | The matrix in row order. | Length `rows * columns`. Each entry fits in 64 bits. |
+| `rows` | integer | none | Number of rows. | At least 0. |
+| `columns` | integer | none | Number of columns. | At least 0. |
+
+**Result:** A basis of the null space as a `List<Rational>`, one vector of `columns` entries after another, and the nullity.
+
+**Errors:** `Length` for a wrong size. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```jshell
+System.out.println(LinalgSmall.nullspace(new long[]{1, 1}, 1, 2).count());
+```
+
+Output: `1`.
+
+### `nullspaceInteger(a, rows, columns)`
+
+**In plain words:** The null space basis with whole numbers.
+
+**Call:** `nullspaceInteger(a, rows, columns)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `long[]` or `int` | none | The matrix in row order. | Length `rows * columns`. Each entry fits in 64 bits. |
+| `rows` | integer | none | Number of rows. | At least 0. |
+| `columns` | integer | none | Number of columns. | At least 0. |
+
+**Result:** A null space basis of whole numbers with no common factor in a vector, and the nullity.
+
+**Errors:** `Length` for a wrong size. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```jshell
+System.out.println(LinalgSmall.nullspaceInteger(new long[]{1, 1}, 1, 2).values().get(0).numerator().value());
+```
+
+Output: `-1`.
+
+### `columnSpace(a, rows, columns)`
+
+**In plain words:** A basis of the column space: the pivot columns of `a`. Gives the rank.
+
+**Call:** `columnSpace(a, rows, columns)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `long[]` or `int` | none | The matrix in row order. | Length `rows * columns`. Each entry fits in 64 bits. |
+| `rows` | integer | none | Number of rows. | At least 0. |
+| `columns` | integer | none | Number of columns. | At least 0. |
+
+**Result:** The pivot columns as whole numbers, and the rank.
+
+**Errors:** `Length` for a wrong size. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```jshell
+System.out.println(LinalgSmall.columnSpace(new long[]{1, 2, 2, 4}, 2, 2).count());
+```
+
+Output: `1`.
+
+### `rowSpace(a, rows, columns)`
+
+**In plain words:** A basis of the row space: the non-zero rows of the reduced form. Gives the rank.
+
+**Call:** `rowSpace(a, rows, columns)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `long[]` or `int` | none | The matrix in row order. | Length `rows * columns`. Each entry fits in 64 bits. |
+| `rows` | integer | none | Number of rows. | At least 0. |
+| `columns` | integer | none | Number of columns. | At least 0. |
+
+**Result:** The nonzero rows of the reduced row echelon form as a `List<Rational>`, and the rank.
+
+**Errors:** `Length` for a wrong size. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```jshell
+System.out.println(LinalgSmall.rowSpace(new long[]{1, 2, 2, 4}, 2, 2).count());
+```
+
+Output: `1`.
+
+### `rankNullity(a, rows, columns)`
+
+**In plain words:** The rank and the nullity.
+
+**Call:** `rankNullity(a, rows, columns)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `long[]` or `int` | none | The matrix in row order. | Length `rows * columns`. Each entry fits in 64 bits. |
+| `rows` | integer | none | Number of rows. | At least 0. |
+| `columns` | integer | none | Number of columns. | At least 0. |
+
+**Result:** The rank and the nullity.
+
+**Errors:** `Length` for a wrong size. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```jshell
+System.out.println(LinalgSmall.rankNullity(new long[]{1, 2, 2, 4}, 2, 2).nullity());
+```
+
+Output: `1`.
+
+### `solveGeneral(a, rows, columns, b)`
+
+**In plain words:** The general solution of `A x = b`: a particular solution (free unknowns 0) and a null space basis, or `Inconsistent`.
+
+**Call:** `solveGeneral(a, rows, columns, b)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `long[]` or `int` | none | The matrix in row order. | Length `rows * columns`. Each entry fits in 64 bits. |
+| `rows` | integer | none | Number of rows. | At least 0. |
+| `columns` | integer | none | Number of columns. | At least 0. |
+| `b` | `long[]` or `int` | none | The right side. | Length `rows`. Each entry fits in 64 bits. |
+
+**Result:** One particular solution and a null space basis as a `List<Rational>`. There is no result (empty, NULL or undef) when the system has no solution.
+
+**Errors:** `Length` for a wrong size. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```jshell
+System.out.println(LinalgSmall.solveGeneral(new long[]{2}, 1, 1, new long[]{3}).orElseThrow().particular().get(0).numerator().value());
+```
+
+Output: `3`.
+
+### `leastSquaresExact(a, rows, columns, b)`
+
+**In plain words:** The exact least-squares solution from the normal equations `A'A x = A'b`.
+
+**Call:** `leastSquaresExact(a, rows, columns, b)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `long[]` or `int` | none | The matrix in row order. | Length `rows * columns`. Each entry fits in 64 bits. |
+| `rows` | integer | none | Number of rows. | At least 0. |
+| `columns` | integer | none | Number of columns. | At least 0. |
+| `b` | `long[]` or `int` | none | The right side. | Length `rows`. Each entry fits in 64 bits. |
+
+**Result:** a `List<Rational>` of the exact least-squares solution, one for each column.
+
+**Errors:** `InvalidInput` when the matrix has no full column rank. `Length` for a wrong size. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```jshell
+System.out.println(LinalgSmall.leastSquaresExact(new long[]{1, 1}, 2, 1, new long[]{1, 3}).get(0).numerator().value());
+```
+
+Output: `2`.
+
+### `residualExact(a, rows, columns, b, x)`
+
+**In plain words:** The residual `b - A x` and its squared norm.
+
+**Call:** `residualExact(a, rows, columns, b, x)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `long[]` or `int` | none | The matrix in row order. | Length `rows * columns`. Each entry fits in 64 bits. |
+| `rows` | integer | none | Number of rows. | At least 0. |
+| `columns` | integer | none | Number of columns. | At least 0. |
+| `b` | `long[]` or `int` | none | The right side. | Length `rows`. Each entry fits in 64 bits. |
+| `x` | `long[]` or `int` | none | One fraction for each column. | Length `columns`. |
+
+**Result:** The residual `b - A x` as a `List<Rational>`, and its squared length as one fraction.
+
+**Errors:** `Length` for a wrong size. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```jshell
+var two = new LinalgSmall.Rational(new LinalgSmall.Integer128(2, 0), new LinalgSmall.Integer128(1, 0));
+System.out.println(LinalgSmall.residualExact(new long[]{1}, 1, 1, new long[]{3}, List.of(two)).squaredNorm().numerator().value());
+```
+
+Output: `1`.
+
+### `projectionMatrix(a, rows, columns)`
+
+**In plain words:** The projection matrix `A (A'A)^-1 A'`.
+
+**Call:** `projectionMatrix(a, rows, columns)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `long[]` or `int` | none | The matrix in row order. | Length `rows * columns`. Each entry fits in 64 bits. |
+| `rows` | integer | none | Number of rows. | At least 0. |
+| `columns` | integer | none | Number of columns. | At least 0. |
+
+**Result:** a `List<Rational>` of the projection onto the column space, `rows` by `rows`, in row order.
+
+**Errors:** `InvalidInput` when the matrix has no full column rank. `Length` for a wrong size. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```jshell
+System.out.println(LinalgSmall.projectionMatrix(new long[]{1, 0}, 2, 1).get(0).numerator().value());
+```
+
+Output: `1`.
 
 ## Errors
 

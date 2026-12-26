@@ -13,6 +13,8 @@ A language with no 32-bit number type (R, Excel) gets one line with the function
 
 ## Functions still absent
 
-The check finds 18 functions of the part-two group (`inverse` to `projection_matrix`) absent in `r/`,
-`perl/`, `java/`, `fortran/`, `matlab/` and `excel-xll/`. They are not in the table, because no reason
-allows them. The gate runs the check with `--report` until they are added. See `docs/pages/functions.md`.
+The check finds 18 functions of the part-two group (`inverse` to `projection_matrix`) absent in `fortran/`,
+`matlab/` and `excel-xll/`. They are not in the table, because no reason allows them.
+`r/`, `perl/` and `java/` have all of them: the gate fails when one is absent there.
+The gate runs the check with `--open=fortran,matlab,excel-xll`. These three folders are listed, and
+they do not stop the gate until the functions are added. See `docs/pages/functions.md`.

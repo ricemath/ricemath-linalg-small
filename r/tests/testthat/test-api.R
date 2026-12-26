@@ -89,3 +89,81 @@ test_that("integer limits and empty shapes are exact", {
                      list(rank = 0L, numerators = character(), denominators = character()))
   }
 })
+
+# Given spaces.tsv, when R calls C, then the exact results agree; each function rejects bad input.
+test_that("space functions replay their fixtures and reject bad input", {
+  fixture <- file.path(dirname(Sys.getenv("RICEMATH_FIXTURES")), "spaces.tsv")
+  expect_true(file.exists(fixture))
+  cases <- read.delim(fixture, skip = 1, colClasses = "character",
+                     check.names = FALSE, na.strings = NULL)
+  parts <- function(x) if (!nzchar(x)) character() else strsplit(x, ",", fixed = TRUE)[[1]]
+  as_text <- function(r) {
+    paste(ifelse(r$denominators == "1", r$numerators, paste0(r$numerators, "/", r$denominators)),
+          collapse = ",")
+  }
+  seen <- 0L
+  for (i in seq_len(nrow(cases))) {
+    row <- cases[i, ]
+    f <- strsplit(row$args, ";", fixed = TRUE)[[1]]
+    name <- row[["function"]]
+    if (name == "inverse") {
+      if (nzchar(row$error)) next
+      expect_identical(as_text(rmathlinalgsmall::inverse(parts(f[2]), as.integer(f[1]))), row$value)
+    } else if (name == "rank_nullity") {
+      got <- rmathlinalgsmall::rank_nullity(parts(f[3]), as.integer(f[1]), as.integer(f[2]))
+      expect_identical(paste(got$rank, got$nullity, sep = ","), row$value)
+    } else if (name == "nullspace_integer") {
+      got <- rmathlinalgsmall::nullspace_integer(parts(f[3]), as.integer(f[1]), as.integer(f[2]))
+      columns <- as.integer(f[2])
+      vectors <- character()
+      for (v in seq_len(got$nullity)) {
+        vectors <- c(vectors, paste(got$basis[((v - 1L) * columns + 1L):(v * columns)], collapse = ","))
+      }
+      expect_identical(paste(vectors, collapse = "|"), row$value)
+    } else if (name == "least_squares") {
+      args <- list(parts(f[3]), as.integer(f[1]), as.integer(f[2]), parts(f[4]))
+      if (nzchar(row$error)) {
+        expect_error(do.call(rmathlinalgsmall::least_squares_exact, args))
+        next
+      }
+      want <- strsplit(row$value, "|", fixed = TRUE)[[1]]
+      x <- do.call(rmathlinalgsmall::least_squares_exact, args)
+      expect_identical(as_text(x), want[1])
+      res <- do.call(rmathlinalgsmall::residual_exact, c(args, list(x)))
+      expect_identical(as_text(res$residual), want[2])
+      expect_identical(paste0(res$squared_norm$numerator, ifelse(res$squared_norm$denominator == "1", "",
+                              paste0("/", res$squared_norm$denominator))), want[3])
+    } else if (name == "positive_definite") {
+      expect_identical(rmathlinalgsmall::is_positive_definite_exact(parts(f[2]), as.integer(f[1])),
+                       row$value == "true")
+    } else {
+      stop("unknown fixture")
+    }
+    seen <- seen + 1L
+  }
+  expect_gt(seen, 100L)
+  six <- c(1, 2, 3, 4, 5, 6)
+  singular <- c(1, 2, 2, 4)
+  calls <- list(
+    function() rmathlinalgsmall::inverse(six, 2),
+    function() rmathlinalgsmall::inverse_with_determinant(singular, 2),
+    function() rmathlinalgsmall::matrix_power(six, 2, 2),
+    function() rmathlinalgsmall::trace(six, 2),
+    function() rmathlinalgsmall::transpose(six, 2, 2),
+    function() rmathlinalgsmall::multiply(six, 2, 3, 1, 1),
+    function() rmathlinalgsmall::identity(-1),
+    function() rmathlinalgsmall::is_symmetric(six, 2),
+    function() rmathlinalgsmall::is_positive_definite_exact(six, 2),
+    function() rmathlinalgsmall::nullspace(six, 2, 2),
+    function() rmathlinalgsmall::nullspace_integer(six, 2, 2),
+    function() rmathlinalgsmall::column_space(six, 2, 2),
+    function() rmathlinalgsmall::row_space(six, 2, 2),
+    function() rmathlinalgsmall::rank_nullity(six, 2, 2),
+    function() rmathlinalgsmall::solve_general(six, 2, 3, 1),
+    function() rmathlinalgsmall::least_squares_exact(singular, 2, 2, c(1, 1)),
+    function() rmathlinalgsmall::residual_exact(six, 2, 3, c(1, 2), list(numerators = character(), denominators = character())),
+    function() rmathlinalgsmall::projection_matrix(singular, 2, 2)
+  )
+  for (call in calls) expect_error(call())
+  expect_identical(rmathlinalgsmall::trace(c(1, 2, 3, 4), 2), "5")
+})

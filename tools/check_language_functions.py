@@ -1,6 +1,6 @@
 """Check that each language folder has each function of the C header.
 
-python3 -I tools/check_language_functions.py [--self-test | --report]
+python3 -I tools/check_language_functions.py [--self-test | --report | --open=LANG,LANG]
 (standard library only).
 
 The names come from capi/include/*.h (no fixed count). Each language folder is searched in its
@@ -183,14 +183,50 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     return report, problems + check_rows(rows, funcs, used)
 
 
-def run(root: Path, *, report_only: bool = False) -> int:
-    """Print the report and the problems; return the exit code (0 with --report)."""
+def blocking(problems: list[str], open_langs: tuple[str, ...]) -> list[str]:
+    """Return the problems that stop the gate: all, except those of a folder that is still open."""
+    return [p for p in problems if p.split(":", 1)[0] not in open_langs]
+
+
+def run(root: Path, *, report_only: bool = False, open_langs: tuple[str, ...] = ()) -> int:
+    """Print the report and the problems; return the exit code.
+
+    With --report the code is 0. With --open=a,b an absent function in a folder that is not
+    named is an error; the problems of the named folders are listed and do not stop the gate.
+    """
     report, problems = check(root)
     for line in report:
         print(line)
     for p in problems:
         print(f"PROBLEM: {p}")
-    return 1 if problems and not report_only else 0
+    return 1 if blocking(problems, open_langs) and not report_only else 0
+
+
+def _copy_tree(tree: Path, lang: str) -> None:
+    """Copy the header folder, docs and every language folder into tree."""
+    tree.mkdir()
+    names = {HEADER_DIR.split("/", 1)[0], "docs", lang, *LANGUAGES}
+    for d in sorted(names):
+        if (ROOT / d).is_dir():
+            shutil.copytree(ROOT / d, tree / d, ignore=shutil.ignore_patterns(*SKIP_DIRS))
+
+
+def _extra_cases(tree: Path, lang: str, funcs: list[str], known: set[str]) -> str:
+    """Bad exceptions and the open list; return an error text or an empty string."""
+    page = tree / COVERAGE
+    base = page.read_text()
+    cases = (
+        (f"| {lang} | {funcs[0]} | not written yet |", "bad reason"),
+        (f"| go | {funcs[1]} | other name |", "not necessary"),
+    )
+    for row, why in cases:
+        page.write_text(base + "\n" + row + "\n")
+        if not set(check(tree)[1]) - known:
+            return f"{why} did not fail"
+    sample = ["java: function `inverse` is absent", "matlab: function `trace` is absent"]
+    if blocking(sample, ("matlab",)) != sample[:1] or blocking(sample, ()) != sample:
+        return "the open list does not work"
+    return ""
 
 
 def self_test() -> int:
@@ -202,41 +238,38 @@ def self_test() -> int:
     lang, fn = "go", funcs[0]
     with tempfile.TemporaryDirectory() as tmp:
         tree = Path(tmp) / "tree"
-        tree.mkdir()
-        for d in (HEADER_DIR.split("/", 1)[0], "docs", lang):
-            shutil.copytree(ROOT / d, tree / d, ignore=shutil.ignore_patterns(*SKIP_DIRS))
-        for d in LANGUAGES:
-            if d != lang and (ROOT / d).is_dir():
-                shutil.copytree(ROOT / d, tree / d, ignore=shutil.ignore_patterns(*SKIP_DIRS))
+        _copy_tree(tree, lang)
         known = set(check(tree)[1])  # gaps that exist before the removal are not the test
         pat = re.compile(re.escape(fn).replace("_", "_?"), re.IGNORECASE)
         for f in (tree / lang).rglob("*"):
             if f.is_file() and f.suffix in LANGUAGES[lang][0]:
                 f.write_text(pat.sub("removed", f.read_text(errors="replace")))
-        problems = set(check(tree)[1]) - known
-        want = f"{lang}: function `{fn}` is absent"
-        if want not in problems:
+        if f"{lang}: function `{fn}` is absent" not in set(check(tree)[1]) - known:
             print(f"self-test: the check did not name {fn} in {lang}")
             return 1
-        # An exception with a bad reason and one that is not necessary must fail.
-        page = tree / COVERAGE
-        base = page.read_text()
-        cases = (
-            (f"| {lang} | {fn} | not written yet |", "bad reason"),
-            (f"| go | {funcs[1]} | other name |", "not necessary"),
-        )
-        for row, why in cases:
-            page.write_text(base + "\n" + row + "\n")
-            if not set(check(tree)[1]) - known:
-                print(f"self-test: {why} did not fail")
-                return 1
+        err = _extra_cases(tree, lang, funcs, known)
+        if err:
+            print(f"self-test: {err}")
+            return 1
     print("self-test: ok")
     return 0
+
+
+def open_option(args: list[str]) -> tuple[str, ...]:
+    """Return the folder names of --open=a,b (empty without the option)."""
+    for a in args:
+        if a.startswith("--open="):
+            return tuple(x for x in a.removeprefix("--open=").split(",") if x)
+    return ()
 
 
 if __name__ == "__main__":
     sys.exit(
         self_test()
         if "--self-test" in sys.argv[1:]
-        else run(ROOT, report_only="--report" in sys.argv[1:])
+        else run(
+            ROOT,
+            report_only="--report" in sys.argv[1:],
+            open_langs=open_option(sys.argv[1:]),
+        )
     )
