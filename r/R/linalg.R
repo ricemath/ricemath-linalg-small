@@ -66,3 +66,194 @@ rank <- function(a, rows, columns) {
 rref <- function(a, rows, columns) {
   .compute(5L, a, .dimension(rows, "rows"), .dimension(columns, "columns"))
 }
+
+# One shared path to the C library for the 18 exact matrix functions.
+# Fractions are lists with numerators and denominators as decimal strings.
+.space <- function(op, a, rows, columns, capacity, b = character(), x = NULL, param = 0) {
+  if (!is.null(x) && (!is.list(x) || is.null(x$numerators) || is.null(x$denominators))) {
+    stop("x: use a list with numerators and denominators", call. = FALSE)
+  }
+  if (capacity > 2^24) stop("out: size does not fit", call. = FALSE)
+  xn <- if (is.null(x)) character() else .entries(x$numerators, "x")
+  xd <- if (is.null(x)) character() else .entries(x$denominators, "x")
+  .Call(C_rm_space, as.integer(op), .entries(a, "a"), rows, columns, .entries(b, "b"),
+        xn, xd, .entries(param, "param"), as.integer(capacity))
+}
+
+.fractions <- function(r, keep = seq_along(r$numerators)) {
+  list(numerators = r$numerators[keep], denominators = r$denominators[keep])
+}
+
+.square <- function(op, a, n, capacity = n * n, param = 0) {
+  n <- .dimension(n, "n")
+  .space(op, a, n, n, capacity, param = param)
+}
+
+#' Exact inverse of a square matrix, as fractions in row order.
+#' Errors report a matrix that is not square, a singular matrix or overflow.
+#' @examples inverse(c(2, 1, 5, 3), 2)
+inverse <- function(a, n) {
+  n <- .dimension(n, "n")
+  .fractions(.space(0L, a, n, n, n * n))
+}
+
+#' Exact inverse and determinant of a square matrix.
+#' Errors report a matrix that is not square, a singular matrix or overflow.
+#' @examples inverse_with_determinant(c(2, 0, 0, 2), 2)
+inverse_with_determinant <- function(a, n) {
+  n <- .dimension(n, "n")
+  r <- .space(1L, a, n, n, n * n + 1)
+  last <- length(r$numerators)
+  list(inverse = .fractions(r, seq_len(last - 1L)), determinant = r$numerators[last])
+}
+
+#' A square matrix to an integer power. A negative power uses the inverse.
+#' Errors report a matrix that is not square, a singular matrix or overflow.
+#' @examples matrix_power(c(1, 1, 0, 1), 2, 2)
+matrix_power <- function(a, n, power) {
+  n <- .dimension(n, "n")
+  .fractions(.space(2L, a, n, n, n * n, param = power))
+}
+
+#' Trace of a square matrix, as a decimal string.
+#' Errors report a matrix that is not square or overflow.
+#' @examples trace(c(1, 2, 3, 4), 2)
+trace <- function(a, n) {
+  n <- .dimension(n, "n")
+  .space(3L, a, n, n, 1)$numerators
+}
+
+#' Transpose of a matrix, as decimal strings in row order.
+#' Errors report a wrong length.
+#' @examples transpose(c(1, 2, 3, 4, 5, 6), 2, 3)
+transpose <- function(a, rows, columns) {
+  rows <- .dimension(rows, "rows")
+  columns <- .dimension(columns, "columns")
+  .space(4L, a, rows, columns, rows * columns)$numerators
+}
+
+#' Product of a rows by k matrix and a k by columns matrix, as decimal strings.
+#' Errors report a wrong length or overflow.
+#' @examples multiply(c(1, 2), 1, 2, c(3, 4), 1)
+multiply <- function(a, rows, k, b, columns) {
+  rows <- .dimension(rows, "rows")
+  k <- .dimension(k, "k")
+  columns <- .dimension(columns, "columns")
+  .space(5L, a, rows, k, rows * columns, b = b, param = columns)$numerators
+}
+
+#' The n by n identity matrix, as decimal strings in row order.
+#' Errors report a negative dimension.
+#' @examples identity(2)
+identity <- function(n) {
+  n <- .dimension(n, "n")
+  .space(6L, character(), 0L, 0L, n * n, param = n)$numerators
+}
+
+#' TRUE when a square matrix equals its transpose.
+#' Errors report a matrix that is not square.
+#' @examples is_symmetric(c(1, 2, 2, 1), 2)
+is_symmetric <- function(a, n) {
+  n <- .dimension(n, "n")
+  .space(7L, a, n, n, 0)$count == 1L
+}
+
+#' TRUE when a square matrix is symmetric and positive definite, tested exactly.
+#' Errors report a matrix that is not square or overflow.
+#' @examples is_positive_definite_exact(c(2, 0, 0, 2), 2)
+is_positive_definite_exact <- function(a, n) {
+  n <- .dimension(n, "n")
+  .space(8L, a, n, n, 0)$count == 1L
+}
+
+#' Basis of the null space: fractions of the basis vectors in row order, and the nullity.
+#' Errors report a wrong length or overflow.
+#' @examples nullspace(c(1, 1), 1, 2)
+nullspace <- function(a, rows, columns) {
+  rows <- .dimension(rows, "rows")
+  columns <- .dimension(columns, "columns")
+  r <- .space(9L, a, rows, columns, columns * columns)
+  c(.fractions(r), list(nullity = r$count))
+}
+
+#' Null space basis of whole numbers with no common factor in a vector, and the nullity.
+#' Errors report a wrong length or overflow.
+#' @examples nullspace_integer(c(1, 1), 1, 2)
+nullspace_integer <- function(a, rows, columns) {
+  rows <- .dimension(rows, "rows")
+  columns <- .dimension(columns, "columns")
+  r <- .space(10L, a, rows, columns, columns * columns)
+  list(basis = r$numerators, nullity = r$count)
+}
+
+#' Pivot columns of a matrix as a basis of its column space, and the rank.
+#' Errors report a wrong length or overflow.
+#' @examples column_space(c(1, 2, 2, 4), 2, 2)
+column_space <- function(a, rows, columns) {
+  rows <- .dimension(rows, "rows")
+  columns <- .dimension(columns, "columns")
+  r <- .space(11L, a, rows, columns, rows * columns)
+  list(basis = r$numerators, rank = r$count)
+}
+
+#' Nonzero rows of the reduced row echelon form as a basis of the row space, and the rank.
+#' Errors report a wrong length or overflow.
+#' @examples row_space(c(1, 2, 2, 4), 2, 2)
+row_space <- function(a, rows, columns) {
+  rows <- .dimension(rows, "rows")
+  columns <- .dimension(columns, "columns")
+  r <- .space(12L, a, rows, columns, rows * columns)
+  c(.fractions(r), list(rank = r$count))
+}
+
+#' Rank and nullity of a matrix.
+#' Errors report a wrong length or overflow.
+#' @examples rank_nullity(c(1, 2, 2, 4), 2, 2)
+rank_nullity <- function(a, rows, columns) {
+  rows <- .dimension(rows, "rows")
+  columns <- .dimension(columns, "columns")
+  r <- .space(13L, a, rows, columns, 1)
+  list(rank = r$count, nullity = as.integer(r$numerators))
+}
+
+#' All solutions of A x = b: a particular solution and a null space basis, or NULL.
+#' Errors report a wrong length or overflow. NULL means that the system has no solution.
+#' @examples solve_general(c(2), 1, 1, c(3))
+solve_general <- function(a, rows, columns, b) {
+  rows <- .dimension(rows, "rows")
+  columns <- .dimension(columns, "columns")
+  r <- .space(14L, a, rows, columns, columns + columns * columns, b = b)
+  if (r$count == 0L) return(NULL)
+  list(particular = .fractions(r, seq_len(columns)),
+       basis = .fractions(r, seq_along(r$numerators)[-seq_len(columns)]))
+}
+
+#' Exact least-squares solution of A x = b for a matrix of full column rank.
+#' Errors report a rank that is not full, a wrong length or overflow.
+#' @examples least_squares_exact(c(1, 1), 2, 1, c(1, 3))
+least_squares_exact <- function(a, rows, columns, b) {
+  rows <- .dimension(rows, "rows")
+  columns <- .dimension(columns, "columns")
+  .fractions(.space(15L, a, rows, columns, columns, b = b))
+}
+
+#' Residual b - A x and its squared length. The list x has numerators and denominators.
+#' Errors report a wrong length or overflow.
+#' @examples residual_exact(c(1), 1, 1, c(3), list(numerators = "2", denominators = "1"))
+residual_exact <- function(a, rows, columns, b, x) {
+  rows <- .dimension(rows, "rows")
+  columns <- .dimension(columns, "columns")
+  r <- .space(16L, a, rows, columns, rows + 1, b = b, x = x)
+  last <- length(r$numerators)
+  list(residual = .fractions(r, seq_len(last - 1L)),
+       squared_norm = list(numerator = r$numerators[last], denominator = r$denominators[last]))
+}
+
+#' Exact matrix of the projection onto the column space, for full column rank.
+#' Errors report a rank that is not full, a wrong length or overflow.
+#' @examples projection_matrix(c(1, 0), 2, 1)
+projection_matrix <- function(a, rows, columns) {
+  rows <- .dimension(rows, "rows")
+  columns <- .dimension(columns, "columns")
+  .fractions(.space(17L, a, rows, columns, rows * rows))
+}
