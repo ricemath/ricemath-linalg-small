@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Platform tests: the Alpine job finds the one `.crate` file with star expansion on (`set -f` only wraps the `EXTRA_ARGS` split), and prints the reason before each `exit 1`. The emulated job registers QEMU emulators with `tonistiigi/binfmt` before the tests and checks for binfmt version 8 or later on s390x and powerpc64le. `tests/platform_emulator_workflow.rs` (excluded from the package) proves both.
+
 - Package tests: the gate and the platform run test the unpacked crate package, with no python3, node or git. The tests of the repository itself (`c_release_workflow`, `maven_workflow`, `nuget_workflow`, `platform_workflows`, `release_files`, `validation_report_coverage`, `bibliography`) are left out of the package and still run in `tools/gate.sh`.
 
 - Fortran, MATLAB, the Excel XLL and COBOL: add the 18 exact matrix functions (`inverse` to `projection_matrix`) over the C library, with fixture replay and error tests. The gate now fails when one of them is absent in these four folders.
