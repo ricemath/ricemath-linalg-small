@@ -131,7 +131,7 @@ Every method can report invalid input, a wrong length, or overflow.
 
 **Example:**
 
-```java
+```jshell
 System.out.println(LinalgSmall.determinant(new long[]{3, 8, 4, 6}, 2).value());
 ```
 
@@ -156,7 +156,7 @@ Output: `-14`.
 
 **Example:**
 
-```java
+```jshell
 System.out.println(LinalgSmall.characteristicPolynomial(new long[]{2}, 1).get(1).value());
 ```
 
@@ -182,7 +182,7 @@ Output: `-2`.
 
 **Example:**
 
-```java
+```jshell
 System.out.println(LinalgSmall.solve(new long[]{2}, 1, new long[]{3}).numerators().get(0).value());
 ```
 
@@ -207,7 +207,7 @@ Output: `3`.
 
 **Example:**
 
-```java
+```jshell
 System.out.println(LinalgSmall.adjugate(new long[]{2}, 1).get(0).value());
 ```
 
@@ -233,7 +233,7 @@ Output: `1`.
 
 **Example:**
 
-```java
+```jshell
 System.out.println(LinalgSmall.rank(new long[]{1, 2, 2, 4}, 2, 2));
 ```
 
@@ -259,7 +259,7 @@ Output: `1`.
 
 **Example:**
 
-```java
+```jshell
 System.out.println(LinalgSmall.rref(new long[]{1, 2}, 1, 2).rank());
 ```
 
@@ -284,7 +284,7 @@ Output: `1`.
 
 **Example:**
 
-```java
+```jshell
 System.out.println(LinalgSmall.inverse(new long[]{2, 1, 5, 3}, 2).get(0).numerator().value());
 ```
 
@@ -309,7 +309,7 @@ Output: `3`.
 
 **Example:**
 
-```java
+```jshell
 System.out.println(LinalgSmall.inverseWithDeterminant(new long[]{2, 0, 0, 2}, 2).determinant().value());
 ```
 
@@ -335,7 +335,7 @@ Output: `4`.
 
 **Example:**
 
-```java
+```jshell
 System.out.println(LinalgSmall.matrixPower(new long[]{1, 1, 0, 1}, 2, 2).get(1).numerator().value());
 ```
 
@@ -360,7 +360,7 @@ Output: `2`.
 
 **Example:**
 
-```java
+```jshell
 System.out.println(LinalgSmall.trace(new long[]{1, 2, 3, 4}, 2).value());
 ```
 
@@ -386,7 +386,7 @@ Output: `5`.
 
 **Example:**
 
-```java
+```jshell
 System.out.println(LinalgSmall.transpose(new long[]{1, 2, 3, 4, 5, 6}, 2, 3).get(1).value());
 ```
 
@@ -414,7 +414,7 @@ Output: `4`.
 
 **Example:**
 
-```java
+```jshell
 System.out.println(LinalgSmall.multiply(new long[]{1, 2}, 1, 2, new long[]{3, 4}, 1).get(0).value());
 ```
 
@@ -438,7 +438,7 @@ Output: `11`.
 
 **Example:**
 
-```java
+```jshell
 System.out.println(LinalgSmall.identity(2).get(0).value());
 ```
 
@@ -463,7 +463,7 @@ Output: `1`.
 
 **Example:**
 
-```java
+```jshell
 System.out.println(LinalgSmall.isSymmetric(new long[]{1, 2, 2, 1}, 2));
 ```
 
@@ -488,7 +488,7 @@ Output: `true`.
 
 **Example:**
 
-```java
+```jshell
 System.out.println(LinalgSmall.isPositiveDefiniteExact(new long[]{2, 0, 0, 2}, 2));
 ```
 
@@ -514,7 +514,7 @@ Output: `true`.
 
 **Example:**
 
-```java
+```jshell
 System.out.println(LinalgSmall.nullspace(new long[]{1, 1}, 1, 2).count());
 ```
 
@@ -540,7 +540,7 @@ Output: `1`.
 
 **Example:**
 
-```java
+```jshell
 System.out.println(LinalgSmall.nullspaceInteger(new long[]{1, 1}, 1, 2).values().get(0).numerator().value());
 ```
 
@@ -566,7 +566,7 @@ Output: `-1`.
 
 **Example:**
 
-```java
+```jshell
 System.out.println(LinalgSmall.columnSpace(new long[]{1, 2, 2, 4}, 2, 2).count());
 ```
 
@@ -592,7 +592,7 @@ Output: `1`.
 
 **Example:**
 
-```java
+```jshell
 System.out.println(LinalgSmall.rowSpace(new long[]{1, 2, 2, 4}, 2, 2).count());
 ```
 
@@ -618,7 +618,7 @@ Output: `1`.
 
 **Example:**
 
-```java
+```jshell
 System.out.println(LinalgSmall.rankNullity(new long[]{1, 2, 2, 4}, 2, 2).nullity());
 ```
 
@@ -645,7 +645,7 @@ Output: `1`.
 
 **Example:**
 
-```java
+```jshell
 System.out.println(LinalgSmall.solveGeneral(new long[]{2}, 1, 1, new long[]{3}).orElseThrow().particular().get(0).numerator().value());
 ```
 
@@ -672,7 +672,7 @@ Output: `3`.
 
 **Example:**
 
-```java
+```jshell
 System.out.println(LinalgSmall.leastSquaresExact(new long[]{1, 1}, 2, 1, new long[]{1, 3}).get(0).numerator().value());
 ```
 
@@ -700,7 +700,7 @@ Output: `2`.
 
 **Example:**
 
-```java
+```jshell
 var two = new LinalgSmall.Rational(new LinalgSmall.Integer128(2, 0), new LinalgSmall.Integer128(1, 0));
 System.out.println(LinalgSmall.residualExact(new long[]{1}, 1, 1, new long[]{3}, List.of(two)).squaredNorm().numerator().value());
 ```
@@ -727,7 +727,7 @@ Output: `1`.
 
 **Example:**
 
-```java
+```jshell
 System.out.println(LinalgSmall.projectionMatrix(new long[]{1, 0}, 2, 1).get(0).numerator().value());
 ```
 
