@@ -77,8 +77,8 @@ static void sp_fail(sp_counts *counts, const char *name, const char *why)
     }
 }
 
-static double rhs[SP_MAX];
-static double trial[2U * SP_MAX];
+static double sp_rhs[SP_MAX];
+static double sp_trial[2U * SP_MAX];
 
 // NOLINTNEXTLINE(readability-function-cognitive-complexity,readability-function-size): one flat replay of five fixture shapes
 static void sp_line(HMODULE xll, char *line, sp_counts *counts)
@@ -154,8 +154,8 @@ static void sp_line(HMODULE xll, char *line, sp_counts *counts)
     } udf = {entry};
     const XLOPER12 *answer = NULL;
     if (operation == 5) {
-        const size_t count = sp_numbers(args[3], ",", rhs);
-        make_matrix(&b, cells[1], rhs, (int)count, 1);
+        const size_t count = sp_numbers(args[3], ",", sp_rhs);
+        make_matrix(&b, cells[1], sp_rhs, (int)count, 1);
         answer = udf.pair(&a, (double)rows, (double)columns, &b);
     } else {
         answer = udf.plain(&a, (double)rows, (double)columns);
@@ -208,10 +208,10 @@ static void sp_line(HMODULE xll, char *line, sp_counts *counts)
             return;
         }
         for (size_t i = 0; i < solution; i++) {
-            trial[i] = num[i];
-            trial[solution + i] = den[i];
+            sp_trial[i] = num[i];
+            sp_trial[solution + i] = den[i];
         }
-        make_matrix(&x, cells[2], trial, 1, (int)(2U * solution));
+        make_matrix(&x, cells[2], sp_trial, 1, (int)(2U * solution));
         union {
             FARPROC found;
             sp_ax_fn udf;
