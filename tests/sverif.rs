@@ -140,7 +140,7 @@ fn f2_solve_overflows_before_the_result_does() {
     ];
     let (b, mut out) = ([-36, -41], [0_i128; 2]);
     let got = solve(&a, 2, &b, &mut [0; 6], &mut out);
-    // The oracle values are the `solve` row of tests/sverif/generated/fresh_points.tsv.
+    // The oracle values come from `reduce_rows` of tools/oracle/gen_fixtures.py (Fraction).
     assert_eq!(got, Ok(1_775_680_613_679_157_504_918_945_417_408_375_243));
     assert_eq!(
         out,
