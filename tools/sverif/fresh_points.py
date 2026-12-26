@@ -121,7 +121,10 @@ def main() -> None:
         a = draw(rng, n, 9)
         if n >= 2:
             m = [a[i * n:(i + 1) * n] for i in range(n)]
-            m[-1] = [x + y for x, y in zip(m[0], m[1], strict=True)]
+            if n > 2:
+                m[-1] = [x + y for x, y in zip(m[0], m[1], strict=True)]
+            else:
+                m[-1] = [2 * x for x in m[0]]
             flat = [x for r in m for x in r]
             add("determinant", n, n, flat, [], "", oracle.leibniz(m))
             red, piv = oracle.reduce_rows(m)

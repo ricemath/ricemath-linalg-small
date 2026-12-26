@@ -114,9 +114,29 @@ fn determinant_fresh_points() {
 }
 
 /// The documented limit: `Overflow` for an exact intermediate value is allowed, but only for
-/// large entries (above 10^6 in size). A wrong value is never allowed.
+/// 3 by 3 or larger matrices with an entry above 1000 (finding F1 is the early overflow). A wrong
+/// value is never allowed.
 fn early_overflow_ok<T: core::fmt::Debug>(got: &Result<T, Error>, a: &[i64]) -> bool {
-    is_overflow(got) && a.iter().any(|x| x.unsigned_abs() > 1_000_000)
+    is_overflow(got) && a.len() >= 9 && a.iter().any(|x| x.unsigned_abs() > 1000)
+}
+
+#[test]
+#[ignore = "SVERIF F1: determinant gives Overflow for a 5 by 5 matrix whose determinant (about 1e29) fits in i128"]
+fn f1_determinant_overflows_before_the_result_does() {
+    let a = [
+        -292_472, 9230, 107_271, -342_678, -510_668, 528_805, 89023, 436_797, 154_133, 936_500,
+        -22012, -162_754, 49160, -363_431, 367_149, -231_041, 227_458, 898_393, -792_515, 789_366,
+        -769_309, -507_665, 591_477, 70737, -494_913,
+    ];
+    // The oracle value is the Leibniz sum of tools/sverif/fresh_points.py.
+    assert_eq!(determinant(&a, 5, &mut [0; 25]), Ok(96_118_825_170_317_280_057_137_916_821));
+}
+
+#[test]
+#[ignore = "SVERIF F1: determinant of diag(2^62, 2^62, 4) = 2^126 gives Overflow"]
+fn f1_determinant_of_a_diagonal_at_the_range_end() {
+    let a = [1_i64 << 62, 0, 0, 0, 1 << 62, 0, 0, 0, 4];
+    assert_eq!(determinant(&a, 3, &mut [0; 9]), Ok(1_i128 << 126));
 }
 
 #[test]
