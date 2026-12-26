@@ -225,13 +225,14 @@ push @EXPORT_OK, @SPACE;
 
 sub _word_pair {
     my ($value) = @_;
-    return ( $value->{low}, $value->{high} ) if ref $value eq 'HASH';
+    return ( $value->{low},                   $value->{high} ) if ref $value eq 'HASH';
     return ( unpack( 'Q', pack 'q', $value ), $value < 0 ? -1 : 0 );
 }
 
 sub _fraction_bytes {
     my ($fractions) = @_;
-    return join q{}, map { pack 'QqQq', _word_pair( $_->{numerator} ), _word_pair( $_->{denominator} ) }
+    return join q{},
+        map { pack 'QqQq', _word_pair( $_->{numerator} ), _word_pair( $_->{denominator} ) }
         @{ $fractions // [] };
 }
 
@@ -240,8 +241,8 @@ sub _space_function {
     my $cname = "rm_python_$name";
     return $CODE{$cname} //= do {
         my @types = (
-            "${RECORD}Matrix)", "${RECORD}Input)", "${RECORD}Rationals)", 'sint64',
-            "${RECORD}Rationals)", 'opaque', $DETAIL_TYPE
+            "${RECORD}Matrix)",    "${RECORD}Input)", "${RECORD}Rationals)", 'sint64',
+            "${RECORD}Rationals)", 'opaque',          $DETAIL_TYPE
         );
         Math::RiceMath::LinalgSmall::FFI::ffi()->function( $cname => \@types => 'sint32' );
     };
@@ -267,17 +268,26 @@ sub _space {
     _space_capacity_check($capacity);
     my $keep   = [];
     my $matrix = _matrix_argument( $v, { keep => $keep } );
-    my $second = $v->{b} // [];
-    my $input  = _record( 'Input', data => _region( pack( 'q*', @{$second} ), $keep ), len => scalar @{$second} );
-    my $given  = $v->{x} // [];
-    my $x      = _record( 'Rationals', data => _region( _fraction_bytes($given), $keep ), len => scalar @{$given} );
-    my $out_at = _region( "\0" x ( 32 * $capacity + 1 ), $keep );
-    my $out    = _record( 'Rationals', data => $out_at, len => $capacity );
-    my $out_ix = $#{$keep};
-    my $counts = _region( "\0" x 16, $keep );
+    my $extra  = $v->{b} // [];
+    my $input  = _record(
+        'Input',
+        data => _region( pack( 'q*', @{$extra} ), $keep ),
+        len  => scalar @{$extra}
+    );
+    my $given = $v->{x} // [];
+    my $x     = _record(
+        'Rationals',
+        data => _region( _fraction_bytes($given), $keep ),
+        len  => scalar @{$given}
+    );
+    my $out_at   = _region( "\0" x ( 32 * $capacity + 1 ), $keep );
+    my $out      = _record( 'Rationals', data => $out_at, len => $capacity );
+    my $out_ix   = $#{$keep};
+    my $counts   = _region( "\0" x 16, $keep );
     my $count_ix = $#{$keep};
-    my $detail = _record('Detail');
-    my $status = _space_function($name)->( $matrix, $input, $x, $v->{param} // 0, $out, $counts, $detail );
+    my $detail   = _record('Detail');
+    my $status
+        = _space_function($name)->( $matrix, $input, $x, $v->{param} // 0, $out, $counts, $detail );
     _throw( $status, $detail ) if $status != 0;
     my ( $count, $written ) = unpack 'J2', $keep->[$count_ix];
     my $words = substr $keep->[$out_ix], 0, 32 * $written;
@@ -291,22 +301,23 @@ sub _whole {
 
 sub _square_space {
     my ( $name, $a, $n, $capacity, $param ) = @_;
-    return _space( $name, { a => $a, rows => $n, columns => $n, capacity => $capacity, param => $param } );
+    return _space( $name,
+        { a => $a, rows => $n, columns => $n, capacity => $capacity, param => $param } );
 }
 
 sub _rect_space {
-    my ( $name, $a, $rows, $columns, $capacity, %more ) = @_;
-    return _space( $name, { a => $a, rows => $rows, columns => $columns, capacity => $capacity, %more } );
+    my ( $name, $a, $rows, $columns, %more ) = @_;
+    return _space( $name, { a => $a, rows => $rows, columns => $columns, %more } );
 }
 
 sub inverse {
-    my ( $a, $n ) = @_;
+    my ( $a,    $n )      = @_;
     my ( undef, $values ) = _square_space( 'inverse', $a, $n, $n * $n );
     return $values;
 }
 
 sub inverse_with_determinant {
-    my ( $a, $n ) = @_;
+    my ( $a,    $n )      = @_;
     my ( undef, $values ) = _square_space( 'inverse_with_determinant', $a, $n, $n * $n + 1 );
     my $determinant = pop @{$values};
     return { inverse => $values, determinant => $determinant->{numerator} };
@@ -319,27 +330,32 @@ sub matrix_power {
 }
 
 sub trace {
-    my ( $a, $n ) = @_;
+    my ( $a,    $n )      = @_;
     my ( undef, $values ) = _square_space( 'trace', $a, $n, 1 );
     return $values->[0]{numerator};
 }
 
 sub transpose {
     my ( $a, $rows, $columns ) = @_;
-    my ( undef, $values ) = _rect_space( 'transpose', $a, $rows, $columns, $rows * $columns );
+    my ( undef, $values )
+        = _rect_space( 'transpose', $a, $rows, $columns, capacity => $rows * $columns );
     return _whole($values);
 }
 
 sub multiply {
     my ( $a, $rows, $k, $b, $columns ) = @_;
-    my ( undef, $values ) =
-        _rect_space( 'multiply', $a, $rows, $k, $rows * $columns, b => $b, param => $columns );
+    my ( undef, $values ) = _rect_space(
+        'multiply', $a, $rows, $k,
+        capacity => $rows * $columns,
+        b        => $b,
+        param    => $columns
+    );
     return _whole($values);
 }
 
 sub identity {
     my ($n) = @_;
-    my ( undef, $values ) = _rect_space( 'identity', [], 0, 0, $n * $n, param => $n );
+    my ( undef, $values ) = _rect_space( 'identity', [], 0, 0, capacity => $n * $n, param => $n );
     return _whole($values);
 }
 
@@ -357,38 +373,45 @@ sub is_positive_definite_exact {
 
 sub nullspace {
     my ( $a, $rows, $columns ) = @_;
-    my ( $count, $values ) = _rect_space( 'nullspace', $a, $rows, $columns, $columns * $columns );
+    my ( $count, $values )
+        = _rect_space( 'nullspace', $a, $rows, $columns, capacity => $columns * $columns );
     return { nullity => $count, out => $values };
 }
 
 sub nullspace_integer {
     my ( $a, $rows, $columns ) = @_;
-    my ( $count, $values ) = _rect_space( 'nullspace_integer', $a, $rows, $columns, $columns * $columns );
+    my ( $count, $values )
+        = _rect_space( 'nullspace_integer', $a, $rows, $columns, capacity => $columns * $columns );
     return { nullity => $count, out => _whole($values) };
 }
 
 sub column_space {
     my ( $a, $rows, $columns ) = @_;
-    my ( $count, $values ) = _rect_space( 'column_space', $a, $rows, $columns, $rows * $columns );
+    my ( $count, $values )
+        = _rect_space( 'column_space', $a, $rows, $columns, capacity => $rows * $columns );
     return { rank => $count, out => _whole($values) };
 }
 
 sub row_space {
     my ( $a, $rows, $columns ) = @_;
-    my ( $count, $values ) = _rect_space( 'row_space', $a, $rows, $columns, $rows * $columns );
+    my ( $count, $values )
+        = _rect_space( 'row_space', $a, $rows, $columns, capacity => $rows * $columns );
     return { rank => $count, out => $values };
 }
 
 sub rank_nullity {
     my ( $a, $rows, $columns ) = @_;
-    my ( $count, $values ) = _rect_space( 'rank_nullity', $a, $rows, $columns, 1 );
+    my ( $count, $values ) = _rect_space( 'rank_nullity', $a, $rows, $columns, capacity => 1 );
     return { rank => $count, nullity => $values->[0]{numerator}{low} };
 }
 
 sub solve_general {
     my ( $a, $rows, $columns, $b ) = @_;
-    my ( $count, $values ) =
-        _rect_space( 'solve_general', $a, $rows, $columns, $columns + $columns * $columns, b => $b );
+    my ( $count, $values ) = _rect_space(
+        'solve_general', $a, $rows, $columns,
+        capacity => $columns + $columns * $columns,
+        b        => $b
+    );
     return if $count == 0;
     my @all = @{$values};
     return { particular => [ splice @all, 0, $columns ], basis => \@all };
@@ -396,20 +419,27 @@ sub solve_general {
 
 sub least_squares_exact {
     my ( $a, $rows, $columns, $b ) = @_;
-    my ( undef, $values ) = _rect_space( 'least_squares_exact', $a, $rows, $columns, $columns, b => $b );
+    my ( undef, $values )
+        = _rect_space( 'least_squares_exact', $a, $rows, $columns, capacity => $columns, b => $b );
     return $values;
 }
 
 sub residual_exact {
     my ( $a, $rows, $columns, $b, $x ) = @_;
-    my ( undef, $values ) = _rect_space( 'residual_exact', $a, $rows, $columns, $rows + 1, b => $b, x => $x );
+    my ( undef, $values ) = _rect_space(
+        'residual_exact', $a, $rows, $columns,
+        capacity => $rows + 1,
+        b        => $b,
+        x        => $x
+    );
     my $norm = pop @{$values};
     return { residual => $values, squared_norm => $norm };
 }
 
 sub projection_matrix {
     my ( $a, $rows, $columns ) = @_;
-    my ( undef, $values ) = _rect_space( 'projection_matrix', $a, $rows, $columns, $rows * $rows );
+    my ( undef, $values )
+        = _rect_space( 'projection_matrix', $a, $rows, $columns, capacity => $rows * $rows );
     return $values;
 }
 

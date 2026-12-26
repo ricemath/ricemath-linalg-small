@@ -15,11 +15,14 @@ use Math::RiceMath::LinalgSmall qw(
 
 # Given tests/fixtures/spaces.tsv (read in place), when Perl calls C, then the exact results agree.
 # Each of the 18 functions also gets one invalid input.
-my $path = File::Spec->catfile( $FindBin::Bin, ( File::Spec->updir ) x 2, 'tests', 'fixtures', 'spaces.tsv' );
+my $path = File::Spec->catfile( $FindBin::Bin, ( File::Spec->updir ) x 2,
+    'tests', 'fixtures', 'spaces.tsv' );
 
 sub value_of {
     my ($integer) = @_;
-    return Math::BigInt->new( $integer->{high} )->blsft(64)->badd( Math::BigInt->new( $integer->{low} ) );
+    return Math::BigInt->new( $integer->{high} )
+        ->blsft(64)
+        ->badd( Math::BigInt->new( $integer->{low} ) );
 }
 
 sub text_of {
@@ -50,40 +53,54 @@ close $fh or croak "$path: $!";
 chomp @lines;
 splice @lines, 0, 2;
 
+my %CHECK = (
+    inverse => sub {
+        my ( $f, $error, $value ) = @_;
+        return if length $error;
+        return is( texts( inverse( numbers( $f->[1] ), $f->[0] ) ), $value, 'inverse' );
+    },
+    rank_nullity => sub {
+        my ( $f, undef, $value ) = @_;
+        my $r = rank_nullity( numbers( $f->[2] ), $f->[0], $f->[1] );
+        return is( "$r->{rank},$r->{nullity}", $value, 'rank_nullity' );
+    },
+    nullspace_integer => sub {
+        my ( $f, undef, $value ) = @_;
+        my $r = nullspace_integer( numbers( $f->[2] ), $f->[0], $f->[1] );
+        my @vectors
+            = map { whole( [ @{ $r->{out} }[ $_ * $f->[1] .. ( $_ + 1 ) * $f->[1] - 1 ] ] ) }
+            0 .. $r->{nullity} - 1;
+        return is( join( q{|}, map { texts($_) } @vectors ), $value, 'nullspace_integer' );
+    },
+    least_squares => sub {
+        my ( $f, $error, $value ) = @_;
+        my ( $a, $b ) = ( numbers( $f->[2] ), numbers( $f->[3] ) );
+        if ( length $error ) {
+            my $done = eval { least_squares_exact( $a, $f->[0], $f->[1], $b ); 1 };
+            return ok( !$done, 'least_squares error' );
+        }
+        my @want = split /[|]/xms, $value;
+        my $x    = least_squares_exact( $a, $f->[0], $f->[1], $b );
+        is( texts($x), $want[0], 'least_squares x' );
+        my $r = residual_exact( $a, $f->[0], $f->[1], $b, $x );
+        is( texts( $r->{residual} ), $want[1], 'residual' );
+        return is( text_of( $r->{squared_norm} ), $want[2], 'squared norm' );
+    },
+    positive_definite => sub {
+        my ( $f, undef, $value ) = @_;
+        return is(
+            is_positive_definite_exact( numbers( $f->[1] ), $f->[0] ),
+            $value eq 'true' ? 1 : 0,
+            'positive_definite'
+        );
+    },
+);
+
 my $rows = 0;
 for my $line (@lines) {
     my ( $name, $args, $error, $value ) = split /\t/xms, $line, -1;
-    my @f = split /;/xms, $args, -1;
-    if ( $name eq 'inverse' ) {
-        next if length $error;
-        is( texts( inverse( numbers( $f[1] ), $f[0] ) ), $value, "inverse $args" );
-    }
-    elsif ( $name eq 'rank_nullity' ) {
-        my $r = rank_nullity( numbers( $f[2] ), $f[0], $f[1] );
-        is( "$r->{rank},$r->{nullity}", $value, "rank_nullity $args" );
-    }
-    elsif ( $name eq 'nullspace_integer' ) {
-        my $r       = nullspace_integer( numbers( $f[2] ), $f[0], $f[1] );
-        my @vectors = map { whole( [ @{ $r->{out} }[ $_ * $f[1] .. ( $_ + 1 ) * $f[1] - 1 ] ] ) } 0 .. $r->{nullity} - 1;
-        is( join( q{|}, map { texts($_) } @vectors ), $value, "nullspace_integer $args" );
-    }
-    elsif ( $name eq 'least_squares' ) {
-        my ( $a, $b ) = ( numbers( $f[2] ), numbers( $f[3] ) );
-        if ( length $error ) {
-            ok( !eval { least_squares_exact( $a, $f[0], $f[1], $b ); 1 }, "least_squares error $args" );
-            next;
-        }
-        my @want = split /[|]/xms, $value;
-        my $x    = least_squares_exact( $a, $f[0], $f[1], $b );
-        is( texts($x), $want[0], "least_squares x $args" );
-        my $r = residual_exact( $a, $f[0], $f[1], $b, $x );
-        is( texts( $r->{residual} ), $want[1],             "residual $args" );
-        is( text_of( $r->{squared_norm} ), $want[2], "squared norm $args" );
-    }
-    elsif ( $name eq 'positive_definite' ) {
-        is( is_positive_definite_exact( numbers( $f[1] ), $f[0] ), $value eq 'true' ? 1 : 0, "positive_definite $args" );
-    }
-    else { croak "unknown fixture $name" }
+    my $check = $CHECK{$name} or croak "unknown fixture $name";
+    $check->( [ split /;/xms, $args, -1 ], $error, $value );
     $rows++;
 }
 ok( $rows > 100, 'spaces rows replayed' );
@@ -112,10 +129,11 @@ my %invalid  = (
 );
 is( scalar keys %invalid, 18, 'one invalid input for each of 18 functions' );
 for my $name ( sort keys %invalid ) {
-    my $error = eval { $invalid{$name}->(); 1 } ? undef : $@;
+    my $done  = eval { $invalid{$name}->(); 1 };
+    my $error = $done ? undef : $@;
     ok( defined $error && ref $error, "$name rejects invalid input" );
 }
 is( trace( [ 1, 2, 3, 4 ], 2 ), { low => 5, high => 0 }, 'trace example' );
-is( identity(2)->[0], { low => 1, high => 0 }, 'identity example' );
+is( identity(2)->[0],           { low => 1, high => 0 }, 'identity example' );
 
 done_testing;
