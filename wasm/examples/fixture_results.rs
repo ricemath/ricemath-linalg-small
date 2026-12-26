@@ -32,7 +32,7 @@
 
 use core::str::FromStr;
 use ricemath_linalg_small::{
-    Error, Ratio,
+    Error, Fraction,
     determinant::determinant,
     polynomial::characteristic_polynomial,
     rank, rref,
@@ -148,16 +148,13 @@ fn echelon(function: &str, args: &[&str]) -> Result<Ran, String> {
             skip: 0,
         });
     }
-    let one = Ratio {
-        numerator: 0,
-        denominator: 1,
-    };
+    let one = Fraction::ZERO;
     let mut out = vec![one; a.len()];
     let outcome = rref(&a, rows, columns, &mut out).map(|r| {
         let mut values = vec![widen(r)];
         for x in &out {
-            values.push(x.numerator);
-            values.push(x.denominator);
+            values.push(x.numer());
+            values.push(x.denom());
         }
         values
     });

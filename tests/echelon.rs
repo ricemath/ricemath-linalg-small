@@ -4,16 +4,13 @@
 mod common;
 
 use ricemath_linalg_small::Error;
-use ricemath_linalg_small::echelon::{Ratio, rank, rref};
+use ricemath_linalg_small::echelon::{Fraction, rank, rref};
 
 /// The integer or rational text in one fixture item.
 #[cfg(test)]
-fn ratio(text: &str) -> Ratio {
+fn ratio(text: &str) -> Fraction {
     let (n, d) = text.split_once('/').unwrap_or((text, "1"));
-    Ratio {
-        numerator: n.parse().unwrap(),
-        denominator: d.parse().unwrap(),
-    }
+    Fraction::new(n.parse().unwrap(), d.parse().unwrap()).unwrap()
 }
 
 #[test]
@@ -43,7 +40,7 @@ fn rref_replays_the_fixtures() {
         let a: Vec<i64> = common::list(row.args[2]);
         let mut out = vec![ratio("0"); a.len()];
         assert_eq!(row.error, "");
-        let expected: Vec<Ratio> = row.value.split(',').map(ratio).collect();
+        let expected: Vec<Fraction> = row.value.split(',').map(ratio).collect();
         assert_eq!(
             rref(&a, rows, columns, &mut out),
             rank(&a, rows, columns, &mut vec![0; a.len()])
@@ -63,16 +60,16 @@ fn gcd(mut a: i128, mut b: i128) -> i128 {
 
 /// Check pivot order, pivot columns, zero rows and canonical fractions.
 #[cfg(test)]
-fn check_form(out: &[Ratio], columns: usize, expected_rank: usize) {
+fn check_form(out: &[Fraction], columns: usize, expected_rank: usize) {
     let mut previous = None;
     let mut zero_seen = false;
     let mut found = 0;
     for row in out.chunks_exact(columns) {
         for x in row {
-            assert!(x.denominator > 0);
-            assert_eq!(gcd(x.numerator.abs(), x.denominator), 1);
+            assert!(x.denom() > 0);
+            assert_eq!(gcd(x.numer().abs(), x.denom()), 1);
         }
-        if let Some(c) = row.iter().position(|x| x.numerator != 0) {
+        if let Some(c) = row.iter().position(|x| x.numer() != 0) {
             assert!(!zero_seen);
             assert!(previous.is_none_or(|p| p < c));
             assert_eq!(row[c], ratio("1"));
@@ -122,9 +119,9 @@ fn rectangular_properties_and_idempotence() {
                     .flat_map(|row| {
                         let d = row
                             .iter()
-                            .fold(1, |d, x| d / gcd(d, x.denominator) * x.denominator);
+                            .fold(1, |d, x| d / gcd(d, x.denom()) * x.denom());
                         row.iter()
-                            .map(move |x| i64::try_from(x.numerator * (d / x.denominator)).unwrap())
+                            .map(move |x| i64::try_from(x.numer() * (d / x.denom())).unwrap())
                     })
                     .collect();
                 let mut twice = vec![ratio("0"); a.len()];
@@ -229,9 +226,6 @@ fn extreme_values_return_errors_without_panics() {
     assert_eq!(rref(&[i64::MIN, i64::MAX], 1, 2, &mut out), Ok(1));
     assert_eq!(
         out[1],
-        Ratio {
-            numerator: -i128::from(i64::MAX),
-            denominator: -i128::from(i64::MIN)
-        }
+        Fraction::new(-i128::from(i64::MAX), -i128::from(i64::MIN)).unwrap()
     );
 }

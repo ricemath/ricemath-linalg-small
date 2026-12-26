@@ -10,7 +10,7 @@ use super::{
 };
 use core::{mem, slice};
 use ricemath_linalg_small::{
-    Ratio,
+    Error, Fraction,
     inverse::{
         identity, inverse, inverse_with_determinant, is_positive_definite_exact, is_symmetric,
         matrix_power, multiply, trace, transpose,
@@ -52,20 +52,17 @@ struct Call {
     counts: *mut usize,
     op: Op,
 }
-const ZERO: Ratio = Ratio {
-    numerator: 0,
-    denominator: 1,
-};
+const ZERO: Fraction = Fraction::ZERO;
 fn whole(value: i128) -> Rational {
     Rational {
         numerator: value.into(),
         denominator: 1_i128.into(),
     }
 }
-fn ratio(value: Ratio) -> Rational {
+fn ratio(value: Fraction) -> Rational {
     Rational {
-        numerator: value.numerator.into(),
-        denominator: value.denominator.into(),
+        numerator: value.numer().into(),
+        denominator: value.denom().into(),
     }
 }
 fn wide(value: Integer) -> i128 {
@@ -74,7 +71,7 @@ fn wide(value: Integer) -> i128 {
 fn wholes<T: Into<i128> + Copy>(values: &[T]) -> Vec<Rational> {
     values.iter().map(|&v| whole(v.into())).collect()
 }
-fn ratios(values: &[Ratio]) -> Vec<Rational> {
+fn ratios(values: &[Fraction]) -> Vec<Rational> {
     values.iter().copied().map(ratio).collect()
 }
 fn size(a: usize, b: usize) -> Result<usize, Fault> {
@@ -236,15 +233,23 @@ fn compute(c: &Call) -> Result<Done, Fault> {
         Op::Residual => {
             // SAFETY: validated like the other inputs; the caller guarantees readable memory.
             let raw = unsafe { slice::from_raw_parts(c.x.data.cast_const(), c.x.len) };
-            let x: Vec<Ratio> = raw
+            // A pair that is not a fraction (zero denominator) fails like an overflow, after the
+            // length checks of the function.
+            let mut bad = false;
+            let x: Vec<Fraction> = raw
                 .iter()
-                .map(|v| Ratio {
-                    numerator: wide(v.numerator),
-                    denominator: wide(v.denominator),
+                .map(|v| {
+                    Fraction::new(wide(v.numerator), wide(v.denominator)).unwrap_or_else(|| {
+                        bad = true;
+                        ZERO
+                    })
                 })
                 .collect();
             let mut out = vec![ZERO; r];
             let norm = residual_exact(a, r, n, b, &x, &mut out)?;
+            if bad && r > 0 {
+                return Err(Error::Overflow { function: "rref" }.into());
+            }
             let mut all = ratios(&out);
             all.push(ratio(norm));
             (all, 0)

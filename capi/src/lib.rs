@@ -4,7 +4,7 @@
 pub mod spaces_api;
 use core::{mem, ptr, slice};
 use ricemath_linalg_small::{
-    Error, Ratio,
+    Error, Fraction,
     determinant::determinant,
     polynomial::characteristic_polynomial,
     rank, rref,
@@ -249,17 +249,14 @@ unsafe fn compute_rref(q: Request, a: &[i64]) -> Result<(), Fault> {
         storage(
             q.work,
             a.len(),
-            Ratio {
-                numerator: 0,
-                denominator: 1,
-            },
+            Fraction::ZERO,
         )
     }?;
     let value = rref(a, n, q.a.columns, stage)?;
     for (i, x) in stage.iter().enumerate() {
         let value = Rational {
-            numerator: x.numerator.into(),
-            denominator: x.denominator.into(),
+            numerator: x.numer().into(),
+            denominator: x.denom().into(),
         };
         // SAFETY: The output has enough entries and is disjoint from scratch and inputs.
         unsafe {

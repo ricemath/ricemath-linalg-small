@@ -1,7 +1,7 @@
 //! Named wasm exports for the JavaScript wrapper. No pointers cross this boundary.
 use core::cell::RefCell;
 use ricemath_linalg_small::{
-    Error, Ratio,
+    Error, Fraction,
     determinant::determinant,
     inverse as inv,
     polynomial::characteristic_polynomial,
@@ -50,10 +50,7 @@ impl State {
         if op == 5 {
             let mut out = buffer(
                 size,
-                Ratio {
-                    numerator: 0,
-                    denominator: 1,
-                },
+                Fraction::ZERO,
             )?;
             let pivots = rref(&self.a, rows, columns, &mut out)?;
             self.out = buffer(
@@ -69,7 +66,7 @@ impl State {
                 .out
                 .iter_mut()
                 .skip(1)
-                .zip(out.iter().flat_map(|r| [r.numerator, r.denominator]))
+                .zip(out.iter().flat_map(|r| [r.numer(), r.denom()]))
             {
                 *to = ratio;
             }
@@ -117,16 +114,13 @@ impl State {
 }
 
 /// The zero fraction, for work buffers.
-const ZERO: Ratio = Ratio {
-    numerator: 0,
-    denominator: 1,
-};
+const ZERO: Fraction = Fraction::ZERO;
 
 /// Flatten fractions to numerator and denominator pairs.
-fn pairs(values: &[Ratio]) -> Vec<i128> {
+fn pairs(values: &[Fraction]) -> Vec<i128> {
     values
         .iter()
-        .flat_map(|r| [r.numerator, r.denominator])
+        .flat_map(|r| [r.numer(), r.denom()])
         .collect()
 }
 
@@ -367,18 +361,26 @@ fn least_op(op: u32, args: &Args<'_>) -> Result<Vec<i128>, Error> {
                 return Err(length("b", need, b.len()));
             }
             let (rhs, xs) = b.split_at(rows);
-            let x: Vec<Ratio> = xs
+            // A pair that is not a fraction (zero denominator) fails like an overflow, after the
+            // length checks of the function.
+            let mut bad = false;
+            let x: Vec<Fraction> = xs
                 .as_chunks::<2>()
                 .0
                 .iter()
-                .map(|p| Ratio {
-                    numerator: i128::from(p[0]),
-                    denominator: i128::from(p[1]),
+                .map(|p| {
+                    Fraction::new(i128::from(p[0]), i128::from(p[1])).unwrap_or_else(|| {
+                        bad = true;
+                        ZERO
+                    })
                 })
                 .collect();
             let mut out = buffer(rows, ZERO)?;
             let norm = spaces::residual_exact(a, rows, columns, rhs, &x, &mut out)?;
-            let mut list = vec![norm.numerator, norm.denominator];
+            if bad && rows > 0 {
+                return Err(Error::Overflow { function: "rref" });
+            }
+            let mut list = vec![norm.numer(), norm.denom()];
             list.extend(pairs(&out));
             list
         }

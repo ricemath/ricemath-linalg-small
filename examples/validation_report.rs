@@ -18,7 +18,7 @@ mod common;
 use core::fmt::Write as _;
 use ricemath_linalg_small::Error;
 use ricemath_linalg_small::determinant::determinant;
-use ricemath_linalg_small::echelon::{Ratio, rank, rref};
+use ricemath_linalg_small::echelon::{Fraction, rank, rref};
 use ricemath_linalg_small::inverse::{inverse, is_positive_definite_exact};
 use ricemath_linalg_small::polynomial::characteristic_polynomial;
 use ricemath_linalg_small::solve::{adjugate, solve};
@@ -38,12 +38,10 @@ struct Record {
 }
 
 /// The integer or rational text in one fixture item.
-fn ratio(text: &str) -> Result<Ratio, String> {
+fn ratio(text: &str) -> Result<Fraction, String> {
     let (n, d) = text.split_once('/').unwrap_or((text, "1"));
-    Ok(Ratio {
-        numerator: n.parse().map_err(|_| format!("bad number {text}"))?,
-        denominator: d.parse().map_err(|_| format!("bad number {text}"))?,
-    })
+    let bad = || format!("bad number {text}");
+    Fraction::new(n.parse().map_err(|_| bad())?, d.parse().map_err(|_| bad())?).ok_or_else(bad)
 }
 
 /// Parse one item.
