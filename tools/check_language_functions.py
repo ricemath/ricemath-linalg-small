@@ -202,6 +202,33 @@ def run(root: Path, *, report_only: bool = False, open_langs: tuple[str, ...] = 
     return 1 if blocking(problems, open_langs) and not report_only else 0
 
 
+def _copy_tree(tree: Path, lang: str) -> None:
+    """Copy the header folder, docs and every language folder into tree."""
+    tree.mkdir()
+    names = {HEADER_DIR.split("/", 1)[0], "docs", lang, *LANGUAGES}
+    for d in sorted(names):
+        if (ROOT / d).is_dir():
+            shutil.copytree(ROOT / d, tree / d, ignore=shutil.ignore_patterns(*SKIP_DIRS))
+
+
+def _extra_cases(tree: Path, lang: str, funcs: list[str], known: set[str]) -> str:
+    """Bad exceptions and the open list; return an error text or an empty string."""
+    page = tree / COVERAGE
+    base = page.read_text()
+    cases = (
+        (f"| {lang} | {funcs[0]} | not written yet |", "bad reason"),
+        (f"| go | {funcs[1]} | other name |", "not necessary"),
+    )
+    for row, why in cases:
+        page.write_text(base + "\n" + row + "\n")
+        if not set(check(tree)[1]) - known:
+            return f"{why} did not fail"
+    sample = ["java: function `inverse` is absent", "matlab: function `trace` is absent"]
+    if blocking(sample, ("matlab",)) != sample[:1] or blocking(sample, ()) != sample:
+        return "the open list does not work"
+    return ""
+
+
 def self_test() -> int:
     """Copy the tree, remove one function from one folder: the check must name it."""
     funcs = header_functions(ROOT)
@@ -211,37 +238,18 @@ def self_test() -> int:
     lang, fn = "go", funcs[0]
     with tempfile.TemporaryDirectory() as tmp:
         tree = Path(tmp) / "tree"
-        tree.mkdir()
-        for d in (HEADER_DIR.split("/", 1)[0], "docs", lang):
-            shutil.copytree(ROOT / d, tree / d, ignore=shutil.ignore_patterns(*SKIP_DIRS))
-        for d in LANGUAGES:
-            if d != lang and (ROOT / d).is_dir():
-                shutil.copytree(ROOT / d, tree / d, ignore=shutil.ignore_patterns(*SKIP_DIRS))
+        _copy_tree(tree, lang)
         known = set(check(tree)[1])  # gaps that exist before the removal are not the test
         pat = re.compile(re.escape(fn).replace("_", "_?"), re.IGNORECASE)
         for f in (tree / lang).rglob("*"):
             if f.is_file() and f.suffix in LANGUAGES[lang][0]:
                 f.write_text(pat.sub("removed", f.read_text(errors="replace")))
-        problems = set(check(tree)[1]) - known
-        want = f"{lang}: function `{fn}` is absent"
-        if want not in problems:
+        if f"{lang}: function `{fn}` is absent" not in set(check(tree)[1]) - known:
             print(f"self-test: the check did not name {fn} in {lang}")
             return 1
-        # An exception with a bad reason and one that is not necessary must fail.
-        page = tree / COVERAGE
-        base = page.read_text()
-        cases = (
-            (f"| {lang} | {fn} | not written yet |", "bad reason"),
-            (f"| go | {funcs[1]} | other name |", "not necessary"),
-        )
-        for row, why in cases:
-            page.write_text(base + "\n" + row + "\n")
-            if not set(check(tree)[1]) - known:
-                print(f"self-test: {why} did not fail")
-                return 1
-        sample = ["java: function `inverse` is absent", "matlab: function `trace` is absent"]
-        if blocking(sample, ("matlab",)) != sample[:1] or blocking(sample, ()) != sample:
-            print("self-test: the open list does not work")
+        err = _extra_cases(tree, lang, funcs, known)
+        if err:
+            print(f"self-test: {err}")
             return 1
     print("self-test: ok")
     return 0
