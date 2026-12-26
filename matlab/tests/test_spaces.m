@@ -30,8 +30,8 @@ end
 %!endfunction
 
 %!function rows = fixture_rows(name)
-%!  here = fileparts(mfilename('fullpath'));
-%!  path = fullfile(here, '..', '..', 'tests', 'fixtures', 'spaces.tsv');
+%!  % Read in place; the gate runs from the repository root.
+%!  path = fullfile(pwd, 'tests', 'fixtures', 'spaces.tsv');
 %!  lines = strsplit(fileread(path), "\n");
 %!  rows = {};
 %!  for k = 3:numel(lines)
@@ -42,13 +42,23 @@ end
 %!  end
 %!endfunction
 
+%!function bad = fails(call)
+%!  % True when the call throws the kind invalid_input.
+%!  bad = false;
+%!  try
+%!    call();
+%!  catch caught
+%!    bad = strcmp(caught.identifier, 'ricemath:linalgsmall:invalid_input');
+%!  end
+%!endfunction
+
 %!function m = to_matrix(text, rows, columns)
 %!  m = reshape(str2double(strsplit(text, ',')), columns, rows).';
 %!endfunction
 
 %!function want = expected(text)
 %!  text = strrep(text, '|', ',');
-%!  want = {};
+%!  want = cell(1, 0);
 %!  if ~isempty(text)
 %!    want = strsplit(text, ',');
 %!  end
@@ -62,7 +72,7 @@ end
 %!   a = strsplit(f{2}, ';');
 %!   n = str2double(a{1});
 %!   if ~isempty(f{3})
-%!     assert(@() ricemath.linalgsmall.inverse(to_matrix(a{2}, n, n)), 'ricemath:linalgsmall:invalid_input', 'singular');
+%!     assert(fails(@() ricemath.linalgsmall.inverse(to_matrix(a{2}, n, n))));
 %!   else
 %!     r = ricemath.linalgsmall.inverse(to_matrix(a{2}, n, n));
 %!     assert(fractions(r), expected(f{4}));
@@ -106,50 +116,50 @@ end
 %!   m = to_matrix(a{3}, str2double(a{1}), str2double(a{2}));
 %!   b = str2double(strsplit(a{4}, ',')).';
 %!   if ~isempty(f{3})
-%!     assert(@() ricemath.linalgsmall.least_squares_exact(m, b), 'ricemath:linalgsmall:invalid_input', 'rank deficient');
+%!     assert(fails(@() ricemath.linalgsmall.least_squares_exact(m, b)));
 %!   else
 %!     x = ricemath.linalgsmall.least_squares_exact(m, b);
 %!     xs = fractions(x);
-%!     xn = x.out.numerator.low;
-%!     xd = x.out.denominator.low;
+%!     xn = typecast(x.out.numerator.low(:), 'int64');
+%!     xd = typecast(x.out.denominator.low(:), 'int64');
 %!     res = ricemath.linalgsmall.residual_exact(m, b, double(xn(:)), double(xd(:)));
 %!     assert([xs fractions(res)], expected(f{4}));
 %!   end
 %! end
 
-%!error <> ricemath.linalgsmall.inverse([1 2 3]);
+%!error ricemath.linalgsmall.inverse([1 2 3]);
 
-%!error <> ricemath.linalgsmall.inverse_with_determinant([1 2 3]);
+%!error ricemath.linalgsmall.inverse_with_determinant([1 2 3]);
 
-%!error <> ricemath.linalgsmall.matrix_power([1 2 3], 2);
+%!error ricemath.linalgsmall.matrix_power([1 2 3], 2);
 
-%!error <> ricemath.linalgsmall.trace([1 2 3]);
+%!error ricemath.linalgsmall.trace([1 2 3]);
 
-%!error <> ricemath.linalgsmall.transpose([1 2 3 4]);
+%!error ricemath.linalgsmall.transpose([1.5]);
 
-%!error <> ricemath.linalgsmall.multiply([1 2], [1 2 3]);
+%!error ricemath.linalgsmall.multiply([1 2], [1 2 3]);
 
-%!error <> ricemath.linalgsmall.identity(-1);
+%!error ricemath.linalgsmall.identity(-1);
 
-%!error <> ricemath.linalgsmall.is_symmetric([1 2 3]);
+%!error ricemath.linalgsmall.is_symmetric([1 2 3]);
 
-%!error <> ricemath.linalgsmall.is_positive_definite_exact([1 2 3]);
+%!error ricemath.linalgsmall.is_positive_definite_exact([1 2 3]);
 
-%!error <> ricemath.linalgsmall.nullspace([1 2; 3 4], 1);
+%!error ricemath.linalgsmall.nullspace([1.5]);
 
-%!error <> ricemath.linalgsmall.nullspace_integer({1});
+%!error ricemath.linalgsmall.nullspace_integer({1});
 
-%!error <> ricemath.linalgsmall.column_space([1 2], 1);
+%!error ricemath.linalgsmall.column_space([1.5]);
 
-%!error <> ricemath.linalgsmall.row_space(1, 2);
+%!error ricemath.linalgsmall.row_space([1.5]);
 
-%!error <> ricemath.linalgsmall.rank_nullity('a');
+%!error ricemath.linalgsmall.rank_nullity([1.5]);
 
-%!error <> ricemath.linalgsmall.solve_general([1 2; 3 4], [1 2 3]);
+%!error ricemath.linalgsmall.solve_general([1 2; 3 4], [1 2 3]);
 
-%!error <> ricemath.linalgsmall.least_squares_exact([1 2; 3 4], [1 2 3]);
+%!error ricemath.linalgsmall.least_squares_exact([1 2; 3 4], [1 2 3]);
 
-%!error <> ricemath.linalgsmall.residual_exact([1 2; 3 4], [1 2], [1], [1 1]);
+%!error ricemath.linalgsmall.residual_exact([1 2; 3 4], [1 2], [1], [1 1]);
 
-%!error <> ricemath.linalgsmall.projection_matrix({2});
+%!error ricemath.linalgsmall.projection_matrix({2});
 
