@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Check the vendored number crate against its SNAPSHOT file (standard library only).
 
 Usage: check_core_snapshot.py [folder]   (default: vendor/generated/num-core)
@@ -7,41 +6,40 @@ Usage: check_core_snapshot.py [folder]   (default: vendor/generated/num-core)
 Each `file <sha256> <path>` line of SNAPSHOT must match one regular file. A missing, extra,
 changed or linked file fails the check and the message names the file.
 """
+
 import hashlib
-import os
 import shutil
 import sys
+from pathlib import Path
 
-DEFAULT = "vendor/generated/num-core"
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = Path(__file__).resolve().parent.parent
+DEFAULT = ROOT / "vendor" / "generated" / "num-core"
 
 
-def listed(folder):
-    """The (digest, path) pairs of the SNAPSHOT file."""
+def listed(folder: Path) -> list[tuple[str, str]]:
+    """Return the (digest, path) pairs of the SNAPSHOT file."""
     pairs = []
-    with open(os.path.join(folder, "SNAPSHOT"), encoding="utf-8") as handle:
-        for line in handle:
-            parts = line.rstrip("\n").split(" ", 2)
-            if parts[0] == "file" and len(parts) == 3:
-                pairs.append((parts[1], parts[2]))
+    for line in (folder / "SNAPSHOT").read_text(encoding="utf-8").splitlines():
+        parts = line.split(" ", 2)
+        if parts[0] == "file" and len(parts) == 3:
+            pairs.append((parts[1], parts[2]))
     return pairs
 
 
-def present(folder):
-    """Every path below the folder, except SNAPSHOT, as a relative path."""
-    found = set()
-    for here, dirs, files in os.walk(folder):
-        for name in dirs + files:
-            full = os.path.join(here, name)
-            if os.path.islink(full) or not os.path.isdir(full):
-                found.add(os.path.relpath(full, folder))
+def present(folder: Path) -> set[str]:
+    """Return every path below the folder, except SNAPSHOT, relative to the folder."""
+    found = {
+        str(full.relative_to(folder))
+        for full in folder.rglob("*")
+        if full.is_symlink() or not full.is_dir()
+    }
     found.discard("SNAPSHOT")
     return found
 
 
-def check(folder):
-    """The list of problems; empty when the folder matches."""
-    problems = []
+def check(folder: Path) -> list[str]:
+    """Return the problems of the folder; the list is empty when it matches."""
+    problems: list[str] = []
     try:
         pairs = listed(folder)
     except OSError as error:
@@ -49,72 +47,68 @@ def check(folder):
     names = set()
     for digest, path in pairs:
         names.add(path)
-        full = os.path.join(folder, path)
-        if os.path.islink(full):
+        full = folder / path
+        if full.is_symlink():
             problems.append(f"{path}: is a link")
-        elif not os.path.isfile(full):
+        elif not full.is_file():
             problems.append(f"{path}: missing")
-        else:
-            with open(full, "rb") as handle:
-                if hashlib.sha256(handle.read()).hexdigest() != digest:
-                    problems.append(f"{path}: changed")
-    for path in sorted(present(folder) - names):
-        problems.append(f"{path}: extra")
+        elif hashlib.sha256(full.read_bytes()).hexdigest() != digest:
+            problems.append(f"{path}: changed")
+    problems.extend(f"{path}: extra" for path in sorted(present(folder) - names))
     return problems
 
 
-def self_test():
-    """Run the check on copies below target/."""
-    base = os.path.join(ROOT, "target", "check_core_snapshot_selftest")
+def self_test() -> str:
+    """Run the check on copies below target/; return an error text or an empty text."""
+    base = ROOT / "target" / "check_core_snapshot_selftest"
     shutil.rmtree(base, ignore_errors=True)
-    source = os.path.join(ROOT, DEFAULT)
 
-    def fresh(name):
-        copy = os.path.join(base, name)
-        shutil.copytree(source, copy)
+    def fresh(name: str) -> Path:
+        copy = base / name
+        shutil.copytree(DEFAULT, copy)
         return copy
 
+    result = ""
     if check(fresh("good")):
-        return "a good copy failed"
+        result = "a good copy failed"
     changed = fresh("changed")
-    with open(os.path.join(changed, "src", "fraction.rs"), "ab") as handle:
+    with (changed / "src" / "fraction.rs").open("ab") as handle:
         handle.write(b" ")
     if check(changed) != ["src/fraction.rs: changed"]:
-        return "a changed byte was not named"
+        result = "a changed byte was not named"
     missing = fresh("missing")
-    os.remove(os.path.join(missing, "NOTICE"))
+    (missing / "NOTICE").unlink()
     if check(missing) != ["NOTICE: missing"]:
-        return "a missing file was not named"
+        result = "a missing file was not named"
     extra = fresh("extra")
-    with open(os.path.join(extra, "src", "new.rs"), "w", encoding="utf-8") as handle:
-        handle.write("x")
+    (extra / "src" / "new.rs").write_text("x", encoding="utf-8")
     if check(extra) != ["src/new.rs: extra"]:
-        return "an extra file was not named"
+        result = "an extra file was not named"
     linked = fresh("linked")
-    target = os.path.join(linked, "NOTICE")
-    os.remove(target)
-    os.symlink(os.path.join(linked, "LICENSE-MIT"), target)
+    (linked / "NOTICE").unlink()
+    (linked / "NOTICE").symlink_to(linked / "LICENSE-MIT")
     if check(linked) != ["NOTICE: is a link"]:
-        return "a link was not named"
+        result = "a link was not named"
     shutil.rmtree(base, ignore_errors=True)
-    return ""
+    return result
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
+    """Run the check or the self-test; return the exit code."""
     if argv[1:] == ["--self-test"]:
         error = self_test()
         if error:
-            print(f"self-test failed: {error}")
+            sys.stdout.write(f"self-test failed: {error}\n")
             return 1
-        print("check_core_snapshot self-test ok")
+        sys.stdout.write("check_core_snapshot self-test ok\n")
         return 0
-    folder = argv[1] if len(argv) > 1 else os.path.join(ROOT, DEFAULT)
+    folder = Path(argv[1]) if len(argv) > 1 else DEFAULT
     problems = check(folder)
     for problem in problems:
-        print(problem)
+        sys.stdout.write(problem + "\n")
     if problems:
         return 1
-    print("vendor snapshot ok")
+    sys.stdout.write("vendor snapshot ok\n")
     return 0
 
 

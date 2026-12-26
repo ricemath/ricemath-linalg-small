@@ -68,6 +68,20 @@ fn ratio(value: Fraction) -> Rational {
 fn wide(value: Integer) -> i128 {
     (i128::from(value.high) << 64) | i128::from(value.low)
 }
+/// The fractions of the pairs, and whether a pair was not a fraction (a zero denominator).
+fn fractions(raw: &[Rational]) -> (Vec<Fraction>, bool) {
+    let mut bad = false;
+    let x = raw
+        .iter()
+        .map(|v| {
+            Fraction::new(wide(v.numerator), wide(v.denominator)).unwrap_or_else(|| {
+                bad = true;
+                ZERO
+            })
+        })
+        .collect();
+    (x, bad)
+}
 fn wholes<T: Into<i128> + Copy>(values: &[T]) -> Vec<Rational> {
     values.iter().map(|&v| whole(v.into())).collect()
 }
@@ -233,18 +247,7 @@ fn compute(c: &Call) -> Result<Done, Fault> {
         Op::Residual => {
             // SAFETY: validated like the other inputs; the caller guarantees readable memory.
             let raw = unsafe { slice::from_raw_parts(c.x.data.cast_const(), c.x.len) };
-            // A pair that is not a fraction (zero denominator) fails like an overflow, after the
-            // length checks of the function.
-            let mut bad = false;
-            let x: Vec<Fraction> = raw
-                .iter()
-                .map(|v| {
-                    Fraction::new(wide(v.numerator), wide(v.denominator)).unwrap_or_else(|| {
-                        bad = true;
-                        ZERO
-                    })
-                })
-                .collect();
+            let (x, bad) = fractions(raw);
             let mut out = vec![ZERO; r];
             let norm = residual_exact(a, r, n, b, &x, &mut out)?;
             if bad && r > 0 {

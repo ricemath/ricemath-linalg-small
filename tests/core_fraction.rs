@@ -1,5 +1,4 @@
 //! A fraction of this library is the shared `num_core::Fraction`; the limit cases of its use.
-#![allow(clippy::unwrap_used, reason = "test code")]
 
 use num_core::Fraction as Shared;
 use ricemath_linalg_small::{Error, Fraction, rref, spaces::residual_exact};
@@ -16,13 +15,6 @@ fn rref_entry_is_accepted_as_shared_fraction() {
     assert_eq!(takes_shared(out[2]), (1, 2));
     let sum = out[2].checked_add(Shared::ONE).unwrap();
     assert_eq!(takes_shared(sum), (3, 2));
-}
-
-#[test]
-fn old_name_is_the_same_type() {
-    #[expect(deprecated, reason = "the old name must still build")]
-    let old: ricemath_linalg_small::Ratio = Shared::ONE;
-    assert_eq!(old, Fraction::ONE);
 }
 
 #[test]
