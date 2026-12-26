@@ -46,7 +46,7 @@ func marked(src string) (parts, output []string) {
 }
 
 func TestDocsGoHoldsTheExample(t *testing.T) {
-	doc := readText(t, "docs/go.md")
+	doc := readText(t, "go/README.md")
 	parts, output := marked(readText(t, "go/example_test.go"))
 	if len(parts) != 2 {
 		t.Fatalf("marked parts: %d, want 2", len(parts))
@@ -63,39 +63,39 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 			found = found || strings.Contains(b, p)
 		}
 		if !found {
-			t.Errorf("no go block of docs/go.md holds this code:\n%s", p)
+			t.Errorf("no go block of go/README.md holds this code:\n%s", p)
 		}
 	}
 	_, after, ok := strings.Cut(doc, expectedMarker)
 	if !ok {
-		t.Fatalf("docs/go.md has no line %q", expectedMarker)
+		t.Fatalf("go/README.md has no line %q", expectedMarker)
 	}
 	_, body, _ := strings.Cut(after, "```text\n")
 	body, _, _ = strings.Cut(body, "```")
 	got := strings.Split(strings.TrimRight(body, "\n"), "\n")
 	for i, want := range output {
 		if i >= len(got) {
-			t.Fatalf("output line %d missing in docs/go.md: %q", i+1, want)
+			t.Fatalf("output line %d missing in go/README.md: %q", i+1, want)
 		}
 		if got[i] != want {
-			t.Errorf("output line %d: docs/go.md has %q, example has %q", i+1, got[i], want)
+			t.Errorf("output line %d: go/README.md has %q, example has %q", i+1, got[i], want)
 		}
 	}
 	if len(got) != len(output) {
-		t.Errorf("docs/go.md has %d output lines, example has %d", len(got), len(output))
+		t.Errorf("go/README.md has %d output lines, example has %d", len(got), len(output))
 	}
 }
 
 func TestDocsGoNamesEveryFunction(t *testing.T) {
-	doc := readText(t, "docs/go.md")
+	doc := readText(t, "go/README.md")
 	for name := range goFunctions {
 		if !strings.Contains(doc, "`"+name+"`") {
-			t.Errorf("docs/go.md does not name the Rust function %s", name)
+			t.Errorf("go/README.md does not name the Rust function %s", name)
 		}
 	}
 	for _, name := range []string{"Determinant", "Solve", "Adjugate", "Rank", "Rref", "CharacteristicPolynomial"} {
 		if !strings.Contains(doc, "`"+name+"`") {
-			t.Errorf("docs/go.md does not name the Go function %s", name)
+			t.Errorf("go/README.md does not name the Go function %s", name)
 		}
 	}
 }

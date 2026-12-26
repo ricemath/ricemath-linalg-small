@@ -1,6 +1,6 @@
 # ricemath-linalg-small
 
-Languages: [Rust](docs/pages/functions.md) | [C](docs/c-api.md) | [JavaScript and TypeScript](wasm/js/README.md) | [Python](python/README.md) | [R](r/README.md) | [Java](java/README.md) | [C# and .NET](csharp/README.md) | [COBOL](cobol/README.md)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-linalg-small/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-linalg-small/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-linalg-small/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-linalg-small/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-linalg-small/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-linalg-small/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-linalg-small/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-linalg-small/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-linalg-small/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-linalg-small/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-linalg-small/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-linalg-small/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-linalg-small/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-linalg-small/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-linalg-small/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-linalg-small/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-linalg-small/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-linalg-small/blob/main/docs/pages/under-construction.md#vb)
 
 This library does exact arithmetic on small tables of whole numbers, called [matrices](https://en.wikipedia.org/wiki/Matrix_(mathematics)). It gives exact answers: it never rounds, it needs no heap memory, and it works in `no_std` code.
 
@@ -15,19 +15,33 @@ This library does exact arithmetic on small tables of whole numbers, called [mat
 
 The [functions page](docs/pages/functions.md) explains each function in plain words, with words to know, a map of how the functions fit together and drawings.
 
-## Status
+## Install
 
-Started. Nothing is published. `PLAN.md` lists the functions that follow.
+```text
+cargo add ricemath-linalg-small
+```
 
-## Example
+## Quick start
 
 ```rust
 use ricemath_linalg_small::determinant::determinant;
-let mut work = [0; 4];
-assert_eq!(determinant(&[3, 8, 4, 6], 2, &mut work), Ok(-14));
+
+fn main() {
+    let mut work = [0; 4];
+    let value = determinant(&[3, 8, 4, 6], 2, &mut work);
+    println!("{value:?}");
+}
+```
+
+It prints:
+
+```text
+Ok(-14)
 ```
 
 ## Functions
+
+See [the functions page](docs/pages/functions.md) for each function in plain words.
 
 - `determinant::determinant`
 - `solve::solve`, `solve::adjugate`
@@ -64,7 +78,7 @@ See [the Java guide](java/README.md) for setup, all six functions and errors.
 The gate needs JDK 22 or later (`javac`, `java`, and `javadoc`).
 It compiles with all warnings as errors and replays the fixtures with four threads.
 
-A pure Go port of every function is in `go/` (package `linalgsmall`, standard library only); see [docs/go.md](docs/go.md).
+A pure Go port of every function is in `go/` (package `linalgsmall`, standard library only); see [the Go guide](go/README.md).
 
 - The MATLAB and Octave functions (`ricemath.linalgsmall`) call the C library through one MEX file; see [docs/matlab.md](docs/matlab.md).
 - [Excel XLL](docs/excel-xll.md)
@@ -80,3 +94,14 @@ The gate requires `cobc`. It builds the binding and replays the fixtures.
 A native Ada 2022 port of every function is in `ada/` (crate `ricemath_linalg_small`); see [docs/ada.md](docs/ada.md).
 
 The Perl dist is in `perl/`, as `Math::RiceMath::LinalgSmall`. See [docs/perl.md](docs/perl.md) for setup, all six functions and errors.
+
+## Release notes
+
+The [change log](https://github.com/ricemath/ricemath-linalg-small/blob/main/CHANGELOG.md) lists what is new in each version.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
