@@ -170,6 +170,18 @@ jobs:
         with:
           tool: cross
       - run: cargo fetch --locked
+      - name: Register QEMU emulators
+        run: docker run --privileged --rm tonistiigi/binfmt --install all
+      - name: Check emulator version for s390x and powerpc64le
+        if: matrix.target == 's390x-unknown-linux-gnu' || matrix.target == 'powerpc64le-unknown-linux-gnu'
+        shell: bash
+        run: |
+          version_text=$(docker run --rm --privileged tonistiigi/binfmt --version)
+          version=$(printf '%s\n' "$version_text" | grep -Eo 'v?[0-9]+\.[0-9]+(\.[0-9]+)?' | head -n 1 | sed 's/^v//')
+          if [ -z "$version" ]; then echo "reason: no binfmt version found"; exit 1; fi
+          major=${version%%.*}
+          if [ "$major" -lt 8 ]; then echo "reason: binfmt version $version is below 8"; exit 1; fi
+          echo "binfmt version $version"
       - name: Test the unpacked package under cross and QEMU
         shell: bash
         env:
@@ -179,7 +191,7 @@ jobs:
           patch="patch.crates-io.ricemath-core.path=\"$GITHUB_WORKSPACE/vendor/generated/num-core\""
           cargo package --no-verify --allow-dirty --locked --config "$patch"
           crates=(target/package/"$CRATE_NAME"-*.crate)
-          if [ "${#crates[@]}" -ne 1 ] || [ ! -f "${crates[0]}" ]; then echo "expected exactly one .crate file"; exit 1; fi
+          if [ "${#crates[@]}" -ne 1 ] || [ ! -f "${crates[0]}" ]; then echo "reason: expected exactly one .crate file, found ${#crates[@]}"; exit 1; fi
           mkdir -p "$RUNNER_TEMP/unpacked"
           tar -xzf "${crates[0]}" -C "$RUNNER_TEMP/unpacked"
           export CROSS_CONFIG="$GITHUB_WORKSPACE/.github/cross.toml"
