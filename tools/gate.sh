@@ -10,6 +10,10 @@ J="-j 2"
 
 step() { printf '\n== %s\n' "$*"; }
 
+step "vendored number crate matches its SNAPSHOT"
+python3 -I tools/check_core_snapshot.py --self-test
+python3 -I tools/check_core_snapshot.py
+
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
