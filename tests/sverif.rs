@@ -256,8 +256,7 @@ fn empty_matrix_cases() {
 
 #[test]
 fn length_errors_name_argument_and_counts() {
-    // D3.1, D3.2, D3.3
-    let a = [1_i64, 2, 3, 4];
+    // D3.1, D3.3 (D3.2 is the next test)
     for bad in [0_usize, 3, 5] {
         let v = vec![1_i64; bad];
         let r = determinant(&v, 2, &mut [0; 4]);
@@ -286,7 +285,12 @@ fn length_errors_name_argument_and_counts() {
             Err(Error::Length { .. })
         ));
     }
+}
+
+#[test]
+fn length_errors_for_work_and_out_slices() {
     // One item short in work and out, and exactly enough.
+    let a = [1_i64, 2, 3, 4];
     assert!(matches!(
         determinant(&a, 2, &mut [0; 3]),
         Err(Error::Length { name: "work", .. })
