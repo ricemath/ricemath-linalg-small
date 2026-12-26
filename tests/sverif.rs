@@ -130,7 +130,6 @@ fn early_overflow_ok<T: core::fmt::Debug>(got: &Result<T, Error>, a: &[i64]) -> 
 }
 
 #[test]
-#[ignore = "SVERIF F2: solve gives Overflow for a 2 by 2 system whose denominator (about 1.8e36) fits in i128"]
 fn f2_solve_overflows_before_the_result_does() {
     let a = [
         954_589_101_851_847_379_i64,
@@ -149,7 +148,6 @@ fn f2_solve_overflows_before_the_result_does() {
 }
 
 #[test]
-#[ignore = "SVERIF F1: determinant gives Overflow for a 5 by 5 matrix whose determinant (about 1e29) fits in i128"]
 fn f1_determinant_overflows_before_the_result_does() {
     let a = [
         -292_472, 9230, 107_271, -342_678, -510_668, 528_805, 89023, 436_797, 154_133, 936_500,
@@ -164,7 +162,6 @@ fn f1_determinant_overflows_before_the_result_does() {
 }
 
 #[test]
-#[ignore = "SVERIF F3: rank gives Overflow for a 5 by 5 matrix with entries below 10^6 whose rank is 5"]
 fn f3_rank_overflows_for_a_full_rank_5_by_5() {
     let a = [
         -292_472, 9230, 107_271, -342_678, -510_668, 528_805, 89023, 436_797, 154_133, 936_500,
@@ -176,7 +173,6 @@ fn f3_rank_overflows_for_a_full_rank_5_by_5() {
 }
 
 #[test]
-#[ignore = "SVERIF F1: determinant of diag(2^62, 2^62, 4) = 2^126 gives Overflow"]
 fn f1_determinant_of_a_diagonal_at_the_range_end() {
     let a = [1_i64 << 62, 0, 0, 0, 1 << 62, 0, 0, 0, 4];
     assert_eq!(determinant(&a, 3, &mut [0; 9]), Ok(1_i128 << 126));
@@ -428,7 +424,6 @@ fn determinant_at_the_i128_boundary() {
 }
 
 #[test]
-#[ignore = "SVERIF F1: determinant of diag(2^40, 2^40, 2^40) = 2^120 gives Overflow"]
 fn f1_determinant_of_a_diagonal_of_2_pow_40() {
     let a = [1_i64 << 40, 0, 0, 0, 1 << 40, 0, 0, 0, 1 << 40];
     assert_eq!(determinant(&a, 3, &mut [0; 9]), Ok(1_i128 << 120));

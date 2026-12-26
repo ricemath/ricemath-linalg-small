@@ -25,6 +25,7 @@ pub mod inverse;
 pub mod polynomial;
 pub mod solve;
 pub mod spaces;
+mod wide;
 
 pub use echelon::{Fraction, rank, rref};
 
