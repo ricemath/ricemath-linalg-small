@@ -69,6 +69,43 @@ int32_t rmc_characteristic_polynomial(const int64_t *data, size_t len, size_t ro
     return rm_linalgsmall_characteristic_polynomial(a, w, o, detail);
 }
 
+/* The 18 exact-matrix functions share one shape in the header: a, b, x, param, out, counts, detail.
+ * Each flat function below takes the pointers and sizes of the three structs as separate arguments.
+ * counts points to two size_t values. detail may be a null pointer. No arithmetic is done here. */
+#define RMC_SPACES(NAME)                                                                            \
+    int32_t rmc_##NAME(const int64_t *data, size_t len, size_t rows, size_t columns,                \
+                       const int64_t *b_data, size_t b_len, rm_linalgsmall_rational *x_data,        \
+                       size_t x_len, int64_t param, rm_linalgsmall_rational *out, size_t out_len,   \
+                       size_t *counts, rm_linalgsmall_detail *detail)                               \
+    {                                                                                               \
+        rm_linalgsmall_matrix a = {data, len, rows, columns};                                       \
+        rm_linalgsmall_input b = {b_data, b_len};                                                   \
+        rm_linalgsmall_rationals x = {x_data, x_len};                                               \
+        rm_linalgsmall_rationals o = {out, out_len};                                                \
+        return rm_python_##NAME(a, b, x, param, o, counts, detail);                                 \
+    }
+
+RMC_SPACES(column_space)
+RMC_SPACES(identity)
+RMC_SPACES(inverse)
+RMC_SPACES(inverse_with_determinant)
+RMC_SPACES(is_positive_definite_exact)
+RMC_SPACES(is_symmetric)
+RMC_SPACES(least_squares_exact)
+RMC_SPACES(matrix_power)
+RMC_SPACES(multiply)
+RMC_SPACES(nullspace)
+RMC_SPACES(nullspace_integer)
+RMC_SPACES(projection_matrix)
+RMC_SPACES(rank_nullity)
+RMC_SPACES(residual_exact)
+RMC_SPACES(row_space)
+RMC_SPACES(solve_general)
+RMC_SPACES(trace)
+RMC_SPACES(transpose)
+
+#undef RMC_SPACES
+
 /* Help for programs that cannot do 128-bit arithmetic. */
 
 /* Write the decimal text of a 128-bit integer into text[0..capacity), padded with spaces.
@@ -115,5 +152,36 @@ int32_t rmc_parse_i64(const char *text, size_t length, int64_t *out)
         return 1;
     }
     *out = (int64_t)parsed;
+    return 0;
+}
+
+/* Write a fraction as decimal text, "n" or "n/d", into text[0..capacity), padded with spaces.
+ * Return 0, or 1 when the text does not fit. */
+int32_t rmc_rational_text(const rm_linalgsmall_rational *value, char *text, size_t capacity)
+{
+    char top[48];
+    char bottom[48];
+    if (rmc_integer_text(&value->numerator, top, sizeof top - 1) != 0 ||
+        rmc_integer_text(&value->denominator, bottom, sizeof bottom - 1) != 0) {
+        return 1;
+    }
+    top[sizeof top - 1] = '\0';
+    bottom[sizeof bottom - 1] = '\0';
+    for (size_t k = strlen(top); k > 0 && top[k - 1] == ' '; k--) {
+        top[k - 1] = '\0';
+    }
+    for (size_t k = strlen(bottom); k > 0 && bottom[k - 1] == ' '; k--) {
+        bottom[k - 1] = '\0';
+    }
+    const int whole = strcmp(bottom, "1") == 0;
+    if (strlen(top) + (whole ? 0U : strlen(bottom) + 1U) > capacity) {
+        return 1;
+    }
+    memset(text, ' ', capacity);
+    memcpy(text, top, strlen(top));
+    if (!whole) {
+        text[strlen(top)] = '/';
+        memcpy(text + strlen(top) + 1U, bottom, strlen(bottom));
+    }
     return 0;
 }

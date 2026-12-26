@@ -10,6 +10,7 @@ HEADER = ROOT / "capi" / "include" / "ricemath_linalg_small.h"
 OUT = ROOT / "matlab" / "generated"
 WRAP = OUT / "+ricemath" / "+linalgsmall"
 PREFIX = "rm_linalgsmall_"
+SPACES_PREFIX = "rm_python_"
 KINDS = ["invalid_input", "length", "overflow", "null_pointer", "internal"]
 # Scratch bytes: wa*len + wn*n + wc. Output entries: oa*len + on*n + oc (n = rows).
 SIZES = {
@@ -30,6 +31,7 @@ ARG_EXPR = {
     "size_t": "&g->res_size",
     "rm_linalgsmall_detail": "&g->detail",
 }
+SPACES_ARGS = "g->a, g->b, g->x, g->param, g->out_rat, g->counts, &g->detail"
 DOCS = {
     "determinant": "Exact determinant of a square integer matrix.",
     "solve": "Solve A x = b exactly: numerators and a common denominator.",
@@ -40,9 +42,39 @@ DOCS = {
 }
 
 
+# The functions with the shared shape (a, b, x, param, out, counts, detail), over `rm_python_`.
+# name: (has_a, has_b, has_x, param_mode, text). param_mode: 0 none, 1 scalar argument, 2 columns of b.
+SPACES = {
+    "inverse": (1, 0, 0, 0, "Exact inverse of a square integer matrix, as fractions."),
+    "inverse_with_determinant": (1, 0, 0, 0, "Exact inverse of a square integer matrix and its determinant."),
+    "matrix_power": (1, 0, 0, 1, "Integer power (negative allowed) of a square integer matrix, as fractions."),
+    "trace": (1, 0, 0, 0, "Trace of a square integer matrix."),
+    "transpose": (1, 0, 0, 0, "Transpose of an integer matrix."),
+    "multiply": (1, 1, 0, 2, "Exact product a*b of two integer matrices."),
+    "identity": (0, 0, 0, 1, "Identity matrix of size n."),
+    "is_symmetric": (1, 0, 0, 0, "Whether a square integer matrix is symmetric (count 1) or not (0)."),
+    "is_positive_definite_exact": (1, 0, 0, 0, "Whether a symmetric integer matrix is positive definite."),
+    "nullspace": (1, 0, 0, 0, "Basis of the null space, as fractions."),
+    "nullspace_integer": (1, 0, 0, 0, "Basis of the null space, as whole numbers."),
+    "column_space": (1, 0, 0, 0, "Basis of the column space, as whole numbers."),
+    "row_space": (1, 0, 0, 0, "Basis of the row space, as fractions."),
+    "rank_nullity": (1, 0, 0, 0, "Rank (count) and nullity (out) of an integer matrix."),
+    "solve_general": (1, 1, 0, 0, "General solution of A x = b: a particular solution and a null space basis."),
+    "least_squares_exact": (1, 1, 0, 0, "Exact least squares solution of A x = b."),
+    "residual_exact": (1, 1, 1, 0, "Exact residual b - A x and its squared norm."),
+    "projection_matrix": (1, 0, 0, 0, "Projection matrix onto the column space."),
+}
+
+
 def parse(text: str) -> tuple[list[tuple[str, list[str]]], list[str]]:
     """Return (bound, skipped) lists of (name, parameter types)."""
     bound, skipped = [], []
+    for match in re.finditer(r"int32_t (" + SPACES_PREFIX + r"\w+)\((.*?)\);", text):
+        name = match.group(1)[len(SPACES_PREFIX) :]
+        if name in SPACES:
+            bound.append((name, ["spaces"]))
+        else:
+            skipped.append(name)
     for match in re.finditer(r"int32_t (" + PREFIX + r"\w+)\((.*?)\);", text):
         name = match.group(1)[len(PREFIX) :]
         params = [p.strip() for p in match.group(2).split(",")]
@@ -75,6 +107,10 @@ def table(bound: list[tuple[str, list[str]]], version: str) -> str:
         "    int res_kind;",
         "    size_t work[3];",
         "    size_t out[3];",
+        "    int spaces;",
+        "    int has_a;",
+        "    int has_x;",
+        "    int param_mode;",
         "} rm_mex_entry;",
         "",
         "typedef struct {",
@@ -86,11 +122,21 @@ def table(bound: list[tuple[str, list[str]]], version: str) -> str:
         "    rm_linalgsmall_integer res_int;",
         "    size_t res_size;",
         "    rm_linalgsmall_detail detail;",
+        "    rm_linalgsmall_rationals x;",
+        "    int64_t param;",
+        "    size_t counts[2];",
         "} rm_mex_args;",
         "",
         "static const rm_mex_entry rm_mex_table[RM_MEX_COUNT] = {",
     ]
     for name, types in bound:
+        if types == ["spaces"]:
+            has_a, has_b, has_x, mode, _ = SPACES[name]
+            lines.append(
+                f'    {{"{name}", {has_b}, RM_OUT_RATIONALS, RM_RES_NONE, {{0U, 0U, 0U}}, '
+                f"{{0U, 0U, 0U}}, 1, {has_a}, {has_x}, {mode}}},"
+            )
+            continue
         out = (
             "RM_OUT_INTEGERS"
             if "rm_linalgsmall_integers" in types
@@ -110,7 +156,7 @@ def table(bound: list[tuple[str, list[str]]], version: str) -> str:
         lines.append(
             f'    {{"{name}", {has_b}, {out}, {res}, '
             f"{{{work[0]}U, {work[1]}U, {work[2]}U}}, "
-            f"{{{outn[0]}U, {outn[1]}U, {outn[2]}U}}}},"
+            f"{{{outn[0]}U, {outn[1]}U, {outn[2]}U}}, 0, 1, 0, 0}},"
         )
     lines += [
         "};",
@@ -120,6 +166,9 @@ def table(bound: list[tuple[str, list[str]]], version: str) -> str:
         "    switch (id) {",
     ]
     for index, (name, types) in enumerate(bound):
+        if types == ["spaces"]:
+            lines.extend((f"    case {index}U:", f"        return {SPACES_PREFIX}{name}({SPACES_ARGS});"))
+            continue
         args = [ARG_EXPR[kind] for kind in types]
         lines.extend(
             (
@@ -129,6 +178,44 @@ def table(bound: list[tuple[str, list[str]]], version: str) -> str:
         )
     lines += ["    default:", "        return 5;", "    }", "}", "", "#endif", ""]
     return "\n".join(lines)
+
+
+def spaces_wrapper(name: str, copyright_line: str) -> str:
+    """Write one wrapper file of the shared shape."""
+    has_a, has_b, has_x, mode, text = SPACES[name]
+    args = (["a"] if has_a else []) + (["b"] if has_b else [])
+    inputs = ["%   a  integer matrix (real array, values must be whole numbers)"] if has_a else []
+    if has_b:
+        inputs.append("%   b  integer vector, one entry per row of a" if name != "multiply" else "%   b  integer matrix with as many rows as a has columns")
+    if has_x:
+        args += ["xn", "xd"]
+        inputs += ["%   xn  numerators of the trial solution x (integer vector)", "%   xd  denominators of x (positive integer vector)"]
+    if mode == 1:
+        args.append("n" if name == "identity" else "p")
+        inputs.append("%   n  size of the identity matrix" if name == "identity" else "%   p  integer power, may be negative")
+    arglist = ", ".join(args)
+    return "\n".join(
+        [
+            f"function r = {name}({arglist})",
+            f"%{name.upper()} {text}",
+            f"%   r = ricemath.linalgsmall.{name}({arglist})",
+            "%",
+            "% Inputs (no physical units):",
+            *inputs,
+            "% Outputs:",
+            "%   r  struct with counts (the two counts of the C function) and out (the fractions,",
+            "%      a struct with numerator and denominator, each a struct with low (uint64) and high",
+            "%      (int64): high*2^64 + low), in row order",
+            "% Errors:",
+            "%   ricemath:linalgsmall:<kind> with kind one of:",
+            "%   " + ", ".join(KINDS) + ".",
+            "%",
+            f"% {copyright_line}",
+            f"r = ricemath_linalgsmall_call('{name}'{', ' + arglist if arglist else ''});",
+            "end",
+            "",
+        ]
+    )
 
 
 def wrapper(name: str, copyright_line: str, *, has_b: bool) -> str:
@@ -198,6 +285,9 @@ def build() -> tuple[dict[Path, str], list[tuple[str, list[str]]], list[str]]:
         WRAP / "version.m": version_wrapper(copyright_line),
     }
     for name, types in bound:
+        if types == ["spaces"]:
+            files[WRAP / f"{name}.m"] = spaces_wrapper(name, copyright_line)
+            continue
         files[WRAP / f"{name}.m"] = wrapper(
             name, copyright_line, has_b="rm_linalgsmall_input" in types
         )

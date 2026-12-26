@@ -5,7 +5,7 @@
 #define DOC_MARKER "<!-- expected output of the XLL harness example -->"
 #define DOC_LINE 256U
 #define DOC_LINES 16U
-#define DOC_ID_COUNT 6U
+#define DOC_ID_COUNT 24U
 
 /* Text of one numeric cell, 12 significant digits. */
 static void doc_cell(const XLOPER12 *cell, char *out, size_t size)
@@ -77,7 +77,25 @@ static void check_docs(HMODULE xll)
     static char whole[65536];
     static char expected[DOC_LINES][DOC_LINE];
     static const char *const ids[DOC_ID_COUNT] = {"DETERMINANT", "RANK",  "ECHELON",
-                                                  "POLYNOMIAL",  "SOLVE", "ADJUGATE"};
+                                                  "POLYNOMIAL",  "SOLVE", "ADJUGATE",
+                                                  "INVERSE",
+                                                  "INVERSE_DETERMINANT",
+                                                  "POWER",
+                                                  "TRACE",
+                                                  "TRANSPOSE",
+                                                  "MULTIPLY",
+                                                  "IDENTITY",
+                                                  "IS_SYMMETRIC",
+                                                  "IS_POSITIVE_DEFINITE",
+                                                  "NULLSPACE",
+                                                  "NULLSPACE_INTEGER",
+                                                  "COLUMN_SPACE",
+                                                  "ROW_SPACE",
+                                                  "RANK_NULLITY",
+                                                  "SOLVE_GENERAL",
+                                                  "LEAST_SQUARES",
+                                                  "RESIDUAL",
+                                                  "PROJECTION"};
     static const double square[4] = {3, 8, 4, 6};
     static const double singular[4] = {1, 2, 2, 4};
     static const double broken[4] = {1.5, 0, 0, 1};

@@ -4,7 +4,7 @@
 #include "ricemath_linalg_small.h"
 
 #define RM_MEX_VERSION "0.1.0"
-#define RM_MEX_COUNT 6U
+#define RM_MEX_COUNT 24U
 
 enum { RM_OUT_NONE, RM_OUT_INTEGERS, RM_OUT_RATIONALS };
 enum { RM_RES_NONE, RM_RES_INTEGER, RM_RES_SIZE };
@@ -16,6 +16,10 @@ typedef struct {
     int res_kind;
     size_t work[3];
     size_t out[3];
+    int spaces;
+    int has_a;
+    int has_x;
+    int param_mode;
 } rm_mex_entry;
 
 typedef struct {
@@ -27,31 +31,88 @@ typedef struct {
     rm_linalgsmall_integer res_int;
     size_t res_size;
     rm_linalgsmall_detail detail;
+    rm_linalgsmall_rationals x;
+    int64_t param;
+    size_t counts[2];
 } rm_mex_args;
 
 static const rm_mex_entry rm_mex_table[RM_MEX_COUNT] = {
-    {"determinant", 0, RM_OUT_NONE, RM_RES_INTEGER, {16U, 0U, 15U}, {0U, 0U, 0U}},
-    {"solve", 1, RM_OUT_INTEGERS, RM_RES_INTEGER, {16U, 32U, 15U}, {0U, 1U, 0U}},
-    {"adjugate", 0, RM_OUT_INTEGERS, RM_RES_NONE, {32U, 0U, 15U}, {1U, 0U, 0U}},
-    {"rank", 0, RM_OUT_NONE, RM_RES_SIZE, {16U, 0U, 15U}, {0U, 0U, 0U}},
-    {"rref", 0, RM_OUT_RATIONALS, RM_RES_SIZE, {32U, 0U, 15U}, {1U, 0U, 0U}},
-    {"characteristic_polynomial", 0, RM_OUT_INTEGERS, RM_RES_NONE, {32U, 16U, 31U}, {0U, 1U, 1U}},
+    {"inverse", 0, RM_OUT_RATIONALS, RM_RES_NONE, {0U, 0U, 0U}, {0U, 0U, 0U}, 1, 1, 0, 0},
+    {"inverse_with_determinant", 0, RM_OUT_RATIONALS, RM_RES_NONE, {0U, 0U, 0U}, {0U, 0U, 0U}, 1, 1, 0, 0},
+    {"matrix_power", 0, RM_OUT_RATIONALS, RM_RES_NONE, {0U, 0U, 0U}, {0U, 0U, 0U}, 1, 1, 0, 1},
+    {"trace", 0, RM_OUT_RATIONALS, RM_RES_NONE, {0U, 0U, 0U}, {0U, 0U, 0U}, 1, 1, 0, 0},
+    {"transpose", 0, RM_OUT_RATIONALS, RM_RES_NONE, {0U, 0U, 0U}, {0U, 0U, 0U}, 1, 1, 0, 0},
+    {"multiply", 1, RM_OUT_RATIONALS, RM_RES_NONE, {0U, 0U, 0U}, {0U, 0U, 0U}, 1, 1, 0, 2},
+    {"identity", 0, RM_OUT_RATIONALS, RM_RES_NONE, {0U, 0U, 0U}, {0U, 0U, 0U}, 1, 0, 0, 1},
+    {"is_symmetric", 0, RM_OUT_RATIONALS, RM_RES_NONE, {0U, 0U, 0U}, {0U, 0U, 0U}, 1, 1, 0, 0},
+    {"is_positive_definite_exact", 0, RM_OUT_RATIONALS, RM_RES_NONE, {0U, 0U, 0U}, {0U, 0U, 0U}, 1, 1, 0, 0},
+    {"nullspace", 0, RM_OUT_RATIONALS, RM_RES_NONE, {0U, 0U, 0U}, {0U, 0U, 0U}, 1, 1, 0, 0},
+    {"nullspace_integer", 0, RM_OUT_RATIONALS, RM_RES_NONE, {0U, 0U, 0U}, {0U, 0U, 0U}, 1, 1, 0, 0},
+    {"column_space", 0, RM_OUT_RATIONALS, RM_RES_NONE, {0U, 0U, 0U}, {0U, 0U, 0U}, 1, 1, 0, 0},
+    {"row_space", 0, RM_OUT_RATIONALS, RM_RES_NONE, {0U, 0U, 0U}, {0U, 0U, 0U}, 1, 1, 0, 0},
+    {"rank_nullity", 0, RM_OUT_RATIONALS, RM_RES_NONE, {0U, 0U, 0U}, {0U, 0U, 0U}, 1, 1, 0, 0},
+    {"solve_general", 1, RM_OUT_RATIONALS, RM_RES_NONE, {0U, 0U, 0U}, {0U, 0U, 0U}, 1, 1, 0, 0},
+    {"least_squares_exact", 1, RM_OUT_RATIONALS, RM_RES_NONE, {0U, 0U, 0U}, {0U, 0U, 0U}, 1, 1, 0, 0},
+    {"residual_exact", 1, RM_OUT_RATIONALS, RM_RES_NONE, {0U, 0U, 0U}, {0U, 0U, 0U}, 1, 1, 1, 0},
+    {"projection_matrix", 0, RM_OUT_RATIONALS, RM_RES_NONE, {0U, 0U, 0U}, {0U, 0U, 0U}, 1, 1, 0, 0},
+    {"determinant", 0, RM_OUT_NONE, RM_RES_INTEGER, {16U, 0U, 15U}, {0U, 0U, 0U}, 0, 1, 0, 0},
+    {"solve", 1, RM_OUT_INTEGERS, RM_RES_INTEGER, {16U, 32U, 15U}, {0U, 1U, 0U}, 0, 1, 0, 0},
+    {"adjugate", 0, RM_OUT_INTEGERS, RM_RES_NONE, {32U, 0U, 15U}, {1U, 0U, 0U}, 0, 1, 0, 0},
+    {"rank", 0, RM_OUT_NONE, RM_RES_SIZE, {16U, 0U, 15U}, {0U, 0U, 0U}, 0, 1, 0, 0},
+    {"rref", 0, RM_OUT_RATIONALS, RM_RES_SIZE, {32U, 0U, 15U}, {1U, 0U, 0U}, 0, 1, 0, 0},
+    {"characteristic_polynomial", 0, RM_OUT_INTEGERS, RM_RES_NONE, {32U, 16U, 31U}, {0U, 1U, 1U}, 0, 1, 0, 0},
 };
 
 static int32_t rm_mex_invoke(size_t id, rm_mex_args *g)
 {
     switch (id) {
     case 0U:
-        return rm_linalgsmall_determinant(g->a, g->work, &g->res_int, &g->detail);
+        return rm_python_inverse(g->a, g->b, g->x, g->param, g->out_rat, g->counts, &g->detail);
     case 1U:
-        return rm_linalgsmall_solve(g->a, g->b, g->work, g->out_int, &g->res_int, &g->detail);
+        return rm_python_inverse_with_determinant(g->a, g->b, g->x, g->param, g->out_rat, g->counts, &g->detail);
     case 2U:
-        return rm_linalgsmall_adjugate(g->a, g->work, g->out_int, &g->detail);
+        return rm_python_matrix_power(g->a, g->b, g->x, g->param, g->out_rat, g->counts, &g->detail);
     case 3U:
-        return rm_linalgsmall_rank(g->a, g->work, &g->res_size, &g->detail);
+        return rm_python_trace(g->a, g->b, g->x, g->param, g->out_rat, g->counts, &g->detail);
     case 4U:
-        return rm_linalgsmall_rref(g->a, g->work, g->out_rat, &g->res_size, &g->detail);
+        return rm_python_transpose(g->a, g->b, g->x, g->param, g->out_rat, g->counts, &g->detail);
     case 5U:
+        return rm_python_multiply(g->a, g->b, g->x, g->param, g->out_rat, g->counts, &g->detail);
+    case 6U:
+        return rm_python_identity(g->a, g->b, g->x, g->param, g->out_rat, g->counts, &g->detail);
+    case 7U:
+        return rm_python_is_symmetric(g->a, g->b, g->x, g->param, g->out_rat, g->counts, &g->detail);
+    case 8U:
+        return rm_python_is_positive_definite_exact(g->a, g->b, g->x, g->param, g->out_rat, g->counts, &g->detail);
+    case 9U:
+        return rm_python_nullspace(g->a, g->b, g->x, g->param, g->out_rat, g->counts, &g->detail);
+    case 10U:
+        return rm_python_nullspace_integer(g->a, g->b, g->x, g->param, g->out_rat, g->counts, &g->detail);
+    case 11U:
+        return rm_python_column_space(g->a, g->b, g->x, g->param, g->out_rat, g->counts, &g->detail);
+    case 12U:
+        return rm_python_row_space(g->a, g->b, g->x, g->param, g->out_rat, g->counts, &g->detail);
+    case 13U:
+        return rm_python_rank_nullity(g->a, g->b, g->x, g->param, g->out_rat, g->counts, &g->detail);
+    case 14U:
+        return rm_python_solve_general(g->a, g->b, g->x, g->param, g->out_rat, g->counts, &g->detail);
+    case 15U:
+        return rm_python_least_squares_exact(g->a, g->b, g->x, g->param, g->out_rat, g->counts, &g->detail);
+    case 16U:
+        return rm_python_residual_exact(g->a, g->b, g->x, g->param, g->out_rat, g->counts, &g->detail);
+    case 17U:
+        return rm_python_projection_matrix(g->a, g->b, g->x, g->param, g->out_rat, g->counts, &g->detail);
+    case 18U:
+        return rm_linalgsmall_determinant(g->a, g->work, &g->res_int, &g->detail);
+    case 19U:
+        return rm_linalgsmall_solve(g->a, g->b, g->work, g->out_int, &g->res_int, &g->detail);
+    case 20U:
+        return rm_linalgsmall_adjugate(g->a, g->work, g->out_int, &g->detail);
+    case 21U:
+        return rm_linalgsmall_rank(g->a, g->work, &g->res_size, &g->detail);
+    case 22U:
+        return rm_linalgsmall_rref(g->a, g->work, g->out_rat, &g->res_size, &g->detail);
+    case 23U:
         return rm_linalgsmall_characteristic_polynomial(g->a, g->work, g->out_int, &g->detail);
     default:
         return 5;

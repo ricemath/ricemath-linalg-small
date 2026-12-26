@@ -45,7 +45,7 @@ end
 %! % The document names every function that the MEX file lists, and the version call.
 %! doc = fileread(fullfile(pwd(), 'docs', 'matlab.md'));
 %! names = ricemath_linalgsmall_mex('functions');
-%! assert(numel(names), 6);
+%! assert(numel(names), 24);
 %! for k = 1:numel(names)
 %!   assert(! isempty(strfind(doc, ['### `' names{k} '`'])), 'docs/matlab.md misses %s', names{k});
 %!   call = ['ricemath.linalgsmall.' names{k} '('];
