@@ -233,7 +233,10 @@ cargo test --offline --locked $J --workspace
 step "crate package: unpack it outside the repository and test it with no python3, node or git"
 # The tests that read repository files are left out of the package (include in Cargo.toml);
 # they run in the steps above. Here the package runs alone, as a user gets it.
-cargo package --no-verify --allow-dirty --offline
+# The shared number crate is not on the registry yet, and cargo package ignores [patch]: give the
+# checked copy on the command line (no file is written) until version 0.1.3 is published.
+PKG_PATCH="patch.crates-io.ricemath-core.path=\"$PWD/vendor/generated/num-core\""
+cargo package --no-verify --allow-dirty --offline --config "$PKG_PATCH"
 PKG_CRATES=(target/package/ricemath-linalg-small-*.crate)
 if [ "${#PKG_CRATES[@]}" -ne 1 ] || [ ! -f "${PKG_CRATES[0]}" ]; then echo "FAILED: expected exactly one .crate file"; exit 1; fi
 PKG_ROOT=$PWD
@@ -251,7 +254,7 @@ PKG_PY=$(command -v python3)
 "$PKG_PY" -I -c 'import sys, tarfile; tarfile.open(sys.argv[1]).extractall(sys.argv[2], filter="data")' "${PKG_CRATES[0]}" "$PKG_TMP/unpacked"
 PKG_DIRS=("$PKG_TMP"/unpacked/ricemath-linalg-small-*)
 PKG_LOG="$PKG_TMP/test.log"
-if ! (cd "${PKG_DIRS[0]}" && env PATH="$PKG_BIN" HOME="$HOME" CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" CARGO_TARGET_DIR="$PKG_ROOT/target/package-test" CARGO_NET_OFFLINE=true cargo test --offline >"$PKG_LOG" 2>&1); then
+if ! (cd "${PKG_DIRS[0]}" && env PATH="$PKG_BIN" HOME="$HOME" CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" CARGO_TARGET_DIR="$PKG_ROOT/target/package-test" CARGO_NET_OFFLINE=true cargo test --offline --config "$PKG_PATCH" >"$PKG_LOG" 2>&1); then
   cat "$PKG_LOG"; rm -rf "$PKG_TMP"; echo "FAILED: tests of the unpacked package"; exit 1
 fi
 PKG_SUM=$("$PKG_PY" -I -c 'import re, sys; print(sum(int(n) for n in re.findall(r"test result: ok\. (\d+) passed", open(sys.argv[1]).read())))' "$PKG_LOG")
