@@ -26,7 +26,7 @@ python3 -I tools/check_language_functions.py --self-test
 # --open: the folders still without the 18 functions of the part-two group are listed, not fatal.
 # An absent function in any other folder (fortran and matlab now) stops the gate. Remove a folder
 # from the list when its functions are added.
-python3 -I tools/check_language_functions.py --open r,perl,java,excel-xll
+python3 -I tools/check_language_functions.py --open r,perl,java
 
 step "bibliography register and generated files"
 python3 -I tools/bibliography.py --check
