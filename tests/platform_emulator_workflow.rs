@@ -107,3 +107,16 @@ fn emulator_step_runs_before_the_cross_test_step() {
     assert!(install < cross_run);
     assert!(text.contains("docker run --rm --privileged tonistiigi/binfmt --version"));
 }
+
+#[test]
+fn emulated_cross_test_uses_the_number_crate_copy_in_the_unpacked_folder() {
+    // Given the emulated job, when its cross step is read, then the crate is copied inside the unpacked folder and cross gets the relative path.
+    let text = workflow_text();
+    let copy = text
+        .find("cp -r \"$GITHUB_WORKSPACE/vendor/generated/num-core\" \"$pkg_dir/vendor/generated/num-core\"")
+        .unwrap();
+    let cross = text.find("cross test --release --target").unwrap();
+    assert!(copy < cross);
+    assert!(text
+        .contains("--config 'patch.crates-io.ricemath-core.path=\"vendor/generated/num-core\"'"));
+}
