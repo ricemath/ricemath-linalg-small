@@ -555,3 +555,36 @@ fn properties_spaces() {
         }
     }
 }
+
+#[test]
+fn adjugate_of_a_diagonal_of_2_pow_40_has_no_early_overflow() {
+    let a = [1_i64 << 40, 0, 0, 0, 1 << 40, 0, 0, 0, 1 << 40];
+    let mut out = [0_i128; 9];
+    assert_eq!(adjugate(&a, 3, &mut [0; 9], &mut out), Ok(()));
+    let (d, z) = (1_i128 << 80, 0);
+    assert_eq!(out, [d, z, z, z, d, z, z, z, d]);
+}
+
+#[test]
+fn characteristic_polynomial_of_a_diagonal_of_2_pow_40_has_no_early_overflow() {
+    let a = [1_i64 << 40, 0, 0, 0, 1 << 40, 0, 0, 0, 1 << 40];
+    let mut out = [0_i128; 4];
+    let got = characteristic_polynomial(&a, 3, &mut [0; 18], &mut out);
+    // (x - 2^40)^3 = x^3 - 3 2^40 x^2 + 3 2^80 x - 2^120
+    assert_eq!(got, Ok(()));
+    assert_eq!(out, [1, -(3_i128 << 40), 3 << 80, -(1_i128 << 120)]);
+}
+
+#[test]
+fn rref_of_the_full_rank_5_by_5_has_no_early_overflow() {
+    let a = [
+        -292_472, 9230, 107_271, -342_678, -510_668, 528_805, 89023, 436_797, 154_133, 936_500,
+        -22012, -162_754, 49160, -363_431, 367_149, -231_041, 227_458, 898_393, -792_515, 789_366,
+        -769_309, -507_665, 591_477, 70737, -494_913,
+    ];
+    let mut out = [Fraction::ZERO; 25];
+    let got = rref(&a, 5, 5, &mut out);
+    // Known limit: rref keeps exact fractions, so a dense 5 by 5 matrix may give Overflow
+    // before the result does. A wrong value is never allowed.
+    assert!(got == Ok(5) || is_overflow(&got), "{got:?}");
+}

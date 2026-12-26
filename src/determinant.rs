@@ -24,7 +24,7 @@ const OVERFLOW: Error = Error::Overflow {
 ///
 /// # Errors
 /// [`Error::Length`] when `a` does not have `n * n` items or `work` has fewer, and
-/// [`Error::Overflow`] when a product of two minors does not fit in `i128`.
+/// [`Error::Overflow`] when a minor or the exact result does not fit in `i128`. The products of a step use 256 bits.
 ///
 /// # References
 ///
