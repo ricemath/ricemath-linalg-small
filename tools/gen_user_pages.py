@@ -87,9 +87,8 @@ def under_construction() -> str:
     for name, folder, _, anchor in LANGS:
         if not (ROOT / folder).is_dir():
             _, what, use = WAITING[anchor]
-            out += [f'<a id="{anchor}"></a>', "", f"## {name}", "",
-                    f"Under construction. The package will give {what}. "
-                    f"Use {use} for now.", ""]
+            text = f"Under construction. The package will give {what}. Use {use} for now."
+            out += [f'<a id="{anchor}"></a>', "", f"## {name}", "", text, ""]
     return "\n".join(out)
 
 
