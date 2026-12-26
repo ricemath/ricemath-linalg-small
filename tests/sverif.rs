@@ -85,7 +85,14 @@ fn fresh_points_header_and_disjoint_from_fixtures() {
     let head = FRESH.lines().next().unwrap();
     assert!(head.starts_with("# generator: tools/sverif/fresh_points.py 2026-"));
     assert!(head.contains(" mpmath ") && head.contains(" upstream "));
-    for f in ["determinant", "adjugate", "characteristic_polynomial", "rank", "rref", "solve"] {
+    for f in [
+        "determinant",
+        "adjugate",
+        "characteristic_polynomial",
+        "rank",
+        "rref",
+        "solve",
+    ] {
         let fixtures = common::rows(f);
         for r in &fixtures {
             let _ = (r.error, r.value, r.scale);
@@ -93,7 +100,9 @@ fn fresh_points_header_and_disjoint_from_fixtures() {
         for p in points(f) {
             let text = p.a.iter().map(i64::to_string).collect::<Vec<_>>().join(",");
             assert!(
-                fixtures.iter().all(|r| r.args[r.args.len() - if f == "solve" { 2 } else { 1 }] != text),
+                fixtures
+                    .iter()
+                    .all(|r| r.args[r.args.len() - if f == "solve" { 2 } else { 1 }] != text),
                 "{f} {text} is a fixture input"
             );
         }
@@ -123,12 +132,20 @@ fn early_overflow_ok<T: core::fmt::Debug>(got: &Result<T, Error>, a: &[i64]) -> 
 #[test]
 #[ignore = "SVERIF F2: solve gives Overflow for a 2 by 2 system whose denominator (about 1.8e36) fits in i128"]
 fn f2_solve_overflows_before_the_result_does() {
-    let a = [954_589_101_851_847_379_i64, 3_921_983_635_063_542_241, 4_192_826_676_818_537_330, 4_205_404_511_321_456_551];
+    let a = [
+        954_589_101_851_847_379_i64,
+        3_921_983_635_063_542_241,
+        4_192_826_676_818_537_330,
+        4_205_404_511_321_456_551,
+    ];
     let (b, mut out) = ([-36, -41], [0_i128; 2]);
     let got = solve(&a, 2, &b, &mut [0; 6], &mut out);
     // The oracle values are the `solve` row of tests/sverif/generated/fresh_points.tsv.
     assert_eq!(got, Ok(1_775_680_613_679_157_504_918_945_417_408_375_243));
-    assert_eq!(out, [-1_343_823_804_290_399_435, -15_971_943_884_220_228_763]);
+    assert_eq!(
+        out,
+        [-1_343_823_804_290_399_435, -15_971_943_884_220_228_763]
+    );
 }
 
 #[test]
@@ -140,7 +157,10 @@ fn f1_determinant_overflows_before_the_result_does() {
         -769_309, -507_665, 591_477, 70737, -494_913,
     ];
     // The oracle value is the Leibniz sum of tools/sverif/fresh_points.py.
-    assert_eq!(determinant(&a, 5, &mut [0; 25]), Ok(96_118_825_170_317_280_057_137_916_821));
+    assert_eq!(
+        determinant(&a, 5, &mut [0; 25]),
+        Ok(96_118_825_170_317_280_057_137_916_821)
+    );
 }
 
 #[test]
@@ -185,7 +205,9 @@ fn rank_rref_fresh_points() {
         let mut out = vec![Fraction::ZERO; p.a.len()];
         let r = rref(&p.a, p.rows, p.columns, &mut out);
         if !early_overflow_ok(&r, &p.a) {
-            let nonzero = want.chunks(p.columns).filter(|row| row.iter().any(|f| !f.is_zero()));
+            let nonzero = want
+                .chunks(p.columns)
+                .filter(|row| row.iter().any(|f| !f.is_zero()));
             assert_eq!(r, Ok(nonzero.count()), "{}", p.function);
             assert_eq!(out, want, "{:?}", p.a);
         }
@@ -222,8 +244,14 @@ fn empty_matrix_cases() {
     assert_eq!(rank(&[], 0, 5, &mut []), Ok(0));
     assert_eq!(rank(&[], 5, 0, &mut []), Ok(0));
     assert_eq!(rref(&[], 0, 3, &mut []), Ok(0));
-    assert!(matches!(inverse(&[], 0, &mut [], &mut []), Err(Error::InvalidInput { .. })));
-    assert!(matches!(matrix_power(&[], 0, 2, &mut [], &mut []), Err(Error::InvalidInput { .. })));
+    assert!(matches!(
+        inverse(&[], 0, &mut [], &mut []),
+        Err(Error::InvalidInput { .. })
+    ));
+    assert!(matches!(
+        matrix_power(&[], 0, 2, &mut [], &mut []),
+        Err(Error::InvalidInput { .. })
+    ));
 }
 
 #[test]
@@ -233,26 +261,53 @@ fn length_errors_name_argument_and_counts() {
     for bad in [0_usize, 3, 5] {
         let v = vec![1_i64; bad];
         let r = determinant(&v, 2, &mut [0; 4]);
-        assert!(matches!(r, Err(Error::Length { name: "a", expected: 4, found }) if found == bad), "{r:?}");
-        assert!(matches!(adjugate(&v, 2, &mut [0; 4], &mut [0; 4]), Err(Error::Length { .. })));
+        assert!(
+            matches!(r, Err(Error::Length { name: "a", expected: 4, found }) if found == bad),
+            "{r:?}"
+        );
+        assert!(matches!(
+            adjugate(&v, 2, &mut [0; 4], &mut [0; 4]),
+            Err(Error::Length { .. })
+        ));
         assert!(matches!(
             characteristic_polynomial(&v, 2, &mut [0; 8], &mut [0; 3]),
             Err(Error::Length { .. })
         ));
-        assert!(matches!(rank(&v, 2, 2, &mut [0; 4]), Err(Error::Length { .. })));
-        assert!(matches!(rref(&v, 2, 2, &mut [Fraction::ZERO; 4]), Err(Error::Length { .. })));
+        assert!(matches!(
+            rank(&v, 2, 2, &mut [0; 4]),
+            Err(Error::Length { .. })
+        ));
+        assert!(matches!(
+            rref(&v, 2, 2, &mut [Fraction::ZERO; 4]),
+            Err(Error::Length { .. })
+        ));
         assert!(matches!(
             solve(&v, 2, &[1, 1], &mut [0; 6], &mut [0; 2]),
             Err(Error::Length { .. })
         ));
     }
     // One item short in work and out, and exactly enough.
-    assert!(matches!(determinant(&a, 2, &mut [0; 3]), Err(Error::Length { name: "work", .. })));
+    assert!(matches!(
+        determinant(&a, 2, &mut [0; 3]),
+        Err(Error::Length { name: "work", .. })
+    ));
     assert_eq!(determinant(&a, 2, &mut [0; 4]), Ok(-2));
-    assert!(matches!(adjugate(&a, 2, &mut [0; 3], &mut [0; 4]), Err(Error::Length { .. })));
-    assert!(matches!(adjugate(&a, 2, &mut [0; 4], &mut [0; 3]), Err(Error::Length { .. })));
-    assert!(matches!(solve(&a, 2, &[1, 1], &mut [0; 5], &mut [0; 2]), Err(Error::Length { .. })));
-    assert!(matches!(solve(&a, 2, &[1, 1], &mut [0; 6], &mut [0; 1]), Err(Error::Length { .. })));
+    assert!(matches!(
+        adjugate(&a, 2, &mut [0; 3], &mut [0; 4]),
+        Err(Error::Length { .. })
+    ));
+    assert!(matches!(
+        adjugate(&a, 2, &mut [0; 4], &mut [0; 3]),
+        Err(Error::Length { .. })
+    ));
+    assert!(matches!(
+        solve(&a, 2, &[1, 1], &mut [0; 5], &mut [0; 2]),
+        Err(Error::Length { .. })
+    ));
+    assert!(matches!(
+        solve(&a, 2, &[1, 1], &mut [0; 6], &mut [0; 1]),
+        Err(Error::Length { .. })
+    ));
     assert!(solve(&a, 2, &[1, 1], &mut [0; 6], &mut [0; 2]).is_ok());
     assert!(matches!(
         characteristic_polynomial(&a, 2, &mut [0; 7], &mut [0; 3]),
@@ -262,9 +317,18 @@ fn length_errors_name_argument_and_counts() {
         characteristic_polynomial(&a, 2, &mut [0; 8], &mut [0; 2]),
         Err(Error::Length { .. })
     ));
-    assert_eq!(characteristic_polynomial(&a, 2, &mut [0; 8], &mut [0; 3]), Ok(()));
-    assert!(matches!(rank(&a, 2, 2, &mut [0; 3]), Err(Error::Length { .. })));
-    assert!(matches!(rref(&a, 2, 2, &mut [Fraction::ZERO; 3]), Err(Error::Length { .. })));
+    assert_eq!(
+        characteristic_polynomial(&a, 2, &mut [0; 8], &mut [0; 3]),
+        Ok(())
+    );
+    assert!(matches!(
+        rank(&a, 2, 2, &mut [0; 3]),
+        Err(Error::Length { .. })
+    ));
+    assert!(matches!(
+        rref(&a, 2, 2, &mut [Fraction::ZERO; 3]),
+        Err(Error::Length { .. })
+    ));
 }
 
 #[test]
@@ -274,13 +338,30 @@ fn extreme_entries_never_panic_and_never_lie() {
         for &e in &[i64::MAX, i64::MIN, 0, -1] {
             let a = vec![e; n * n];
             let _ = determinant(&a, n, &mut vec![0; n * n]);
-            let _ = solve(&a, n, &vec![e; n], &mut vec![0; n * (n + 1)], &mut vec![0; n]);
+            let _ = solve(
+                &a,
+                n,
+                &vec![e; n],
+                &mut vec![0; n * (n + 1)],
+                &mut vec![0; n],
+            );
             let _ = adjugate(&a, n, &mut vec![0; n * n], &mut vec![0; n * n]);
             let _ = characteristic_polynomial(&a, n, &mut vec![0; 2 * n * n], &mut vec![0; n + 1]);
             let _ = rank(&a, n, n, &mut vec![0; n * n]);
             let _ = rref(&a, n, n, &mut vec![Fraction::ZERO; n * n]);
-            let _ = inverse(&a, n, &mut vec![Fraction::ZERO; 2 * n * n], &mut vec![Fraction::ZERO; n * n]);
-            let _ = matrix_power(&a, n, 3, &mut vec![Fraction::ZERO; 5 * n * n], &mut vec![Fraction::ZERO; n * n]);
+            let _ = inverse(
+                &a,
+                n,
+                &mut vec![Fraction::ZERO; 2 * n * n],
+                &mut vec![Fraction::ZERO; n * n],
+            );
+            let _ = matrix_power(
+                &a,
+                n,
+                3,
+                &mut vec![Fraction::ZERO; 5 * n * n],
+                &mut vec![Fraction::ZERO; n * n],
+            );
             let _ = multiply(&a, &a, (n, n, n), &mut vec![0; n * n]);
         }
     }
@@ -290,9 +371,11 @@ fn extreme_entries_never_panic_and_never_lie() {
         for &q in &vals {
             for &r in &vals {
                 for &s in &vals {
-                    let want = i128::from(p)
-                        .checked_mul(i128::from(s))
-                        .and_then(|x| i128::from(q).checked_mul(i128::from(r)).and_then(|y| x.checked_sub(y)));
+                    let want = i128::from(p).checked_mul(i128::from(s)).and_then(|x| {
+                        i128::from(q)
+                            .checked_mul(i128::from(r))
+                            .and_then(|y| x.checked_sub(y))
+                    });
                     let got = determinant(&[p, q, r, s], 2, &mut [0; 4]);
                     match (want, got) {
                         (Some(w), Ok(g)) => assert_eq!(w, g),
@@ -310,9 +393,15 @@ fn determinant_at_the_i128_boundary() {
     // D3.15: 2^126 fits, 2^127 does not, -2^127 fits. The code may give Overflow for a product of
     // two minors (documented), but it never gives a wrong value.
     let d = |x: i64, y: i64, z: i64| determinant(&[x, 0, 0, 0, y, 0, 0, 0, z], 3, &mut [0; 9]);
-    assert!(matches!(d(1 << 62, 1 << 62, 4), Ok(v) if v == 1_i128 << 126) || is_overflow(&d(1 << 62, 1 << 62, 4)));
+    assert!(
+        matches!(d(1 << 62, 1 << 62, 4), Ok(v) if v == 1_i128 << 126)
+            || is_overflow(&d(1 << 62, 1 << 62, 4))
+    );
     assert!(is_overflow(&d(1 << 62, 1 << 62, 8)));
-    assert!(matches!(d(-(1 << 62), 1 << 62, 8), Ok(i128::MIN)) || is_overflow(&d(-(1 << 62), 1 << 62, 8)));
+    assert!(
+        matches!(d(-(1 << 62), 1 << 62, 8), Ok(i128::MIN))
+            || is_overflow(&d(-(1 << 62), 1 << 62, 8))
+    );
     // Smaller diagonals well inside the range are exact.
     assert_eq!(d(1 << 30, 1 << 30, 1 << 30), Ok(1_i128 << 90));
 }
@@ -337,14 +426,28 @@ fn singular_and_rank_deficient_errors() {
     let zero = [0_i64; 9];
     let dup = [1_i64, 2, 3, 1, 2, 3, 4, 5, 6];
     for a in [&zero[..], &dup[..]] {
-        assert_eq!(solve(a, 3, &[1, 2, 3], &mut [0; 12], &mut [0; 3]), Err(Error::Singular));
+        assert_eq!(
+            solve(a, 3, &[1, 2, 3], &mut [0; 12], &mut [0; 3]),
+            Err(Error::Singular)
+        );
         let z = Fraction::ZERO;
-        assert_eq!(inverse(a, 3, &mut [z; 18], &mut [z; 9]), Err(Error::Singular));
+        assert_eq!(
+            inverse(a, 3, &mut [z; 18], &mut [z; 9]),
+            Err(Error::Singular)
+        );
     }
     // Two equal columns: the Gram matrix is singular.
     let a = [1_i64, 1, 2, 2, 3, 3];
     let z = Fraction::ZERO;
-    let r = least_squares_exact(&a, 3, 2, &[1, 2, 3], &mut [0; 16], &mut [0; 64], &mut [z; 4]);
+    let r = least_squares_exact(
+        &a,
+        3,
+        2,
+        &[1, 2, 3],
+        &mut [0; 16],
+        &mut [0; 64],
+        &mut [z; 4],
+    );
     assert_eq!(r, Err(Error::RankDeficient));
     let r = projection_matrix(&a, 3, 2, &mut [0; 16], &mut [z; 64], &mut [z; 16]);
     assert_eq!(r, Err(Error::RankDeficient));
@@ -361,7 +464,10 @@ fn matrix_power_edges() {
     assert_eq!(matrix_power(&a, 2, 1, &mut [z; 20], &mut out), Ok(()));
     assert_eq!(out.map(Fraction::numer), [2, 1, 5, 3]);
     let s = [1_i64, 2, 2, 4];
-    assert_eq!(matrix_power(&s, 2, -1, &mut [z; 20], &mut out), Err(Error::Singular));
+    assert_eq!(
+        matrix_power(&s, 2, -1, &mut [z; 20], &mut out),
+        Err(Error::Singular)
+    );
     let r = matrix_power(&a, 2, i64::MIN, &mut [z; 20], &mut out);
     assert!(r.is_err());
 }
@@ -399,7 +505,8 @@ fn properties_det_adjugate_charpoly_inverse() {
                 let z = Fraction::ZERO;
                 let mut inv = vec![z; n * n];
                 inverse(&a, n, &mut vec![z; 2 * n * n], &mut inv).unwrap();
-                let times_det: Vec<i128> = inv.iter().map(|f| f.numer() * (da / f.denom())).collect();
+                let times_det: Vec<i128> =
+                    inv.iter().map(|f| f.numer() * (da / f.denom())).collect();
                 let mut adj = vec![0; n * n];
                 adjugate(&a, n, &mut vec![0; n * n], &mut adj).unwrap();
                 assert_eq!(times_det, adj, "{a:?}");
@@ -422,7 +529,9 @@ fn properties_spaces() {
         for v in 0..k {
             for i in 0..r {
                 let s = (0..c).fold(Fraction::ZERO, |acc, j| {
-                    let t = ratio(&a[i * c + j].to_string()).checked_mul(out[v * c + j]).unwrap();
+                    let t = ratio(&a[i * c + j].to_string())
+                        .checked_mul(out[v * c + j])
+                        .unwrap();
                     acc.checked_add(t).unwrap()
                 });
                 assert!(s.is_zero(), "{a:?}");
