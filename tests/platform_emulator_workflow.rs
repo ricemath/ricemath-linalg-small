@@ -117,6 +117,9 @@ fn emulated_cross_test_uses_the_number_crate_copy_in_the_unpacked_folder() {
         .unwrap();
     let cross = text.find("cross test --release --target").unwrap();
     assert!(copy < cross);
-    assert!(text
-        .contains("--config 'patch.crates-io.ricemath-core.path=\"vendor/generated/num-core\"'"));
+    assert!(
+        text.contains(
+            "--config 'patch.crates-io.ricemath-core.path=\"vendor/generated/num-core\"'"
+        )
+    );
 }
