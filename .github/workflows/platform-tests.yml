@@ -125,24 +125,28 @@ jobs:
             rust:1.100.1-alpine sh -eu -c '
               apk add --no-cache build-base
               cargo fetch --locked
-              # Split optional flags into arguments without evaluating shell code or globs.
-              set -f
-              set -- $EXTRA_ARGS
               # cargo package ignores [patch]: give the checked copy of the number crate here.
               patch="patch.crates-io.ricemath-core.path=\"/work/vendor/generated/num-core\""
               cargo package --no-verify --allow-dirty --locked --config "$patch"
-              pkg_root="${CARGO_TARGET_DIR:-target}"
+              # BEGIN find-crate
+              # Star expansion must stay on here: the glob finds the one .crate file.
               set +f
+              pkg_root="${CARGO_TARGET_DIR:-target}"
               set -- "$pkg_root"/package/"$CRATE_NAME"-*.crate
-              set -f
-              if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then echo "expected exactly one .crate file"; exit 1; fi
+              if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then echo "reason: expected exactly one .crate file in $pkg_root/package, found $#"; exit 1; fi
+              # END find-crate
               mkdir -p /tmp/unpacked
               tar -xzf "$1" -C /tmp/unpacked
-              set +f
               pkg_dir=$(echo /tmp/unpacked/"$CRATE_NAME"-*)
+              if [ ! -d "$pkg_dir" ]; then echo "reason: no unpacked folder for $CRATE_NAME"; exit 1; fi
+              # Split optional flags into arguments without evaluating shell code or globs.
               set -f
               set -- $EXTRA_ARGS
+              set +f
               (cd "$pkg_dir" && CARGO_TARGET_DIR=/work/target/package-test cargo test --release --config "$patch" "$@")
+              set -f
+              set -- $EXTRA_ARGS
+              set +f
               cargo test --release --locked -j 2 --workspace --exclude "$CRATE_NAME" --exclude "$WASM_PACKAGE" --lib --test boundary --test spaces "$@"
               cargo build --release --locked -j 2 -p "$C_LIBRARY_PACKAGE"
               library="target/release/lib$(printf "%s" "$C_LIBRARY_PACKAGE" | tr - _).a"
