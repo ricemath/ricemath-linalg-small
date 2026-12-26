@@ -189,6 +189,9 @@ static void sp_line(HMODULE xll, char *line, sp_counts *counts)
         int big_residual = 0;
         if (bar != NULL) {
             *bar = '\0';
+            for (char *more = strchr(bar + 1, '|'); more != NULL; more = strchr(more, '|')) {
+                *more = ',';
+            }
         }
         const size_t solution = sp_fractions(text, num, den, &big);
         const size_t count_r =
