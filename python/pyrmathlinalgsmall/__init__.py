@@ -423,9 +423,8 @@ def solve_general(
     >>> solve_general([1, 2, 3, 2, 4, 6], rows=2, columns=3, b=[6, 13]) is None
     True
     """
-    rhs = native.entries(b, "b")
     values, count = _call(
-        "solve_general", (a, rows, columns), columns + columns * columns, (rhs, (), 0)
+        "solve_general", (a, rows, columns), columns + columns * columns, (b, (), 0)
     )
     if count == 0:
         return None
