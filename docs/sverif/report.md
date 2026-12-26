@@ -161,6 +161,9 @@ D5.7, D5.12, D5.14, D5.16 (run), D5.17 (run), D5.20: bindings were read, not run
 
 ## Gate
 
-GATE_RESULT_PLACEHOLDER
+`bash tools/gate.sh` exits 0 and its last line is `GATE GREEN` (D7.10: yes). The gate also ran the
+bibliography check (D6.3), the doc tests and the binding steps present on the base. The suggested
+run-local `TMPDIR` inside the repository makes the gate step "unpack the crate" fail (cargo sees the
+unpacked package inside the workspace), so the gate was run with only `XDG_CACHE_HOME` local.
 
 SVERIF: C 2026-12-26 2916a9a
