@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Platform tests: the emulator version step reads `tonistiigi/binfmt --version` on both standard output and standard error, and prints the whole text before it fails when no version is found. The emulated jobs copy `vendor/generated/num-core` into the unpacked folder and pass `cross test` the relative patch path. `tests/platform_emulator_workflow.rs` proves the version read with a `docker` stand-in.
+
 - Platform tests: the Alpine job finds the one `.crate` file with star expansion on (`set -f` only wraps the `EXTRA_ARGS` split), and prints the reason before each `exit 1`. The emulated job registers QEMU emulators with `tonistiigi/binfmt` before the tests and checks for binfmt version 8 or later on s390x and powerpc64le. `tests/platform_emulator_workflow.rs` (excluded from the package) proves both.
 
 - Package tests: the gate and the platform run test the unpacked crate package, with no python3, node or git. The tests of the repository itself (`c_release_workflow`, `maven_workflow`, `nuget_workflow`, `platform_workflows`, `release_files`, `validation_report_coverage`, `bibliography`) are left out of the package and still run in `tools/gate.sh`.
