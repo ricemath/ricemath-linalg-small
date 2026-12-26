@@ -85,7 +85,7 @@ A numerator or a denominator above 2^53 gives `#NUM!`. Invalid input gives `#NUM
 
 **Result:** one row: the count, then the numerator and the denominator of each fraction.
 
-**Example:** `LINALGSMALL.INVERSE({2,1;1,3}, 2, 2)` gives `0 3/5 -1/5 -1/5 2/5` as numbers in one row (count first). The harness replays the fixture rows of `tests/fixtures/spaces.tsv` and checks one invalid input for each function (`excel-xll/tests/spaces.c`).
+**Example:** `LINALGSMALL.INVERSE({2,1;1,3}, 2, 2)` gives the row of numbers `0 3 5 -1 5 -1 5 2 5` (the count, then a numerator and a denominator for each fraction). The harness replays the fixture rows of `tests/fixtures/spaces.tsv` and checks one invalid input for each function (`excel-xll/tests/spaces.c`).
 
 ### LINALGSMALL.INVERSE_DETERMINANT
 
@@ -95,7 +95,7 @@ A numerator or a denominator above 2^53 gives `#NUM!`. Invalid input gives `#NUM
 
 **Result:** one row: the count, then the numerator and the denominator of each fraction.
 
-**Example:** `LINALGSMALL.INVERSE_DETERMINANT({2,1;1,3}, 2, 2)` gives `0 3/5 -1/5 -1/5 2/5 5/1` as numbers in one row (count first). The harness replays the fixture rows of `tests/fixtures/spaces.tsv` and checks one invalid input for each function (`excel-xll/tests/spaces.c`).
+**Example:** `LINALGSMALL.INVERSE_DETERMINANT({2,1;1,3}, 2, 2)` gives the row of numbers `0 3 5 -1 5 -1 5 2 5 5 1` (the count, then a numerator and a denominator for each fraction). The harness replays the fixture rows of `tests/fixtures/spaces.tsv` and checks one invalid input for each function (`excel-xll/tests/spaces.c`).
 
 ### LINALGSMALL.POWER
 
@@ -105,7 +105,7 @@ A numerator or a denominator above 2^53 gives `#NUM!`. Invalid input gives `#NUM
 
 **Result:** one row: the count, then the numerator and the denominator of each fraction.
 
-**Example:** `LINALGSMALL.POWER({2,1;1,3}, 2, 2, -2)` gives `0 2/5 -1/5 -1/5 1/5` as numbers in one row (count first). The harness replays the fixture rows of `tests/fixtures/spaces.tsv` and checks one invalid input for each function (`excel-xll/tests/spaces.c`).
+**Example:** `LINALGSMALL.POWER({2,1;1,3}, 2, 2, -2)` gives the row of numbers `0 2 5 -1 5 -1 5 1 5` (the count, then a numerator and a denominator for each fraction). The harness replays the fixture rows of `tests/fixtures/spaces.tsv` and checks one invalid input for each function (`excel-xll/tests/spaces.c`).
 
 ### LINALGSMALL.TRACE
 
@@ -115,7 +115,7 @@ A numerator or a denominator above 2^53 gives `#NUM!`. Invalid input gives `#NUM
 
 **Result:** one row: the count, then the numerator and the denominator of each fraction.
 
-**Example:** `LINALGSMALL.TRACE({2,1;1,3}, 2, 2)` gives `0 5/1` as numbers in one row (count first). The harness replays the fixture rows of `tests/fixtures/spaces.tsv` and checks one invalid input for each function (`excel-xll/tests/spaces.c`).
+**Example:** `LINALGSMALL.TRACE({2,1;1,3}, 2, 2)` gives the row of numbers `0 5 1` (the count, then a numerator and a denominator for each fraction). The harness replays the fixture rows of `tests/fixtures/spaces.tsv` and checks one invalid input for each function (`excel-xll/tests/spaces.c`).
 
 ### LINALGSMALL.TRANSPOSE
 
@@ -125,7 +125,7 @@ A numerator or a denominator above 2^53 gives `#NUM!`. Invalid input gives `#NUM
 
 **Result:** one row: the count, then the numerator and the denominator of each fraction.
 
-**Example:** `LINALGSMALL.TRANSPOSE({2,1;1,3}, 2, 2)` gives `0 2/1 1/1 1/1 3/1` as numbers in one row (count first). The harness replays the fixture rows of `tests/fixtures/spaces.tsv` and checks one invalid input for each function (`excel-xll/tests/spaces.c`).
+**Example:** `LINALGSMALL.TRANSPOSE({2,1;1,3}, 2, 2)` gives the row of numbers `0 2 1 1 1 1 1 3 1` (the count, then a numerator and a denominator for each fraction). The harness replays the fixture rows of `tests/fixtures/spaces.tsv` and checks one invalid input for each function (`excel-xll/tests/spaces.c`).
 
 ### LINALGSMALL.MULTIPLY
 
@@ -135,7 +135,7 @@ A numerator or a denominator above 2^53 gives `#NUM!`. Invalid input gives `#NUM
 
 **Result:** one row: the count, then the numerator and the denominator of each fraction.
 
-**Example:** `LINALGSMALL.MULTIPLY({2,1;1,3}, 2, 2, {0,1;1,0})` gives `0 1/1 2/1 3/1 1/1` as numbers in one row (count first). The harness replays the fixture rows of `tests/fixtures/spaces.tsv` and checks one invalid input for each function (`excel-xll/tests/spaces.c`).
+**Example:** `LINALGSMALL.MULTIPLY({2,1;1,3}, 2, 2, {0,1;1,0})` gives the row of numbers `0 1 1 2 1 3 1 1 1` (the count, then a numerator and a denominator for each fraction). The harness replays the fixture rows of `tests/fixtures/spaces.tsv` and checks one invalid input for each function (`excel-xll/tests/spaces.c`).
 
 ### LINALGSMALL.IDENTITY
 
@@ -145,7 +145,7 @@ A numerator or a denominator above 2^53 gives `#NUM!`. Invalid input gives `#NUM
 
 **Result:** one row: the count, then the numerator and the denominator of each fraction.
 
-**Example:** `LINALGSMALL.IDENTITY(2)` gives `0 1/1 0/1 0/1 1/1` as numbers in one row (count first). The harness replays the fixture rows of `tests/fixtures/spaces.tsv` and checks one invalid input for each function (`excel-xll/tests/spaces.c`).
+**Example:** `LINALGSMALL.IDENTITY(2)` gives the row of numbers `0 1 1 0 1 0 1 1 1` (the count, then a numerator and a denominator for each fraction). The harness replays the fixture rows of `tests/fixtures/spaces.tsv` and checks one invalid input for each function (`excel-xll/tests/spaces.c`).
 
 ### LINALGSMALL.IS_SYMMETRIC
 
@@ -155,7 +155,7 @@ A numerator or a denominator above 2^53 gives `#NUM!`. Invalid input gives `#NUM
 
 **Result:** one row: the count, then the numerator and the denominator of each fraction.
 
-**Example:** `LINALGSMALL.IS_SYMMETRIC({2,1;1,3}, 2, 2)` gives `1` as numbers in one row (count first). The harness replays the fixture rows of `tests/fixtures/spaces.tsv` and checks one invalid input for each function (`excel-xll/tests/spaces.c`).
+**Example:** `LINALGSMALL.IS_SYMMETRIC({2,1;1,3}, 2, 2)` gives the row of numbers `1` (the count, then a numerator and a denominator for each fraction). The harness replays the fixture rows of `tests/fixtures/spaces.tsv` and checks one invalid input for each function (`excel-xll/tests/spaces.c`).
 
 ### LINALGSMALL.IS_POSITIVE_DEFINITE
 
@@ -165,7 +165,7 @@ A numerator or a denominator above 2^53 gives `#NUM!`. Invalid input gives `#NUM
 
 **Result:** one row: the count, then the numerator and the denominator of each fraction.
 
-**Example:** `LINALGSMALL.IS_POSITIVE_DEFINITE({2,1;1,3}, 2, 2)` gives `1` as numbers in one row (count first). The harness replays the fixture rows of `tests/fixtures/spaces.tsv` and checks one invalid input for each function (`excel-xll/tests/spaces.c`).
+**Example:** `LINALGSMALL.IS_POSITIVE_DEFINITE({2,1;1,3}, 2, 2)` gives the row of numbers `1` (the count, then a numerator and a denominator for each fraction). The harness replays the fixture rows of `tests/fixtures/spaces.tsv` and checks one invalid input for each function (`excel-xll/tests/spaces.c`).
 
 ### LINALGSMALL.NULLSPACE
 
@@ -175,7 +175,7 @@ A numerator or a denominator above 2^53 gives `#NUM!`. Invalid input gives `#NUM
 
 **Result:** one row: the count, then the numerator and the denominator of each fraction.
 
-**Example:** `LINALGSMALL.NULLSPACE({1,2;2,4}, 2, 2)` gives `1 -2/1 1/1` as numbers in one row (count first). The harness replays the fixture rows of `tests/fixtures/spaces.tsv` and checks one invalid input for each function (`excel-xll/tests/spaces.c`).
+**Example:** `LINALGSMALL.NULLSPACE({1,2;2,4}, 2, 2)` gives the row of numbers `1 -2 1 1 1` (the count, then a numerator and a denominator for each fraction). The harness replays the fixture rows of `tests/fixtures/spaces.tsv` and checks one invalid input for each function (`excel-xll/tests/spaces.c`).
 
 ### LINALGSMALL.NULLSPACE_INTEGER
 
@@ -185,7 +185,7 @@ A numerator or a denominator above 2^53 gives `#NUM!`. Invalid input gives `#NUM
 
 **Result:** one row: the count, then the numerator and the denominator of each fraction.
 
-**Example:** `LINALGSMALL.NULLSPACE_INTEGER({1,2;2,4}, 2, 2)` gives `1 -2/1 1/1` as numbers in one row (count first). The harness replays the fixture rows of `tests/fixtures/spaces.tsv` and checks one invalid input for each function (`excel-xll/tests/spaces.c`).
+**Example:** `LINALGSMALL.NULLSPACE_INTEGER({1,2;2,4}, 2, 2)` gives the row of numbers `1 -2 1 1 1` (the count, then a numerator and a denominator for each fraction). The harness replays the fixture rows of `tests/fixtures/spaces.tsv` and checks one invalid input for each function (`excel-xll/tests/spaces.c`).
 
 ### LINALGSMALL.COLUMN_SPACE
 
@@ -195,7 +195,7 @@ A numerator or a denominator above 2^53 gives `#NUM!`. Invalid input gives `#NUM
 
 **Result:** one row: the count, then the numerator and the denominator of each fraction.
 
-**Example:** `LINALGSMALL.COLUMN_SPACE({2,1;1,3}, 2, 2)` gives `2 2/1 1/1 1/1 3/1` as numbers in one row (count first). The harness replays the fixture rows of `tests/fixtures/spaces.tsv` and checks one invalid input for each function (`excel-xll/tests/spaces.c`).
+**Example:** `LINALGSMALL.COLUMN_SPACE({2,1;1,3}, 2, 2)` gives the row of numbers `2 2 1 1 1 1 1 3 1` (the count, then a numerator and a denominator for each fraction). The harness replays the fixture rows of `tests/fixtures/spaces.tsv` and checks one invalid input for each function (`excel-xll/tests/spaces.c`).
 
 ### LINALGSMALL.ROW_SPACE
 
@@ -205,7 +205,7 @@ A numerator or a denominator above 2^53 gives `#NUM!`. Invalid input gives `#NUM
 
 **Result:** one row: the count, then the numerator and the denominator of each fraction.
 
-**Example:** `LINALGSMALL.ROW_SPACE({1,2;2,4}, 2, 2)` gives `1 1/1 2/1` as numbers in one row (count first). The harness replays the fixture rows of `tests/fixtures/spaces.tsv` and checks one invalid input for each function (`excel-xll/tests/spaces.c`).
+**Example:** `LINALGSMALL.ROW_SPACE({1,2;2,4}, 2, 2)` gives the row of numbers `1 1 1 2 1` (the count, then a numerator and a denominator for each fraction). The harness replays the fixture rows of `tests/fixtures/spaces.tsv` and checks one invalid input for each function (`excel-xll/tests/spaces.c`).
 
 ### LINALGSMALL.RANK_NULLITY
 
@@ -215,7 +215,7 @@ A numerator or a denominator above 2^53 gives `#NUM!`. Invalid input gives `#NUM
 
 **Result:** one row: the count, then the numerator and the denominator of each fraction.
 
-**Example:** `LINALGSMALL.RANK_NULLITY({1,2;2,4}, 2, 2)` gives `1 1/1` as numbers in one row (count first). The harness replays the fixture rows of `tests/fixtures/spaces.tsv` and checks one invalid input for each function (`excel-xll/tests/spaces.c`).
+**Example:** `LINALGSMALL.RANK_NULLITY({1,2;2,4}, 2, 2)` gives the row of numbers `1 1 1` (the count, then a numerator and a denominator for each fraction). The harness replays the fixture rows of `tests/fixtures/spaces.tsv` and checks one invalid input for each function (`excel-xll/tests/spaces.c`).
 
 ### LINALGSMALL.SOLVE_GENERAL
 
@@ -225,7 +225,7 @@ A numerator or a denominator above 2^53 gives `#NUM!`. Invalid input gives `#NUM
 
 **Result:** one row: the count, then the numerator and the denominator of each fraction.
 
-**Example:** `LINALGSMALL.SOLVE_GENERAL({2,1;1,3}, 2, 2, {1;2})` gives `1 1/5 3/5` as numbers in one row (count first). The harness replays the fixture rows of `tests/fixtures/spaces.tsv` and checks one invalid input for each function (`excel-xll/tests/spaces.c`).
+**Example:** `LINALGSMALL.SOLVE_GENERAL({2,1;1,3}, 2, 2, {1;2})` gives the row of numbers `1 1 5 3 5` (the count, then a numerator and a denominator for each fraction). The harness replays the fixture rows of `tests/fixtures/spaces.tsv` and checks one invalid input for each function (`excel-xll/tests/spaces.c`).
 
 ### LINALGSMALL.LEAST_SQUARES
 
@@ -235,7 +235,7 @@ A numerator or a denominator above 2^53 gives `#NUM!`. Invalid input gives `#NUM
 
 **Result:** one row: the count, then the numerator and the denominator of each fraction.
 
-**Example:** `LINALGSMALL.LEAST_SQUARES({1,0;0,1;1,1}, 3, 2, {1;2;4})` gives `0 4/3 7/3` as numbers in one row (count first). The harness replays the fixture rows of `tests/fixtures/spaces.tsv` and checks one invalid input for each function (`excel-xll/tests/spaces.c`).
+**Example:** `LINALGSMALL.LEAST_SQUARES({1,0;0,1;1,1}, 3, 2, {1;2;4})` gives the row of numbers `0 4 3 7 3` (the count, then a numerator and a denominator for each fraction). The harness replays the fixture rows of `tests/fixtures/spaces.tsv` and checks one invalid input for each function (`excel-xll/tests/spaces.c`).
 
 ### LINALGSMALL.RESIDUAL
 
@@ -245,7 +245,7 @@ A numerator or a denominator above 2^53 gives `#NUM!`. Invalid input gives `#NUM
 
 **Result:** one row: the count, then the numerator and the denominator of each fraction.
 
-**Example:** `LINALGSMALL.RESIDUAL({1,0;0,1;1,1}, 3, 2, {1;2;4}, {1,1,1,1})` gives `0 0/1 1/1 2/1 5/1` as numbers in one row (count first). The harness replays the fixture rows of `tests/fixtures/spaces.tsv` and checks one invalid input for each function (`excel-xll/tests/spaces.c`).
+**Example:** `LINALGSMALL.RESIDUAL({1,0;0,1;1,1}, 3, 2, {1;2;4}, {1,1,1,1})` gives the row of numbers `0 0 1 1 1 2 1 5 1` (the count, then a numerator and a denominator for each fraction). The harness replays the fixture rows of `tests/fixtures/spaces.tsv` and checks one invalid input for each function (`excel-xll/tests/spaces.c`).
 
 ### LINALGSMALL.PROJECTION
 
@@ -255,7 +255,7 @@ A numerator or a denominator above 2^53 gives `#NUM!`. Invalid input gives `#NUM
 
 **Result:** one row: the count, then the numerator and the denominator of each fraction.
 
-**Example:** `LINALGSMALL.PROJECTION({2,1;1,3}, 2, 2)` gives `0 1/1 0/1 0/1 1/1` as numbers in one row (count first). The harness replays the fixture rows of `tests/fixtures/spaces.tsv` and checks one invalid input for each function (`excel-xll/tests/spaces.c`).
+**Example:** `LINALGSMALL.PROJECTION({2,1;1,3}, 2, 2)` gives the row of numbers `0 1 1 0 1 0 1 1 1` (the count, then a numerator and a denominator for each fraction). The harness replays the fixture rows of `tests/fixtures/spaces.tsv` and checks one invalid input for each function (`excel-xll/tests/spaces.c`).
 
 ## Errors
 
