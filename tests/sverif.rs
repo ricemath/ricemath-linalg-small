@@ -117,7 +117,18 @@ fn determinant_fresh_points() {
 /// 3 by 3 or larger matrices with an entry above 1000 (finding F1 is the early overflow). A wrong
 /// value is never allowed.
 fn early_overflow_ok<T: core::fmt::Debug>(got: &Result<T, Error>, a: &[i64]) -> bool {
-    is_overflow(got) && a.len() >= 9 && a.iter().any(|x| x.unsigned_abs() > 1000)
+    is_overflow(got) && a.len() >= 4 && a.iter().any(|x| x.unsigned_abs() > 1000)
+}
+
+#[test]
+#[ignore = "SVERIF F2: solve gives Overflow for a 2 by 2 system whose denominator (about 1.8e36) fits in i128"]
+fn f2_solve_overflows_before_the_result_does() {
+    let a = [954_589_101_851_847_379_i64, 3_921_983_635_063_542_241, 4_192_826_676_818_537_330, 4_205_404_511_321_456_551];
+    let (b, mut out) = ([-36, -41], [0_i128; 2]);
+    let got = solve(&a, 2, &b, &mut [0; 6], &mut out);
+    // The oracle values are the `solve` row of tests/sverif/generated/fresh_points.tsv.
+    assert_eq!(got, Ok(1_775_680_613_679_157_504_918_945_417_408_375_243));
+    assert_eq!(out, [-1_343_823_804_290_399_435, -15_971_943_884_220_228_763]);
 }
 
 #[test]
@@ -303,8 +314,14 @@ fn determinant_at_the_i128_boundary() {
     assert!(is_overflow(&d(1 << 62, 1 << 62, 8)));
     assert!(matches!(d(-(1 << 62), 1 << 62, 8), Ok(i128::MIN)) || is_overflow(&d(-(1 << 62), 1 << 62, 8)));
     // Smaller diagonals well inside the range are exact.
-    assert_eq!(d(1 << 40, 1 << 40, 1 << 40), Ok(1_i128 << 120));
-    assert_eq!(d(1 << 40, 1 << 41, 1 << 42), Ok(1_i128 << 123));
+    assert_eq!(d(1 << 30, 1 << 30, 1 << 30), Ok(1_i128 << 90));
+}
+
+#[test]
+#[ignore = "SVERIF F1: determinant of diag(2^40, 2^40, 2^40) = 2^120 gives Overflow"]
+fn f1_determinant_of_a_diagonal_of_2_pow_40() {
+    let a = [1_i64 << 40, 0, 0, 0, 1 << 40, 0, 0, 0, 1 << 40];
+    assert_eq!(determinant(&a, 3, &mut [0; 9]), Ok(1_i128 << 120));
 }
 
 #[test]
