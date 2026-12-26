@@ -23,10 +23,10 @@ python3 -I tools/check_pages.py
 
 step "each language folder has each function of the C header"
 python3 -I tools/check_language_functions.py --self-test
-# --open: the folders still without the 18 functions of the part-two group are listed, not fatal.
-# An absent function in any other folder (fortran and matlab now) stops the gate. Remove a folder
-# from the list when its functions are added.
-python3 -I tools/check_language_functions.py --open r,perl,java
+# No folder is open now: the 18 functions of the part-two group are in every language folder,
+# so an absent function anywhere stops the gate. To list a folder that still lacks functions
+# without failing, add --open=LANG,LANG.
+python3 -I tools/check_language_functions.py
 
 step "bibliography register and generated files"
 python3 -I tools/bibliography.py --check

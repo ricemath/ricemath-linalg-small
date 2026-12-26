@@ -29,6 +29,7 @@ public final class BindingTest {
     public static void main(String[] args) throws Exception {
         coverage();
         replay();
+        spaces();
         errors();
         boundaries();
         page();
@@ -126,6 +127,98 @@ public final class BindingTest {
                 check(error.reason().equals(fields[2].equals("overflow") ? "the value does not fit" : "the matrix is singular"), line);
             }
         }
+    }
+
+    private static String ratio(LinalgSmall.Rational r) {
+        var d = r.denominator().value();
+        return d.equals(BigInteger.ONE) ? r.numerator().value().toString() : r.numerator().value() + "/" + d;
+    }
+
+    private static String joined(List<LinalgSmall.Rational> values) {
+        return values.stream().map(BindingTest::ratio).collect(Collectors.joining(","));
+    }
+
+    private static void spaces() throws Exception {
+        // Given spaces.tsv, when Java calls C, then the exact results agree; each of the 18 functions rejects bad input.
+        var lines = Files.readAllLines(Path.of("tests/fixtures/spaces.tsv"));
+        int rowsChecked = 0;
+        for (String line : lines.subList(2, lines.size())) {
+            var fields = line.split("\t", -1);
+            var args = fields[1].split(";", -1);
+            String want = fields[3];
+            switch (fields[0]) {
+                case "inverse" -> {
+                    if (!fields[2].isEmpty()) continue;
+                    check(joined(LinalgSmall.inverse(longs(args[1]), Integer.parseInt(args[0]))).equals(want), line);
+                }
+                case "rank_nullity" -> {
+                    var result = LinalgSmall.rankNullity(longs(args[2]), Integer.parseInt(args[0]), Integer.parseInt(args[1]));
+                    check((result.rank() + "," + result.nullity()).equals(want), line);
+                }
+                case "nullspace_integer" -> {
+                    var result = LinalgSmall.nullspaceInteger(longs(args[2]), Integer.parseInt(args[0]), Integer.parseInt(args[1]));
+                    int columns = Integer.parseInt(args[1]);
+                    var vectors = new java.util.ArrayList<String>();
+                    for (int v = 0; v < result.count(); v++) vectors.add(joined(result.values().subList(v * columns, (v + 1) * columns)));
+                    check(String.join("|", vectors).equals(want), line);
+                }
+                case "least_squares" -> {
+                    int rows = Integer.parseInt(args[0]);
+                    int columns = Integer.parseInt(args[1]);
+                    var a = longs(args[2]);
+                    var b = longs(args[3]);
+                    if (!fields[2].isEmpty()) {
+                        check(rejects(() -> LinalgSmall.leastSquaresExact(a, rows, columns, b)), line);
+                        break;
+                    }
+                    var x = LinalgSmall.leastSquaresExact(a, rows, columns, b);
+                    var parts = want.split("\\|");
+                    check(joined(x).equals(parts[0]), line);
+                    var residual = LinalgSmall.residualExact(a, rows, columns, b, x);
+                    check(joined(residual.residual()).equals(parts[1]), line);
+                    check(ratio(residual.squaredNorm()).equals(parts[2]), line);
+                }
+                case "positive_definite" -> {
+                    check(LinalgSmall.isPositiveDefiniteExact(longs(args[1]), Integer.parseInt(args[0])) == Boolean.parseBoolean(want), line);
+                }
+                default -> throw new AssertionError("Unknown fixture " + fields[0]);
+            }
+            rowsChecked++;
+        }
+        check(rowsChecked > 100, "Spaces rows");
+        invalidSpaces();
+    }
+
+    private static void invalidSpaces() {
+        var bad = LinalgException.Kind.LENGTH;
+        long[] six = {1, 2, 3, 4, 5, 6};
+        long[] one = {1};
+        check(rejects(() -> LinalgSmall.inverse(six, 2)), "inverse");
+        check(rejects(() -> LinalgSmall.inverseWithDeterminant(new long[] {1, 2, 2, 4}, 2)), "inverseWithDeterminant");
+        check(rejects(() -> LinalgSmall.matrixPower(six, 2, 2)), "matrixPower");
+        check(rejects(() -> LinalgSmall.trace(six, 2)), "trace");
+        check(rejects(() -> LinalgSmall.transpose(six, 2, 2)), "transpose");
+        check(rejects(() -> LinalgSmall.multiply(six, 2, 3, one, 1)), "multiply");
+        check(rejects(() -> LinalgSmall.identity(-1)), "identity");
+        check(rejects(() -> LinalgSmall.isSymmetric(six, 2)), "isSymmetric");
+        check(rejects(() -> LinalgSmall.isPositiveDefiniteExact(six, 2)), "isPositiveDefiniteExact");
+        check(rejects(() -> LinalgSmall.nullspace(six, 2, 2)), "nullspace");
+        check(rejects(() -> LinalgSmall.nullspaceInteger(six, 2, 2)), "nullspaceInteger");
+        check(rejects(() -> LinalgSmall.columnSpace(six, 2, 2)), "columnSpace");
+        check(rejects(() -> LinalgSmall.rowSpace(six, 2, 2)), "rowSpace");
+        check(rejects(() -> LinalgSmall.rankNullity(six, 2, 2)), "rankNullity");
+        check(rejects(() -> LinalgSmall.solveGeneral(six, 2, 3, one)), "solveGeneral");
+        check(rejects(() -> LinalgSmall.leastSquaresExact(new long[] {1, 2, 2, 4}, 2, 2, new long[] {1, 1})), "leastSquaresExact");
+        check(rejects(() -> LinalgSmall.residualExact(six, 2, 3, new long[] {1, 2}, List.of())), "residualExact");
+        check(rejects(() -> LinalgSmall.projectionMatrix(new long[] {1, 2, 2, 4}, 2, 2)), "projectionMatrix");
+        check(bad == LinalgException.Kind.LENGTH, "kind");
+        check(LinalgSmall.inverse(new long[] {2, 1, 5, 3}, 2).get(0).numerator().value().equals(BigInteger.valueOf(3)), "inverse example");
+        check(LinalgSmall.trace(new long[] {1, 2, 3, 4}, 2).value().equals(BigInteger.valueOf(5)), "trace example");
+    }
+
+    private static boolean rejects(Runnable call) {
+        try { call.run(); } catch (LinalgException error) { return true; }
+        return false;
     }
 
     private static void rejected(Runnable call, LinalgException.Kind kind, String argument, String reason) {

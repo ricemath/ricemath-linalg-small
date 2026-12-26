@@ -8,6 +8,7 @@
 #include "ricemath_linalg_small.h"
 
 SEXP rm_compute(SEXP op, SEXP entries, SEXP rows, SEXP columns, SEXP rhs);
+SEXP rm_space(SEXP op, SEXP entries, SEXP rows, SEXP columns, SEXP rhs, SEXP xn, SEXP xd, SEXP param, SEXP capacity);
 void attribute_visible R_init_rmathlinalgsmall(DllInfo *dll);
 
 /* Parse a signed decimal without an intermediate floating point value. */
@@ -260,8 +261,83 @@ SEXP rm_compute(SEXP op, SEXP entries, SEXP rows, SEXP columns, SEXP rhs)
     return R_NilValue;
 }
 
+/* The 18 exact matrix functions share one C shape. The index follows this table. */
+typedef int32_t (*space_function)(rm_linalgsmall_matrix, rm_linalgsmall_input, rm_linalgsmall_rationals,
+                                  int64_t, rm_linalgsmall_rationals, size_t *, rm_linalgsmall_detail *);
+static const space_function space_functions[] = {
+    rm_python_inverse, rm_python_inverse_with_determinant, rm_python_matrix_power, rm_python_trace,
+    rm_python_transpose, rm_python_multiply, rm_python_identity, rm_python_is_symmetric,
+    rm_python_is_positive_definite_exact, rm_python_nullspace, rm_python_nullspace_integer,
+    rm_python_column_space, rm_python_row_space, rm_python_rank_nullity, rm_python_solve_general,
+    rm_python_least_squares_exact, rm_python_residual_exact, rm_python_projection_matrix};
+#define SPACE_COUNT 18
+
+static rm_linalgsmall_integer widen(int64_t value)
+{
+    return (rm_linalgsmall_integer){(uint64_t)value, value < 0 ? -1 : 0};
+}
+
+/* Return list(count, numerators, denominators). Fractions are decimal strings. */
+SEXP rm_space(SEXP op, SEXP entries, SEXP rows, SEXP columns, SEXP rhs, SEXP xn, SEXP xd, SEXP param, SEXP capacity)
+{
+    if (TYPEOF(op) != INTSXP || XLENGTH(op) != 1 || INTEGER(op)[0] < 0 || INTEGER(op)[0] >= SPACE_COUNT) {
+        Rf_error("operation: unknown function");
+    }
+    size_t nr = dimension(rows);
+    size_t nc = dimension(columns);
+    size_t count = checked_mul(nr, nc);
+    if (TYPEOF(entries) != STRSXP || (size_t)XLENGTH(entries) != count) { Rf_error("a: wrong length");
+}
+    if (TYPEOF(rhs) != STRSXP) { Rf_error("b: use decimal strings");
+}
+    if (TYPEOF(xn) != STRSXP || TYPEOF(xd) != STRSXP || XLENGTH(xn) != XLENGTH(xd)) { Rf_error("x: wrong length");
+}
+    if (TYPEOF(param) != STRSXP || XLENGTH(param) != 1) { Rf_error("param: use one decimal integer");
+}
+    size_t room = dimension(capacity);
+    if (room > ((size_t)1 << 24)) { Rf_error("out: size does not fit");
+}
+    rm_linalgsmall_matrix a = {input(entries, "a"), count, nr, nc};
+    rm_linalgsmall_input b = {input(rhs, "b"), (size_t)XLENGTH(rhs)};
+    size_t given = (size_t)XLENGTH(xn);
+    rm_linalgsmall_rational *xs = (rm_linalgsmall_rational *)R_alloc(given == 0 ? 1 : given, sizeof(rm_linalgsmall_rational));
+    for (size_t i = 0; i < given; ++i) {
+        xs[i] = (rm_linalgsmall_rational){widen(parse_integer(STRING_ELT(xn, (R_xlen_t)i), "x")),
+                                          widen(parse_integer(STRING_ELT(xd, (R_xlen_t)i), "x"))};
+    }
+    rm_linalgsmall_rationals x = {xs, given};
+    rm_linalgsmall_rational *items = (rm_linalgsmall_rational *)R_alloc(room == 0 ? 1 : room, sizeof(rm_linalgsmall_rational));
+    rm_linalgsmall_rationals out = {items, room};
+    size_t counts[2] = {0, 0};
+    rm_linalgsmall_detail detail = {0, {0}, {0}};
+    int32_t status = space_functions[INTEGER(op)[0]](a, b, x, parse_integer(STRING_ELT(param, 0), "param"), out, counts, &detail);
+    if (status != 0) {
+        Rf_error("%s: %s (status %d)", (char *)detail.argument, (char *)detail.reason, (int)status);
+    }
+    if (counts[1] > room) { Rf_error("out: wrong length");
+}
+    SEXP result = PROTECT(Rf_allocVector(VECSXP, 3));
+    SEXP names = PROTECT(Rf_allocVector(STRSXP, 3));
+    SET_STRING_ELT(names, 0, Rf_mkChar("count"));
+    SET_STRING_ELT(names, 1, Rf_mkChar("numerators"));
+    SET_STRING_ELT(names, 2, Rf_mkChar("denominators"));
+    SET_VECTOR_ELT(result, 0, Rf_ScalarInteger((int)counts[0]));
+    SEXP numerators = PROTECT(Rf_allocVector(STRSXP, (R_xlen_t)counts[1]));
+    SEXP denominators = PROTECT(Rf_allocVector(STRSXP, (R_xlen_t)counts[1]));
+    for (size_t i = 0; i < counts[1]; ++i) {
+        SET_STRING_ELT(numerators, (R_xlen_t)i, decimal(items[i].numerator));
+        SET_STRING_ELT(denominators, (R_xlen_t)i, decimal(items[i].denominator));
+    }
+    SET_VECTOR_ELT(result, 1, numerators);
+    SET_VECTOR_ELT(result, 2, denominators);
+    Rf_setAttrib(result, R_NamesSymbol, names);
+    UNPROTECT(4);
+    return result;
+}
+
 static const R_CallMethodDef calls[] = {
     {"rm_compute", (DL_FUNC) (void (*)(void)) &rm_compute, 5},
+    {"rm_space", (DL_FUNC) (void (*)(void)) &rm_space, 9},
     {NULL, NULL, 0}
 };
 

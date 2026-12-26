@@ -52,7 +52,7 @@ In the examples below, `value` turns a small integer hash reference into a Perl 
 
 ### `determinant`
 
-**In plain words:** It gives one number that tells how a square matrix scales area or volume.
+**In plain words:** It gives the determinant of a square matrix of whole numbers. You need it to know if a matrix has an inverse and if a linear system has one answer.
 
 **Call:** `determinant( $a, $n, $work )`
 
@@ -80,7 +80,7 @@ Output: `-14`.
 
 ### `rank`
 
-**In plain words:** It counts the rows that do not depend on the other rows.
+**In plain words:** It counts the independent rows of a matrix of whole numbers. You need it to know how many of your equations really add information.
 
 **Call:** `rank( $a, $rows, $columns, $work )`
 
@@ -109,7 +109,7 @@ Output: `2`.
 
 ### `rref`
 
-**In plain words:** It gives the staircase form of a matrix, with exact fractions.
+**In plain words:** It reduces a matrix of whole numbers to its reduced row echelon form, with exact fractions. You need it to see which unknowns are free and what each other unknown depends on.
 
 **Call:** `rref( $a, $rows, $columns, $out )`
 
@@ -139,7 +139,7 @@ Output: `2 1/1 0/1 0/1 1/1`.
 
 ### `characteristic_polynomial`
 
-**In plain words:** It gives the polynomial whose roots are the eigenvalues of the matrix.
+**In plain words:** It gives the characteristic polynomial of a square matrix of whole numbers. You need it to find the eigenvalues of a matrix.
 
 **Call:** `characteristic_polynomial( $a, $n, $work, $out )`
 
@@ -168,7 +168,7 @@ Output: `1 -5 5`.
 
 ### `solve`
 
-**In plain words:** It solves the equations `A x = b`. Each answer is a fraction over one common denominator.
+**In plain words:** It solves a system of linear equations `A x = b` exactly. You need it when the answers must be exact fractions, not rounded decimals.
 
 **Call:** `solve( $a, $n, $b, $work, $out )`
 
@@ -199,7 +199,7 @@ Output: `108 -65 / 14`.
 
 ### `adjugate`
 
-**In plain words:** It gives a matrix made of cofactors. It exists even when the matrix has no inverse.
+**In plain words:** It gives the adjugate of a square matrix of whole numbers. You need it to write the inverse of a matrix as whole numbers over one determinant.
 
 **Call:** `adjugate( $a, $n, $work, $out )`
 
@@ -225,6 +225,473 @@ print join( ' ', map { value($_) } @{ adjugate( [ 3, 8, 4, 6 ], 2 ) } ), "\n";
 Output: `6 -8 -4 3`.
 
 **Method:** Exact cofactor computation with integers.
+
+### `inverse`
+
+**In plain words:** The exact inverse of a square matrix, as fractions.
+
+**Call:** `inverse( $a, $n )`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `$a` | array ref of integers | none | The matrix in row order. | Length `n * n`. Each entry fits in 64 bits. |
+| `$n` | integer | none | Number of rows and columns. | At least 0. |
+
+**Result:** an array ref of fractions (hash refs with `numerator` and `denominator`) of the inverse in row order.
+
+**Errors:** `Length` when the matrix is not square or the length is wrong. `InvalidInput` for a singular matrix. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```perl
+print inverse( [ 2, 1, 5, 3 ], 2 )->[0]{numerator}{low}, "\n";
+```
+
+Output: `3`.
+
+### `inverse_with_determinant`
+
+**In plain words:** The inverse and the determinant.
+
+**Call:** `inverse_with_determinant( $a, $n )`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `$a` | array ref of integers | none | The matrix in row order. | Length `n * n`. Each entry fits in 64 bits. |
+| `$n` | integer | none | Number of rows and columns. | At least 0. |
+
+**Result:** The inverse as an array ref of fractions (hash refs with `numerator` and `denominator`), and the determinant as an integer hash ref (`low`, `high`).
+
+**Errors:** As `inverse`. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```perl
+print inverse_with_determinant( [ 2, 0, 0, 2 ], 2 )->{determinant}{low}, "\n";
+```
+
+Output: `4`.
+
+### `matrix_power`
+
+**In plain words:** A square matrix to an integer power; a negative power uses the inverse.
+
+**Call:** `matrix_power( $a, $n, $power )`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `$a` | array ref of integers | none | The matrix in row order. | Length `n * n`. Each entry fits in 64 bits. |
+| `$n` | integer | none | Number of rows and columns. | At least 0. |
+| `$power` | integer | none | The power. | A whole number. A negative power uses the inverse. |
+
+**Result:** an array ref of fractions (hash refs with `numerator` and `denominator`) of the matrix to the power, in row order.
+
+**Errors:** `Length` for a wrong size. `InvalidInput` for a negative power of a singular matrix. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```perl
+print matrix_power( [ 1, 1, 0, 1 ], 2, 2 )->[1]{numerator}{low}, "\n";
+```
+
+Output: `2`.
+
+### `trace`
+
+**In plain words:** The sum of the diagonal.
+
+**Call:** `trace( $a, $n )`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `$a` | array ref of integers | none | The matrix in row order. | Length `n * n`. Each entry fits in 64 bits. |
+| `$n` | integer | none | Number of rows and columns. | At least 0. |
+
+**Result:** The sum of the diagonal, as an integer hash ref (`low`, `high`).
+
+**Errors:** `Length` when the matrix is not square. `Overflow` when the sum is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```perl
+print trace( [ 1, 2, 3, 4 ], 2 )->{low}, "\n";
+```
+
+Output: `5`.
+
+### `transpose`
+
+**In plain words:** The transpose.
+
+**Call:** `transpose( $a, $rows, $columns )`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `$a` | array ref of integers | none | The matrix in row order. | Length `rows * columns`. Each entry fits in 64 bits. |
+| `$rows` | integer | none | Number of rows. | At least 0. |
+| `$columns` | integer | none | Number of columns. | At least 0. |
+
+**Result:** an array ref of integer hash refs (`low`, `high`) of the transpose, with `columns` rows, in row order.
+
+**Errors:** `Length` when the array length is not `rows * columns`. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```perl
+print transpose( [ 1, 2, 3, 4, 5, 6 ], 2, 3 )->[1]{low}, "\n";
+```
+
+Output: `4`.
+
+### `multiply`
+
+**In plain words:** The product of an `r` by `k` and a `k` by `c` matrix, in `i128`.
+
+**Call:** `multiply( $a, $rows, $k, $b, $columns )`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `$a` | array ref of integers | none | The matrix in row order. | Length `rows * columns`. Each entry fits in 64 bits. |
+| `$rows` | integer | none | Number of rows. | At least 0. |
+| `$k` | integer | none | Columns of `a` and rows of `b`. | At least 0. |
+| `$b` | array ref of integers | none | The right matrix in row order. | Length `k * columns`. Each entry fits in 64 bits. |
+| `$columns` | integer | none | Number of columns of `b`. | At least 0. |
+
+**Result:** an array ref of integer hash refs (`low`, `high`) of the product, `rows` by `columns`, in row order. Here `a` has `k` columns.
+
+**Errors:** `Length` when a size is wrong. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```perl
+print multiply( [ 1, 2 ], 1, 2, [ 3, 4 ], 1 )->[0]{low}, "\n";
+```
+
+Output: `11`.
+
+### `identity`
+
+**In plain words:** The identity matrix.
+
+**Call:** `identity( $n )`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `$n` | integer | none | Size of the identity matrix. | At least 0. |
+
+**Result:** an array ref of integer hash refs (`low`, `high`) of the identity matrix in row order.
+
+**Errors:** `InvalidInput` when `n` is negative. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```perl
+print identity(2)->[0]{low}, "\n";
+```
+
+Output: `1`.
+
+### `is_symmetric`
+
+**In plain words:** Whether a square matrix equals its transpose.
+
+**Call:** `is_symmetric( $a, $n )`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `$a` | array ref of integers | none | The matrix in row order. | Length `n * n`. Each entry fits in 64 bits. |
+| `$n` | integer | none | Number of rows and columns. | At least 0. |
+
+**Result:** 1 or 0: true when the matrix equals its transpose.
+
+**Errors:** `Length` when the matrix is not square. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```perl
+print is_symmetric( [ 1, 2, 2, 1 ], 2 ), "\n";
+```
+
+Output: `1`.
+
+### `is_positive_definite_exact`
+
+**In plain words:** Whether a matrix is symmetric positive definite, with no tolerance.
+
+**Call:** `is_positive_definite_exact( $a, $n )`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `$a` | array ref of integers | none | The matrix in row order. | Length `n * n`. Each entry fits in 64 bits. |
+| `$n` | integer | none | Number of rows and columns. | At least 0. |
+
+**Result:** 1 or 0: true when the matrix is symmetric and positive definite.
+
+**Errors:** `Length` when the matrix is not square. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```perl
+print is_positive_definite_exact( [ 2, 0, 0, 2 ], 2 ), "\n";
+```
+
+Output: `1`.
+
+### `nullspace`
+
+**In plain words:** A basis of the null space, as fractions. Gives the nullity.
+
+**Call:** `nullspace( $a, $rows, $columns )`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `$a` | array ref of integers | none | The matrix in row order. | Length `rows * columns`. Each entry fits in 64 bits. |
+| `$rows` | integer | none | Number of rows. | At least 0. |
+| `$columns` | integer | none | Number of columns. | At least 0. |
+
+**Result:** A basis of the null space as an array ref of fractions (hash refs with `numerator` and `denominator`), one vector of `columns` entries after another, and the nullity.
+
+**Errors:** `Length` for a wrong size. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```perl
+print nullspace( [ 1, 1 ], 1, 2 )->{nullity}, "\n";
+```
+
+Output: `1`.
+
+### `nullspace_integer`
+
+**In plain words:** The null space basis with whole numbers.
+
+**Call:** `nullspace_integer( $a, $rows, $columns )`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `$a` | array ref of integers | none | The matrix in row order. | Length `rows * columns`. Each entry fits in 64 bits. |
+| `$rows` | integer | none | Number of rows. | At least 0. |
+| `$columns` | integer | none | Number of columns. | At least 0. |
+
+**Result:** A null space basis of whole numbers with no common factor in a vector, and the nullity.
+
+**Errors:** `Length` for a wrong size. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```perl
+print nullspace_integer( [ 1, 1 ], 1, 2 )->{out}[0]{high}, "\n";
+```
+
+Output: `-1`.
+
+### `column_space`
+
+**In plain words:** A basis of the column space: the pivot columns of `a`. Gives the rank.
+
+**Call:** `column_space( $a, $rows, $columns )`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `$a` | array ref of integers | none | The matrix in row order. | Length `rows * columns`. Each entry fits in 64 bits. |
+| `$rows` | integer | none | Number of rows. | At least 0. |
+| `$columns` | integer | none | Number of columns. | At least 0. |
+
+**Result:** The pivot columns as whole numbers, and the rank.
+
+**Errors:** `Length` for a wrong size. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```perl
+print column_space( [ 1, 2, 2, 4 ], 2, 2 )->{rank}, "\n";
+```
+
+Output: `1`.
+
+### `row_space`
+
+**In plain words:** A basis of the row space: the non-zero rows of the reduced form. Gives the rank.
+
+**Call:** `row_space( $a, $rows, $columns )`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `$a` | array ref of integers | none | The matrix in row order. | Length `rows * columns`. Each entry fits in 64 bits. |
+| `$rows` | integer | none | Number of rows. | At least 0. |
+| `$columns` | integer | none | Number of columns. | At least 0. |
+
+**Result:** The nonzero rows of the reduced row echelon form as an array ref of fractions (hash refs with `numerator` and `denominator`), and the rank.
+
+**Errors:** `Length` for a wrong size. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```perl
+print row_space( [ 1, 2, 2, 4 ], 2, 2 )->{rank}, "\n";
+```
+
+Output: `1`.
+
+### `rank_nullity`
+
+**In plain words:** The rank and the nullity.
+
+**Call:** `rank_nullity( $a, $rows, $columns )`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `$a` | array ref of integers | none | The matrix in row order. | Length `rows * columns`. Each entry fits in 64 bits. |
+| `$rows` | integer | none | Number of rows. | At least 0. |
+| `$columns` | integer | none | Number of columns. | At least 0. |
+
+**Result:** The rank and the nullity.
+
+**Errors:** `Length` for a wrong size. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```perl
+print rank_nullity( [ 1, 2, 2, 4 ], 2, 2 )->{nullity}, "\n";
+```
+
+Output: `1`.
+
+### `solve_general`
+
+**In plain words:** The general solution of `A x = b`: a particular solution (free unknowns 0) and a null space basis, or `Inconsistent`.
+
+**Call:** `solve_general( $a, $rows, $columns, $b )`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `$a` | array ref of integers | none | The matrix in row order. | Length `rows * columns`. Each entry fits in 64 bits. |
+| `$rows` | integer | none | Number of rows. | At least 0. |
+| `$columns` | integer | none | Number of columns. | At least 0. |
+| `$b` | array ref of integers | none | The right side. | Length `rows`. Each entry fits in 64 bits. |
+
+**Result:** One particular solution and a null space basis as an array ref of fractions (hash refs with `numerator` and `denominator`). There is no result (empty, NULL or undef) when the system has no solution.
+
+**Errors:** `Length` for a wrong size. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```perl
+print solve_general( [2], 1, 1, [3] )->{particular}[0]{numerator}{low}, "\n";
+```
+
+Output: `3`.
+
+### `least_squares_exact`
+
+**In plain words:** The exact least-squares solution from the normal equations `A'A x = A'b`.
+
+**Call:** `least_squares_exact( $a, $rows, $columns, $b )`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `$a` | array ref of integers | none | The matrix in row order. | Length `rows * columns`. Each entry fits in 64 bits. |
+| `$rows` | integer | none | Number of rows. | At least 0. |
+| `$columns` | integer | none | Number of columns. | At least 0. |
+| `$b` | array ref of integers | none | The right side. | Length `rows`. Each entry fits in 64 bits. |
+
+**Result:** an array ref of fractions (hash refs with `numerator` and `denominator`) of the exact least-squares solution, one for each column.
+
+**Errors:** `InvalidInput` when the matrix has no full column rank. `Length` for a wrong size. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```perl
+print least_squares_exact( [ 1, 1 ], 2, 1, [ 1, 3 ] )->[0]{numerator}{low}, "\n";
+```
+
+Output: `2`.
+
+### `residual_exact`
+
+**In plain words:** The residual `b - A x` and its squared norm.
+
+**Call:** `residual_exact( $a, $rows, $columns, $b, $x )`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `$a` | array ref of integers | none | The matrix in row order. | Length `rows * columns`. Each entry fits in 64 bits. |
+| `$rows` | integer | none | Number of rows. | At least 0. |
+| `$columns` | integer | none | Number of columns. | At least 0. |
+| `$b` | array ref of integers | none | The right side. | Length `rows`. Each entry fits in 64 bits. |
+| `$x` | array ref of fractions | none | One fraction for each column. | Length `columns`. |
+
+**Result:** The residual `b - A x` as an array ref of fractions (hash refs with `numerator` and `denominator`), and its squared length as one fraction.
+
+**Errors:** `Length` for a wrong size. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```perl
+print residual_exact( [1], 1, 1, [3], [ { numerator => 2, denominator => 1 } ] )->{squared_norm}{numerator}{low}, "\n";
+```
+
+Output: `1`.
+
+### `projection_matrix`
+
+**In plain words:** The projection matrix `A (A'A)^-1 A'`.
+
+**Call:** `projection_matrix( $a, $rows, $columns )`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `$a` | array ref of integers | none | The matrix in row order. | Length `rows * columns`. Each entry fits in 64 bits. |
+| `$rows` | integer | none | Number of rows. | At least 0. |
+| `$columns` | integer | none | Number of columns. | At least 0. |
+
+**Result:** an array ref of fractions (hash refs with `numerator` and `denominator`) of the projection onto the column space, `rows` by `rows`, in row order.
+
+**Errors:** `InvalidInput` when the matrix has no full column rank. `Length` for a wrong size. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```perl
+print projection_matrix( [ 1, 0 ], 2, 1 )->[0]{numerator}{low}, "\n";
+```
+
+Output: `1`.
 
 ## Errors
 

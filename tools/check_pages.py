@@ -11,7 +11,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 RUST_PAGE = "docs/pages/functions.md"
-PAGES = ["python/README.md", "wasm/js/README.md", "cobol/README.md"]
+PAGES = [
+    "python/README.md",
+    "wasm/js/README.md",
+    "cobol/README.md",
+    "java/README.md",
+    "r/README.md",
+    "docs/perl.md",
+]
 LABEL = "**In plain words:** "
 NOT_LINE = re.compile(r"^Not in this language: (.*)\.$", re.MULTILINE)
 

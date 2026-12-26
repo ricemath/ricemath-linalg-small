@@ -13,11 +13,9 @@ A language with no 32-bit number type (R, Excel) gets one line with the function
 
 ## Functions still absent
 
-The 18 functions of the exact-matrix group (`inverse` to `projection_matrix`) are now in `fortran/`,
-`matlab/`, `excel-xll/` and the COBOL call layer `rmc_*`. The gate stops when one of them is removed
-from these four folders. `cobol/README.md` has a section for each one.
-
-They are still absent in `r/`, `perl/` and `java/`. These folders are not in the table, because no
-reason allows them. The gate runs the check with `--open r,perl,java`: a problem in a named folder is
-printed and does not fail the gate. Remove a folder from that list when its functions are added.
+The check looks for the 18 functions of the part-two group (`inverse` to `projection_matrix`) in
+every language folder. All of them are now in `fortran/`, `matlab/`, `excel-xll/` (and the COBOL call
+layer `rmc_*`), `r/`, `perl/` and `java/`. The gate stops when one of them is removed from any folder.
+`cobol/README.md` has a section for each one. The check accepts `--open=LANG,LANG` to list a folder
+that still lacks functions without failing the gate. The gate passes no folder now.
 See `docs/pages/functions.md`.
