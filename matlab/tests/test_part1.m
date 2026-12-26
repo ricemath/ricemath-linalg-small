@@ -62,7 +62,7 @@ end
 %! [status, out] = system('python3 -I tools/matlab/gen_mex.py --list');
 %! assert(status, 0);
 %! names = strsplit(strtrim(out), "\n");
-%! assert(numel(names), 6);
+%! assert(numel(names), 24);
 %! for k = 1:numel(names)
 %!   assert(exist(fullfile('matlab', 'generated', '+ricemath', '+linalgsmall', ...
 %!                         [names{k} '.m']), 'file'), 2);
