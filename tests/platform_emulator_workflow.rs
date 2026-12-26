@@ -57,7 +57,7 @@ fn emulator_step_runs_before_the_cross_test_step() {
     // Given the emulated job, when its steps are read, then the binfmt install comes first.
     let text = workflow_text();
     let install = text.find("tonistiigi/binfmt --install all").unwrap();
-    let test = text.find("cross test --release").unwrap();
-    assert!(install < test);
+    let cross_run = text.find("cross test --release").unwrap();
+    assert!(install < cross_run);
     assert!(text.contains("docker run --rm --privileged tonistiigi/binfmt --version"));
 }
