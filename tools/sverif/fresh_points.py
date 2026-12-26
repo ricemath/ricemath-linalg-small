@@ -10,6 +10,7 @@ oracle do not apply. mpmath only gives the version in the first line.
 """
 
 import argparse
+import importlib
 import itertools
 import math
 import random
@@ -19,7 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "oracle"))
-import gen_fixtures as oracle  # noqa: E402  (the module only defines functions)
+oracle = importlib.import_module("gen_fixtures")  # the module only defines functions
 
 OUT = ROOT / "tests" / "sverif" / "generated" / "fresh_points.tsv"
 I128 = 2**127
