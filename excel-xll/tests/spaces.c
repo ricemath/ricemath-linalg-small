@@ -206,7 +206,15 @@ static void sp_line(HMODULE xll, char *line, sp_counts *counts)
             trial[solution + i] = den[i];
         }
         make_matrix(&x, cells[2], trial, 1, (int)(2U * solution));
-        const XLOPER12 *residual = ((sp_ax_fn)sp_find(xll, "residual_exact"))(&a, (double)rows, (double)columns, &b, &x);
+        union {
+            FARPROC found;
+            sp_ax_fn udf;
+        } trio = {sp_find(xll, "residual_exact")};
+        if (trio.found == NULL) {
+            sp_fail(counts, function, "residual_exact is not exported");
+            return;
+        }
+        const XLOPER12 *residual = trio.udf(&a, (double)rows, (double)columns, &b, &x);
         why = sp_compare(residual, residual_num, residual_den, count_r, big_residual);
         if (why != NULL) {
             sp_fail(counts, function, why);
