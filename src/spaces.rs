@@ -1,18 +1,15 @@
 //! Exact null space, column space, row space, general solution and least squares.
 //!
-//! All results are exact fractions ([`Ratio`]) or integers. There are no floating-point forms and
+//! All results are exact fractions ([`Fraction`]) or integers. There are no floating-point forms and
 //! no uncertainty forms: the gain of this crate is the exact result. The caller gives the work
 //! memory. Matrices are stored row by row; basis vectors are stored one after another.
 
 use crate::Error;
-use crate::echelon::{Ratio, ZERO, difference, product, ratio, reduce_in_place, rref, sum};
+use crate::echelon::{Fraction, difference, product, ratio, reduce_in_place, rref, sum};
 use crate::solve::solve;
 
 const SPACES: Error = Error::Overflow { function: "spaces" };
-const ONE: Ratio = Ratio {
-    numerator: 1,
-    denominator: 1,
-};
+const ONE: Fraction = Fraction::ONE;
 
 fn length(name: &'static str, expected: usize, found: usize) -> Error {
     Error::Length {
@@ -29,11 +26,8 @@ fn empty(name: &'static str) -> Error {
     }
 }
 
-fn int(x: i64) -> Ratio {
-    Ratio {
-        numerator: i128::from(x),
-        denominator: 1,
-    }
+fn int(x: i64) -> Fraction {
+    Fraction::from_int(i128::from(x))
 }
 
 fn gcd(mut a: u128, mut b: u128) -> u128 {
@@ -44,13 +38,13 @@ fn gcd(mut a: u128, mut b: u128) -> u128 {
 }
 
 /// The column of the first non-zero item of the first `ncols` items of `row`.
-fn pivot_col(row: &[Ratio], ncols: usize) -> Option<usize> {
-    row.iter().take(ncols).position(|x| x.numerator != 0)
+fn pivot_col(row: &[Fraction], ncols: usize) -> Option<usize> {
+    row.iter().take(ncols).position(|x| x.numer() != 0)
 }
 
 /// The pivot row (below `rank`) whose pivot is in column `col`.
 fn pivot_row_of(
-    m: &[Ratio],
+    m: &[Fraction],
     stride: usize,
     ncols: usize,
     rank: usize,
@@ -64,35 +58,32 @@ fn pivot_row_of(
 
 /// Entry `k` of the null space vector of free column `f`.
 fn null_entry(
-    m: &[Ratio],
+    m: &[Fraction],
     stride: usize,
     ncols: usize,
     rank: usize,
     f: usize,
     k: usize,
-) -> Result<Ratio, Error> {
+) -> Result<Fraction, Error> {
     if k == f {
         return Ok(ONE);
     }
     match pivot_row_of(m, stride, ncols, rank, k) {
         Some(i) => {
             let x = m.get(i * stride + f).copied().ok_or(SPACES)?;
-            Ok(Ratio {
-                numerator: x.numerator.checked_neg().ok_or(SPACES)?,
-                denominator: x.denominator,
-            })
+            ratio(x.numer().checked_neg().ok_or(SPACES)?, x.denom())
         }
-        None => Ok(ZERO),
+        None => Ok(Fraction::ZERO),
     }
 }
 
 /// Write the null space basis of a reduced matrix. Gives the number of vectors.
 fn null_basis(
-    m: &[Ratio],
+    m: &[Fraction],
     stride: usize,
     ncols: usize,
     rank: usize,
-    out: &mut [Ratio],
+    out: &mut [Fraction],
 ) -> Result<usize, Error> {
     let nullity = ncols - rank;
     let need = nullity.checked_mul(ncols).ok_or(SPACES)?;
@@ -137,18 +128,18 @@ fn check_matrix(a: &[i64], rows: usize, columns: usize, work_len: usize) -> Resu
 ///
 /// # Examples
 /// ```
-/// use ricemath_linalg_small::{Ratio, spaces::nullspace};
-/// let z = Ratio { numerator: 0, denominator: 1 };
+/// use ricemath_linalg_small::{Fraction, spaces::nullspace};
+/// let z = Fraction::ZERO;
 /// let (mut work, mut out) = ([z; 6], [z; 6]);
 /// assert_eq!(nullspace(&[1, 2, 3, 2, 4, 6], 2, 3, &mut work, &mut out), Ok(2));
-/// assert_eq!(out[0].numerator, -2);
+/// assert_eq!(out[0].numer(), -2);
 /// ```
 pub fn nullspace(
     a: &[i64],
     rows: usize,
     columns: usize,
-    work: &mut [Ratio],
-    out: &mut [Ratio],
+    work: &mut [Fraction],
+    out: &mut [Fraction],
 ) -> Result<usize, Error> {
     let size = check_matrix(a, rows, columns, work.len())?;
     let rank = rref(a, rows, columns, work)?;
@@ -169,8 +160,8 @@ pub fn nullspace(
 ///
 /// # Examples
 /// ```
-/// use ricemath_linalg_small::{Ratio, spaces::nullspace_integer};
-/// let z = Ratio { numerator: 0, denominator: 1 };
+/// use ricemath_linalg_small::{Fraction, spaces::nullspace_integer};
+/// let z = Fraction::ZERO;
 /// let (mut work, mut out) = ([z; 4], [0_i128; 4]);
 /// assert_eq!(nullspace_integer(&[2, 4, 1, 2], 2, 2, &mut work, &mut out), Ok(1));
 /// assert_eq!(out[..2], [-2, 1]);
@@ -179,7 +170,7 @@ pub fn nullspace_integer(
     a: &[i64],
     rows: usize,
     columns: usize,
-    work: &mut [Ratio],
+    work: &mut [Fraction],
     out: &mut [i128],
 ) -> Result<usize, Error> {
     let size = check_matrix(a, rows, columns, work.len())?;
@@ -195,7 +186,7 @@ pub fn nullspace_integer(
         let mut lcm = 1_u128;
         for k in 0..columns {
             let d = null_entry(m, columns, columns, rank, f, k)?
-                .denominator
+                .denom()
                 .unsigned_abs();
             lcm = (lcm / gcd(lcm, d)).checked_mul(d).ok_or(SPACES)?;
         }
@@ -203,7 +194,7 @@ pub fn nullspace_integer(
         let mut g = 0_u128;
         for k in 0..columns {
             let e = null_entry(m, columns, columns, rank, f, k)?;
-            let x = e.numerator.checked_mul(lcm / e.denominator).ok_or(SPACES)?;
+            let x = e.numer().checked_mul(lcm / e.denom()).ok_or(SPACES)?;
             g = gcd(g, x.unsigned_abs());
             *out.get_mut(v * columns + k).ok_or(SPACES)? = x;
         }
@@ -228,8 +219,8 @@ pub fn nullspace_integer(
 ///
 /// # Examples
 /// ```
-/// use ricemath_linalg_small::{Ratio, spaces::column_space};
-/// let z = Ratio { numerator: 0, denominator: 1 };
+/// use ricemath_linalg_small::{Fraction, spaces::column_space};
+/// let z = Fraction::ZERO;
 /// let (mut work, mut out) = ([z; 6], [0; 6]);
 /// assert_eq!(column_space(&[1, 2, 3, 2, 4, 6], 2, 3, &mut work, &mut out), Ok(1));
 /// assert_eq!(out[..2], [1, 2]);
@@ -238,7 +229,7 @@ pub fn column_space(
     a: &[i64],
     rows: usize,
     columns: usize,
-    work: &mut [Ratio],
+    work: &mut [Fraction],
     out: &mut [i64],
 ) -> Result<usize, Error> {
     let size = check_matrix(a, rows, columns, work.len())?;
@@ -274,18 +265,18 @@ pub fn column_space(
 ///
 /// # Examples
 /// ```
-/// use ricemath_linalg_small::{Ratio, spaces::row_space};
-/// let z = Ratio { numerator: 0, denominator: 1 };
+/// use ricemath_linalg_small::{Fraction, spaces::row_space};
+/// let z = Fraction::ZERO;
 /// let (mut work, mut out) = ([z; 6], [z; 6]);
 /// assert_eq!(row_space(&[2, 4, 6, 1, 2, 3], 2, 3, &mut work, &mut out), Ok(1));
-/// assert_eq!(out[2].numerator, 3);
+/// assert_eq!(out[2].numer(), 3);
 /// ```
 pub fn row_space(
     a: &[i64],
     rows: usize,
     columns: usize,
-    work: &mut [Ratio],
-    out: &mut [Ratio],
+    work: &mut [Fraction],
+    out: &mut [Fraction],
 ) -> Result<usize, Error> {
     let size = check_matrix(a, rows, columns, work.len())?;
     let rank = rref(a, rows, columns, work)?;
@@ -352,21 +343,21 @@ pub enum GeneralSolution {
 ///
 /// # Examples
 /// ```
-/// use ricemath_linalg_small::{Ratio, spaces::{GeneralSolution, solve_general}};
-/// let z = Ratio { numerator: 0, denominator: 1 };
+/// use ricemath_linalg_small::{Fraction, spaces::{GeneralSolution, solve_general}};
+/// let z = Fraction::ZERO;
 /// let (mut work, mut p, mut basis) = ([z; 8], [z; 3], [z; 6]);
 /// let got = solve_general(&[1, 2, 3, 2, 4, 6], 2, 3, &[6, 12], &mut work, &mut p, &mut basis);
 /// assert_eq!(got, Ok(GeneralSolution::Solution { nullity: 2 }));
-/// assert_eq!(p[0].numerator, 6);
+/// assert_eq!(p[0].numer(), 6);
 /// ```
 pub fn solve_general(
     a: &[i64],
     rows: usize,
     columns: usize,
     b: &[i64],
-    work: &mut [Ratio],
-    particular: &mut [Ratio],
-    out: &mut [Ratio],
+    work: &mut [Fraction],
+    particular: &mut [Fraction],
+    out: &mut [Fraction],
 ) -> Result<GeneralSolution, Error> {
     if rows == 0 || columns == 0 {
         return Err(empty("a"));
@@ -406,7 +397,7 @@ pub fn solve_general(
     for (j, to) in particular.iter_mut().take(columns).enumerate() {
         *to = match pivot_row_of(m, w, columns, rank, j) {
             Some(i) => m.get(i * w + columns).copied().ok_or(SPACES)?,
-            None => ZERO,
+            None => Fraction::ZERO,
         };
     }
     let nullity = null_basis(m, w, columns, rank, out)?;
@@ -429,12 +420,12 @@ pub fn solve_general(
 ///
 /// # Examples
 /// ```
-/// use ricemath_linalg_small::{Ratio, spaces::least_squares_exact};
-/// let z = Ratio { numerator: 0, denominator: 1 };
+/// use ricemath_linalg_small::{Fraction, spaces::least_squares_exact};
+/// let z = Fraction::ZERO;
 /// let (mut gram, mut work, mut out) = ([0; 6], [0; 8], [z; 2]);
 /// let a = [1, 0, 1, 1, 1, 2];
 /// assert_eq!(least_squares_exact(&a, 3, 2, &[1, 2, 4], &mut gram, &mut work, &mut out), Ok(()));
-/// assert_eq!(out[0], Ratio { numerator: 5, denominator: 6 });
+/// assert_eq!(out[0], Fraction::new(5, 6).unwrap());
 /// ```
 pub fn least_squares_exact(
     a: &[i64],
@@ -443,7 +434,7 @@ pub fn least_squares_exact(
     b: &[i64],
     gram: &mut [i64],
     work: &mut [i128],
-    out: &mut [Ratio],
+    out: &mut [Fraction],
 ) -> Result<(), Error> {
     if rows == 0 || columns == 0 {
         return Err(empty("a"));
@@ -513,21 +504,21 @@ pub fn least_squares_exact(
 ///
 /// # Examples
 /// ```
-/// use ricemath_linalg_small::{Ratio, spaces::residual_exact};
-/// let z = Ratio { numerator: 0, denominator: 1 };
-/// let x = [Ratio { numerator: 5, denominator: 6 }, Ratio { numerator: 3, denominator: 2 }];
+/// use ricemath_linalg_small::{Fraction, spaces::residual_exact};
+/// let z = Fraction::ZERO;
+/// let x = [Fraction::new(5, 6).unwrap(), Fraction::new(3, 2).unwrap()];
 /// let mut out = [z; 3];
 /// let norm = residual_exact(&[1, 0, 1, 1, 1, 2], 3, 2, &[1, 2, 4], &x, &mut out);
-/// assert_eq!(norm, Ok(Ratio { numerator: 1, denominator: 6 }));
+/// assert_eq!(norm, Ok(Fraction::new(1, 6).unwrap()));
 /// ```
 pub fn residual_exact(
     a: &[i64],
     rows: usize,
     columns: usize,
     b: &[i64],
-    x: &[Ratio],
-    out: &mut [Ratio],
-) -> Result<Ratio, Error> {
+    x: &[Fraction],
+    out: &mut [Fraction],
+) -> Result<Fraction, Error> {
     let size = rows.checked_mul(columns).ok_or(SPACES)?;
     if a.len() != size {
         return Err(length("a", size, a.len()));
@@ -541,7 +532,7 @@ pub fn residual_exact(
     if out.len() < rows {
         return Err(length("out", rows, out.len()));
     }
-    let mut norm = ZERO;
+    let mut norm = Fraction::ZERO;
     for (i, to) in out.iter_mut().take(rows).enumerate() {
         let mut r = int(b.get(i).copied().ok_or(SPACES)?);
         for (j, &xj) in x.iter().enumerate() {
@@ -569,19 +560,19 @@ pub fn residual_exact(
 ///
 /// # Examples
 /// ```
-/// use ricemath_linalg_small::{Ratio, spaces::projection_matrix};
-/// let z = Ratio { numerator: 0, denominator: 1 };
+/// use ricemath_linalg_small::{Fraction, spaces::projection_matrix};
+/// let z = Fraction::ZERO;
 /// let (mut gram, mut work, mut out) = ([0; 1], [z; 5], [z; 4]);
 /// assert_eq!(projection_matrix(&[1, 1], 2, 1, &mut gram, &mut work, &mut out), Ok(()));
-/// assert_eq!(out[0], Ratio { numerator: 1, denominator: 2 });
+/// assert_eq!(out[0], Fraction::new(1, 2).unwrap());
 /// ```
 pub fn projection_matrix(
     a: &[i64],
     rows: usize,
     columns: usize,
     gram: &mut [i64],
-    work: &mut [Ratio],
-    out: &mut [Ratio],
+    work: &mut [Fraction],
+    out: &mut [Fraction],
 ) -> Result<(), Error> {
     if rows == 0 || columns == 0 {
         return Err(empty("a"));
@@ -629,7 +620,7 @@ pub fn projection_matrix(
     }
     for i in 0..rows {
         for k in 0..columns {
-            let mut acc = ZERO;
+            let mut acc = Fraction::ZERO;
             for s in 0..columns {
                 let x = int(a.get(i * columns + s).copied().ok_or(SPACES)?);
                 acc = sum(
@@ -642,7 +633,7 @@ pub fn projection_matrix(
     }
     for i in 0..rows {
         for j in 0..rows {
-            let mut acc = ZERO;
+            let mut acc = Fraction::ZERO;
             for k in 0..columns {
                 let y = int(a.get(j * columns + k).copied().ok_or(SPACES)?);
                 acc = sum(

@@ -26,5 +26,9 @@ pub mod polynomial;
 pub mod solve;
 pub mod spaces;
 
-pub use echelon::{Ratio, rank, rref};
+pub use echelon::{Fraction, rank, rref};
+
+/// The former name of [`Fraction`], the exact fraction type of the shared number crate.
+#[deprecated(since = "0.2.0", note = "use `Fraction`, the shared exact fraction type")]
+pub type Ratio = Fraction;
 pub use error::Error;

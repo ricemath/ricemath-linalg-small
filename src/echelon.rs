@@ -4,23 +4,11 @@ use crate::Error;
 
 const RANK: Error = Error::Overflow { function: "rank" };
 const RREF: Error = Error::Overflow { function: "rref" };
-pub(crate) const ZERO: Ratio = Ratio {
-    numerator: 0,
-    denominator: 1,
-};
+pub use num_core::Fraction;
 
-/// A rational entry of a reduced row echelon form.
-///
-/// Values returned by [`rref`] have a positive denominator and no common factor.
-/// Zero is `0/1`. The public fields let the caller supply an output buffer;
-/// their initial values are ignored by [`rref`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Ratio {
-    /// The numerator, with the sign of the value.
-    pub numerator: i128,
-    /// The positive denominator of a returned value.
-    pub denominator: i128,
-}
+/// The former name of [`Fraction`], the exact fraction type of the shared number crate.
+#[deprecated(since = "0.2.0", note = "use `Fraction`, the shared exact fraction type")]
+pub type Ratio = Fraction;
 
 /// The rank over the rationals of the `rows` by `columns` integer matrix `a`: the number of rows
 /// that do not depend on the other rows. Use it to see how many equations really add information.
@@ -125,12 +113,12 @@ pub fn rank(a: &[i64], rows: usize, columns: usize, work: &mut [i128]) -> Result
 ///
 /// # Examples
 /// ```
-/// use ricemath_linalg_small::echelon::{Ratio, rref};
-/// let mut out = [Ratio { numerator: 0, denominator: 1 }; 6];
+/// use ricemath_linalg_small::echelon::{Fraction, rref};
+/// let mut out = [Fraction::ZERO; 6];
 /// assert_eq!(rref(&[2, 0, 1, 0, 0, 0], 2, 3, &mut out), Ok(1));
-/// assert_eq!(out[2], Ratio { numerator: 1, denominator: 2 });
+/// assert_eq!((out[2].numer(), out[2].denom()), (1, 2));
 /// ```
-pub fn rref(a: &[i64], rows: usize, columns: usize, out: &mut [Ratio]) -> Result<usize, Error> {
+pub fn rref(a: &[i64], rows: usize, columns: usize, out: &mut [Fraction]) -> Result<usize, Error> {
     let size = rows.checked_mul(columns).ok_or(RREF)?;
     check("a", a.len() == size, size, a.len())?;
     check("out", out.len() >= size, size, out.len())?;
@@ -139,17 +127,14 @@ pub fn rref(a: &[i64], rows: usize, columns: usize, out: &mut [Ratio]) -> Result
     }
     let m = out.get_mut(..size).ok_or(RREF)?;
     for (to, &from) in m.iter_mut().zip(a) {
-        *to = Ratio {
-            numerator: i128::from(from),
-            denominator: 1,
-        };
+        *to = Fraction::from_int(i128::from(from));
     }
     reduce_in_place(m, rows, columns)
 }
 
 /// Reduce a matrix of fractions to reduced row echelon form in place. Gives the rank.
 pub(crate) fn reduce_in_place(
-    m: &mut [Ratio],
+    m: &mut [Fraction],
     rows: usize,
     columns: usize,
 ) -> Result<usize, Error> {
@@ -158,7 +143,7 @@ pub(crate) fn reduce_in_place(
         let (head, tail) = m.split_at_mut(pivots * columns);
         let Some(found) = tail
             .chunks_exact(columns)
-            .position(|r| r.get(c).is_some_and(|x| x.numerator != 0))
+            .position(|r| r.get(c).is_some_and(|x| !x.is_zero()))
         else {
             continue;
         };
@@ -187,13 +172,13 @@ pub(crate) fn reduce_in_place(
 }
 
 /// Eliminate a pivot column from one rational row.
-fn reduce_row(row: &mut [Ratio], pivot: &[Ratio], c: usize) -> Result<(), Error> {
+fn reduce_row(row: &mut [Fraction], pivot: &[Fraction], c: usize) -> Result<(), Error> {
     let factor = row.get(c).copied().ok_or(RREF)?;
-    if factor.numerator != 0 {
+    if !factor.is_zero() {
         for (x, &p) in row.iter_mut().zip(pivot).skip(c + 1) {
             *x = difference(*x, product(factor, p, false)?)?;
         }
-        *row.get_mut(c).ok_or(RREF)? = ZERO;
+        *row.get_mut(c).ok_or(RREF)? = Fraction::ZERO;
     }
     Ok(())
 }
@@ -206,91 +191,69 @@ fn gcd(mut a: u128, mut b: u128) -> u128 {
     a
 }
 
-/// Convert a magnitude and sign, including the magnitude of `i128::MIN`.
-fn signed(magnitude: u128, negative: bool) -> Result<i128, Error> {
-    if negative && magnitude == i128::MIN.unsigned_abs() {
-        return Ok(i128::MIN);
-    }
-    let value = i128::try_from(magnitude).map_err(|_| RREF)?;
-    if negative {
-        value.checked_neg().ok_or(RREF)
-    } else {
-        Ok(value)
-    }
-}
-
 /// Divide a signed integer by a positive magnitude known to divide it.
 fn divide(value: i128, divisor: u128) -> Result<i128, Error> {
     let magnitude = value.unsigned_abs().checked_div(divisor).ok_or(RREF)?;
-    signed(magnitude, value < 0)
+    if value < 0 && magnitude == i128::MIN.unsigned_abs() {
+        return Ok(i128::MIN);
+    }
+    let result = i128::try_from(magnitude).map_err(|_| RREF)?;
+    if value < 0 { result.checked_neg().ok_or(RREF) } else { Ok(result) }
 }
 
 /// Reduce a fraction and put its sign in the numerator.
-pub(crate) fn ratio(n: i128, d: i128) -> Result<Ratio, Error> {
-    if d == 0 {
-        return Err(RREF);
-    }
-    if n == 0 {
-        return Ok(ZERO);
-    }
-    let common = gcd(n.unsigned_abs(), d.unsigned_abs());
-    Ok(Ratio {
-        numerator: signed(n.unsigned_abs() / common, (n < 0) != (d < 0))?,
-        denominator: i128::try_from(d.unsigned_abs() / common).map_err(|_| RREF)?,
-    })
+pub(crate) fn ratio(n: i128, d: i128) -> Result<Fraction, Error> {
+    Fraction::new(n, d).ok_or(RREF)
 }
 
 /// Multiply fractions, or divide them, with cross cancellation before products.
-pub(crate) fn product(a: Ratio, b: Ratio, invert: bool) -> Result<Ratio, Error> {
+pub(crate) fn product(a: Fraction, b: Fraction, invert: bool) -> Result<Fraction, Error> {
     let (n, d) = if invert {
-        (b.denominator, b.numerator)
+        (b.denom(), b.numer())
     } else {
-        (b.numerator, b.denominator)
+        (b.numer(), b.denom())
     };
     if d == 0 {
         return Err(RREF);
     }
-    let left = gcd(a.numerator.unsigned_abs(), d.unsigned_abs());
-    let right = gcd(n.unsigned_abs(), a.denominator.unsigned_abs());
-    let numerator = divide(a.numerator, left)?
+    let left = gcd(a.numer().unsigned_abs(), d.unsigned_abs());
+    let right = gcd(n.unsigned_abs(), a.denom().unsigned_abs());
+    let numerator = divide(a.numer(), left)?
         .checked_mul(divide(n, right)?)
         .ok_or(RREF)?;
-    let denominator = divide(a.denominator, right)?
+    let denominator = divide(a.denom(), right)?
         .checked_mul(divide(d, left)?)
         .ok_or(RREF)?;
     ratio(numerator, denominator)
 }
 
 /// Subtract reduced fractions using the least common denominator.
-pub(crate) fn difference(a: Ratio, b: Ratio) -> Result<Ratio, Error> {
+pub(crate) fn difference(a: Fraction, b: Fraction) -> Result<Fraction, Error> {
     let common = i128::try_from(gcd(
-        a.denominator.unsigned_abs(),
-        b.denominator.unsigned_abs(),
+        a.denom().unsigned_abs(),
+        b.denom().unsigned_abs(),
     ))
     .map_err(|_| RREF)?;
     let left = a
-        .numerator
-        .checked_mul(b.denominator / common)
+        .numer()
+        .checked_mul(b.denom() / common)
         .ok_or(RREF)?;
     let right = b
-        .numerator
-        .checked_mul(a.denominator / common)
+        .numer()
+        .checked_mul(a.denom() / common)
         .ok_or(RREF)?;
     let numerator = left.checked_sub(right).ok_or(RREF)?;
     // Cancel any factor shared with the denominator gcd before forming the denominator.
     let cancel = gcd(numerator.unsigned_abs(), common.unsigned_abs());
-    let denominator = (a.denominator / common)
-        .checked_mul(divide(b.denominator, cancel)?)
+    let denominator = (a.denom() / common)
+        .checked_mul(divide(b.denom(), cancel)?)
         .ok_or(RREF)?;
     ratio(divide(numerator, cancel)?, denominator)
 }
 
 /// Add two reduced fractions.
-pub(crate) fn sum(a: Ratio, b: Ratio) -> Result<Ratio, Error> {
-    let negated = Ratio {
-        numerator: b.numerator.checked_neg().ok_or(RREF)?,
-        denominator: b.denominator,
-    };
+pub(crate) fn sum(a: Fraction, b: Fraction) -> Result<Fraction, Error> {
+    let negated = ratio(b.numer().checked_neg().ok_or(RREF)?, b.denom())?;
     difference(a, negated)
 }
 
