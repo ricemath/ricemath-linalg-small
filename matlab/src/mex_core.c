@@ -210,7 +210,7 @@ static void rm_spaces(const rm_mex_entry *e, size_t id, mxArray *plhs[], int nrh
     if (e->has_x != 0) {
         const size_t count = mxGetNumberOfElements(prhs[next]);
         const double *den = mxGetPr(prhs[next + 1]);
-        int64_t *num = rm_to_int64(prhs[next], count, 1U);
+        const int64_t *num = rm_to_int64(prhs[next], count, 1U);
         if (mxGetNumberOfElements(prhs[next + 1]) != count) {
             rm_fail("invalid_input", "xn and xd need the same length");
         }
