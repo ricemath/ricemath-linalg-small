@@ -5,7 +5,8 @@ program spaces
   implicit none
   integer, parameter :: wide = selected_int_kind(38)
   integer :: unit, ios, count, hits(5), operation, i, n, columns, length, used, k
-  integer(c_int32_t) :: status
+  integer(c_int32_t) :: status, expected_status
+  logical :: exit_case
   integer(c_int64_t), target :: entries(4096), rhs(4096)
   integer(c_size_t), target :: counts(2)
   type(rm_linalgsmall_rational), target :: fractions(4096), solution(4096), second(4096)
@@ -63,6 +64,7 @@ program spaces
     counts = 0_c_size_t
     out = rm_linalgsmall_rationals(c_loc(fractions), int(size(fractions), c_size_t))
     used = 0
+    exit_case = .false.
     select case (operation)
     case (1)
       status = rm_linalgsmall_inverse(a, b, nothing, 0_c_int64_t, out, c_loc(counts), c_loc(detail))
@@ -80,21 +82,29 @@ program spaces
       used = 1
     case (5)
       status = rm_linalgsmall_least_squares_exact(a, b, nothing, 0_c_int64_t, out, c_loc(counts), c_loc(detail))
-      call require(status == RM_SUCCESS, 'least squares status')
-      call collect(fractions, int(counts(2)), got, used)
+      if (status /= RM_SUCCESS) exit_case = .true.
+      if (.not. exit_case) call collect(fractions, int(counts(2)), got, used)
       k = used
-      solution(1:k) = fractions(1:k)
+      if (.not. exit_case) solution(1:k) = fractions(1:k)
       trial = rm_linalgsmall_rationals(c_loc(solution), int(k, c_size_t))
       second = fractions
       out = rm_linalgsmall_rationals(c_loc(second), int(size(second), c_size_t))
-      status = rm_linalgsmall_residual_exact(a, b, trial, 0_c_int64_t, out, c_loc(counts), c_loc(detail))
-      call collect(second, int(counts(2)), items, count)
-      got(used+1:used+count) = items(1:count)
-      used = used + count
+      if (.not. exit_case) then
+        status = rm_linalgsmall_residual_exact(a, b, trial, 0_c_int64_t, out, c_loc(counts), c_loc(detail))
+        call collect(second, int(counts(2)), items, count)
+        got(used+1:used+count) = items(1:count)
+        used = used + count
+      end if
     end select
-    call require(status == RM_SUCCESS, 'fixture status: '//trim(fields(1)))
+    expected_status = RM_SUCCESS
+    if (len_trim(fields(3)) > 0) expected_status = RM_INVALID_INPUT
+    call require(status == expected_status, 'fixture status: '//trim(fields(1)))
     call require(detail%kind == status, 'detail status')
     hits(operation) = hits(operation) + 1
+    if (status /= RM_SUCCESS) then
+      call require(all(fractions%numerator%low == 97_c_int64_t), 'error preserves outputs')
+      cycle
+    end if
     expected_text = fields(4)
     do i = 1, len_trim(expected_text)
       if (expected_text(i:i) == '|') expected_text(i:i) = ','
