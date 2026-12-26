@@ -197,7 +197,6 @@ def run(root: Path, *, report_only: bool = False, open_langs: tuple[str, ...] = 
     report, problems = check(root)
     for line in report:
         print(line)
-    fatal = 0
     for p in problems:
         print(f"PROBLEM: {p}")
     return 1 if blocking(problems, open_langs) and not report_only else 0
