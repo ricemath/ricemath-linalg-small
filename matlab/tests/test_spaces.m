@@ -93,7 +93,8 @@ end
 %! assert(numel(rows), 41);
 %! for k = 1:numel(rows)
 %!   a = strsplit(rows{k}{2}, ';');
-%!   r = ricemath.linalgsmall.nullspace_integer(to_matrix(a{3}, str2double(a{1}), str2double(a{2})));
+%!   m = to_matrix(a{3}, str2double(a{1}), str2double(a{2}));
+%!   r = ricemath.linalgsmall.nullspace_integer(m);
 %!   assert(fractions(r), expected(rows{k}{4}));
 %! end
 
@@ -162,4 +163,3 @@ end
 %!error ricemath.linalgsmall.residual_exact([1 2; 3 4], [1 2], [1], [1 1]);
 
 %!error ricemath.linalgsmall.projection_matrix({2});
-
