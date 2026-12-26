@@ -137,3 +137,5 @@ is( trace( [ 1, 2, 3, 4 ], 2 ), { low => 5, high => 0 }, 'trace example' );
 is( identity(2)->[0],           { low => 1, high => 0 }, 'identity example' );
 
 done_testing;
+
+1;
