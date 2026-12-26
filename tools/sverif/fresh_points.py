@@ -1,8 +1,8 @@
 """Write tests/sverif/generated/fresh_points.tsv: oracle points that are not in tests/fixtures/.
 
 Run: python3 -I tools/sverif/fresh_points.py [--upstream-src PATH]
-The oracle modules of tools/oracle/ give the methods (Leibniz sums, Python `Fraction`
-elimination); this script reads them and does not change them. The crate has no upstream code
+The oracle module of tools/oracle/ gives the methods (Leibniz sums, Python `Fraction`
+elimination); this script reads it and does not change it. The crate has no upstream code
 (PROVENANCE.md), so the upstream column holds `-` unless `--upstream-src` names a source.
 Columns: function, rows, columns, a, b, error, oracle, upstream. A list has commas.
 The values are exact integers or fractions: there is no rounding, so the "17 digits" of a float
@@ -23,6 +23,7 @@ oracle = importlib.import_module("gen_fixtures")  # the module only defines func
 OUT = ROOT / "tests" / "sverif" / "generated" / "fresh_points.tsv"
 I128 = 2**127
 DATE = "2026-12-26"
+Row = tuple[str, int, int, list[int], list[int], str, object]
 
 
 class Lcg:
@@ -38,17 +39,6 @@ class Lcg:
         return low + (self.state >> 11) % (high - low + 1)
 
 
-def known() -> set[tuple[str, str]]:
-    """Give (function, matrix text) of every fixture row, for the equality check."""
-    seen: set[tuple[str, str]] = set()
-    for name in ("values.tsv", "spaces.tsv"):
-        for line in (ROOT / "tests" / "fixtures" / name).read_text().splitlines()[2:]:
-            c = line.split("\t")
-            parts = c[1].split(";")
-            seen.add((c[0], parts[-2] if c[0] == "solve" else parts[-1]))
-    return seen
-
-
 def text(items: list) -> str:
     """Give a list with commas."""
     return ",".join(str(x) for x in items)
@@ -59,9 +49,132 @@ def fits(v: int) -> bool:
     return -I128 <= v < I128
 
 
-def draw(rng: Lcg, n: int, size: int) -> list[int]:
-    """Draw n*n entries from -size to size."""
-    return [rng.randint(-size, size) for _ in range(n * n)]
+class Sink:
+    """The rows to write, and the inputs that are fixtures or already written."""
+
+    def __init__(self) -> None:
+        """Read the inputs of the fixtures."""
+        self.seen: set[tuple[str, str]] = set()
+        for name in ("values.tsv", "spaces.tsv"):
+            for line in (ROOT / "tests" / "fixtures" / name).read_text().splitlines()[2:]:
+                c = line.split("\t")
+                parts = c[1].split(";")
+                self.seen.add((c[0], parts[-2] if c[0] == "solve" else parts[-1]))
+        self.rows: list[str] = []
+
+    def add(self, row: Row) -> None:
+        """Add one row unless its input is known."""
+        fn, r, c, a, b, err, val = row
+        if (fn, text(a)) in self.seen:
+            return
+        self.seen.add((fn, text(a)))
+        v = text(val) if isinstance(val, list) else str(val)
+        self.rows.append("\t".join([fn, str(r), str(c), text(a), text(b), err, v, "-"]))
+
+
+def split(a: list[int], r: int, c: int) -> list[list[int]]:
+    """Give the rows of a flat matrix."""
+    return [a[i * c : (i + 1) * c] for i in range(r)]
+
+
+def minors(m: list[list[int]]) -> list[int]:
+    """Give the adjugate by Leibniz minors."""
+    n = len(m)
+    return [
+        (-1) ** (i + j)
+        * oracle.leibniz([[m[r][c] for c in range(n) if c != i] for r in range(n) if r != j])
+        for i in range(n)
+        for j in range(n)
+    ]
+
+
+def coefficients(m: list[list[int]]) -> list[int]:
+    """Give the characteristic polynomial by sums of principal minors."""
+    n = len(m)
+    return [
+        (-1) ** k
+        * sum(
+            oracle.leibniz([[m[r][c] for c in keep] for r in keep])
+            for keep in itertools.combinations(range(n), k)
+        )
+        for k in range(n + 1)
+    ]
+
+
+def square_rows(sink: Sink, a: list[int], n: int, rng: Lcg) -> None:
+    """Add the rows of the square functions for one matrix."""
+    m = split(a, n, n)
+    d = oracle.leibniz(m)
+    sink.add(("determinant", n, n, a, [], "" if fits(d) else "overflow", d if fits(d) else ""))
+    if n <= 5 and max(abs(x) for x in a) <= 2**40:
+        adj = minors(m)
+        if all(fits(x) for x in adj):
+            sink.add(("adjugate", n, n, a, [], "", adj))
+        coeffs = coefficients(m)
+        if all(fits(x) for x in coeffs):
+            sink.add(("characteristic_polynomial", n, n, a, [], "", coeffs))
+    rect_rows(sink, a, n, n)
+    b = [rng.randint(-50, 50) for _ in range(n)]
+    if d != 0:
+        full, _ = oracle.reduce_rows([[*r, x] for r, x in zip(m, b, strict=True)])
+        x = [r[-1] for r in full]
+        den = math.lcm(*(v.denominator for v in x))
+        sol = [int(v * den) for v in x] + [den]
+        if all(fits(v) for v in sol):
+            sink.add(("solve", n, n, a, b, "", sol))
+    elif n >= 2:
+        sink.add(("solve", n, n, a, b, "singular", ""))
+
+
+def rect_rows(sink: Sink, a: list[int], r: int, c: int) -> None:
+    """Add the rank and rref rows for one rectangular matrix."""
+    red, piv = oracle.reduce_rows(split(a, r, c))
+    sink.add(("rank", r, c, a, [], "", len(piv)))
+    sink.add(("rref", r, c, a, [], "", [str(x) for row in red for x in row]))
+
+
+def main_range(sink: Sink, rng: Lcg) -> None:
+    """Add points inside the range and near the ends of the entry range."""
+    for n in range(1, 8):
+        for size in (2, 9, 100, 10**6, 2**40, 2**62):
+            for _ in range(2):
+                a = [rng.randint(-size, size) for _ in range(n * n)]
+                square_rows(sink, a, n, rng)
+
+
+def regime_change(sink: Sink, rng: Lcg) -> None:
+    """Add a matrix with a dependent row, next to the full-rank ones above."""
+    for n in range(2, 8):
+        m = split([rng.randint(-9, 9) for _ in range(n * n)], n, n)
+        if n > 2:
+            m[-1] = [x + y for x, y in zip(m[0], m[1], strict=True)]
+        else:
+            m[-1] = [2 * x for x in m[0]]
+        square_rows(sink, [x for r in m for x in r], n, rng)
+
+
+def rectangular(sink: Sink, rng: Lcg) -> None:
+    """Add rectangular matrices."""
+    for r, c in ((1, 5), (5, 1), (2, 6), (6, 2), (3, 7), (7, 3), (4, 4), (7, 7)):
+        for size in (1, 5, 1000):
+            rect_rows(sink, [rng.randint(-size, size) for _ in range(r * c)], r, c)
+
+
+def range_ends(sink: Sink) -> None:
+    """Add diagonal matrices at the end of the i128 range."""
+    sink.add(("determinant", 3, 3, [2**62, 0, 0, 0, 2**62, 0, 0, 0, 2**62], [], "overflow", ""))
+    sink.add(("determinant", 2, 2, [2**62, 0, 0, 2**62], [], "", 2**124))
+    sink.add(("determinant", 2, 2, [2**63 - 1, 0, 0, -(2**63)], [], "", -((2**63 - 1) * 2**63)))
+
+
+def mpmath_version() -> str:
+    """Give the mpmath version, or `none` with a SKIPPED note."""
+    try:
+        mpmath = importlib.import_module("mpmath")
+    except ImportError:
+        print("SKIPPED: mpmath missing", file=sys.stderr)
+        return "none"
+    return str(mpmath.__version__)
 
 
 def main() -> None:
@@ -69,98 +182,18 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--upstream-src", default=None)
     args = parser.parse_args()
-    try:
-        import mpmath
-
-        mp_version = mpmath.__version__
-    except ImportError:
-        print("SKIPPED: mpmath missing", file=sys.stderr)
-        mp_version = "none"
     upstream = "none" if args.upstream_src is None else "given"
-    rng = Lcg(20261226)
-    seen = known()
-    rows: list[str] = []
-
-    def add(fn: str, r: int, c: int, a: list[int], b: list[int], err: str, val: object) -> None:
-        key = (fn, text(a))
-        if key in seen:
-            return
-        seen.add(key)
-        v = text(val) if isinstance(val, list) else str(val)
-        rows.append("\t".join([fn, str(r), str(c), text(a), text(b), err, v, "-"]))
-
-    # Main range, ends of the entry range, and the singular regime change.
-    for n in range(1, 8):
-        for size in (2, 9, 100, 10**6, 2**40, 2**62):
-            for _ in range(2):
-                a = draw(rng, n, size)
-                m = [a[i * n:(i + 1) * n] for i in range(n)]
-                d = oracle.leibniz(m)
-                add("determinant", n, n, a, [], "" if fits(d) else "overflow", d if fits(d) else "")
-                if n <= 5 and size <= 2**40:
-                    minors = [
-                        (-1) ** (i + j)
-                        * oracle.leibniz([[m[r][c] for c in range(n) if c != i] for r in range(n) if r != j])
-                        for i in range(n)
-                        for j in range(n)
-                    ]
-                    if all(fits(x) for x in minors):
-                        add("adjugate", n, n, a, [], "", minors)
-                    coeffs = [
-                        (-1) ** k
-                        * sum(
-                            oracle.leibniz([[m[r][c] for c in keep] for r in keep])
-                            for keep in itertools.combinations(range(n), k)
-                        )
-                        for k in range(n + 1)
-                    ]
-                    if all(fits(x) for x in coeffs):
-                        add("characteristic_polynomial", n, n, a, [], "", coeffs)
-                red, piv = oracle.reduce_rows(m)
-                add("rank", n, n, a, [], "", len(piv))
-                add("rref", n, n, a, [], "", [str(x) for row in red for x in row])
-                b = [rng.randint(-50, 50) for _ in range(n)]
-                if len(piv) == n and d != 0:
-                    full, _ = oracle.reduce_rows([[*r, x] for r, x in zip(m, b, strict=True)])
-                    x = [r[-1] for r in full]
-                    den = math.lcm(*(v.denominator for v in x))
-                    sol = [int(v * den) for v in x] + [den]
-                    if all(fits(v) for v in sol):
-                        add("solve", n, n, a, b, "", sol)
-                elif n >= 2:
-                    add("solve", n, n, a, b, "singular", "")
-        # Regime change: a matrix of full rank next to one with a dependent row.
-        a = draw(rng, n, 9)
-        if n >= 2:
-            m = [a[i * n:(i + 1) * n] for i in range(n)]
-            if n > 2:
-                m[-1] = [x + y for x, y in zip(m[0], m[1], strict=True)]
-            else:
-                m[-1] = [2 * x for x in m[0]]
-            flat = [x for r in m for x in r]
-            add("determinant", n, n, flat, [], "", oracle.leibniz(m))
-            red, piv = oracle.reduce_rows(m)
-            add("rank", n, n, flat, [], "", len(piv))
-            add("rref", n, n, flat, [], "", [str(x) for row in red for x in row])
-            add("solve", n, n, flat, [rng.randint(-9, 9) for _ in range(n)], "singular", "")
-    # Rectangular matrices.
-    for r, c in ((1, 5), (5, 1), (2, 6), (6, 2), (3, 7), (7, 3), (4, 4), (7, 7)):
-        for size in (1, 5, 1000):
-            a = [rng.randint(-size, size) for _ in range(r * c)]
-            m = [a[i * c:(i + 1) * c] for i in range(r)]
-            red, piv = oracle.reduce_rows(m)
-            add("rank", r, c, a, [], "", len(piv))
-            add("rref", r, c, a, [], "", [str(x) for row in red for x in row])
-    # Overflow end: a diagonal matrix with product above 2^127 and one at 2^124.
-    add("determinant", 3, 3, [2**62, 0, 0, 0, 2**62, 0, 0, 0, 2**62], [], "overflow", "")
-    add("determinant", 2, 2, [2**62, 0, 0, 2**62], [], "", 2**124)
-    add("determinant", 2, 2, [2**63 - 1, 0, 0, -(2**63)], [], "", -((2**63 - 1) * 2**63))
-
-    head = f"# generator: tools/sverif/fresh_points.py {DATE} mpmath {mp_version} upstream {upstream}"
+    rng, sink = Lcg(20261226), Sink()
+    main_range(sink, rng)
+    regime_change(sink, rng)
+    rectangular(sink, rng)
+    range_ends(sink)
+    tool = "tools/sverif/fresh_points.py"
+    head = f"# generator: {tool} {DATE} mpmath {mpmath_version()} upstream {upstream}"
     cols = "function\trows\tcolumns\ta\tb\terror\toracle\tupstream"
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text("\n".join([head, cols, *rows]) + "\n", encoding="utf-8")
-    print(f"{len(rows)} rows")
+    OUT.write_text("\n".join([head, cols, *sink.rows]) + "\n", encoding="utf-8")
+    print(f"{len(sink.rows)} rows")
 
 
 if __name__ == "__main__":
