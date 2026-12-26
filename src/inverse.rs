@@ -74,7 +74,12 @@ pub(crate) fn mul_ratio(
 /// assert_eq!(out[0], Fraction::new(3, 1).unwrap());
 /// assert_eq!(out[1], Fraction::new(-1, 1).unwrap());
 /// ```
-pub fn inverse(a: &[i64], n: usize, work: &mut [Fraction], out: &mut [Fraction]) -> Result<(), Error> {
+pub fn inverse(
+    a: &[i64],
+    n: usize,
+    work: &mut [Fraction],
+    out: &mut [Fraction],
+) -> Result<(), Error> {
     if n == 0 {
         return Err(empty("n"));
     }
@@ -380,7 +385,11 @@ pub fn is_symmetric(a: &[i64], n: usize) -> Result<bool, Error> {
 /// assert_eq!(is_positive_definite_exact(&[2, -1, -1, 2], 2, &mut work), Ok(true));
 /// assert_eq!(is_positive_definite_exact(&[1, 2, 2, 1], 2, &mut work), Ok(false));
 /// ```
-pub fn is_positive_definite_exact(a: &[i64], n: usize, work: &mut [Fraction]) -> Result<bool, Error> {
+pub fn is_positive_definite_exact(
+    a: &[i64],
+    n: usize,
+    work: &mut [Fraction],
+) -> Result<bool, Error> {
     if n == 0 {
         return Err(empty("n"));
     }

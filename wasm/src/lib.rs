@@ -48,10 +48,7 @@ impl State {
             });
         }
         if op == 5 {
-            let mut out = buffer(
-                size,
-                Fraction::ZERO,
-            )?;
+            let mut out = buffer(size, Fraction::ZERO)?;
             let pivots = rref(&self.a, rows, columns, &mut out)?;
             self.out = buffer(
                 size.checked_mul(2)
@@ -118,10 +115,7 @@ const ZERO: Fraction = Fraction::ZERO;
 
 /// Flatten fractions to numerator and denominator pairs.
 fn pairs(values: &[Fraction]) -> Vec<i128> {
-    values
-        .iter()
-        .flat_map(|r| [r.numer(), r.denom()])
-        .collect()
+    values.iter().flat_map(|r| [r.numer(), r.denom()]).collect()
 }
 
 /// Multiply sizes, or report a size error.

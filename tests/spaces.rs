@@ -22,8 +22,7 @@ fn gcd(a: i128, b: i128) -> i128 {
 
 /// Exact `x * y + acc` of reduced fractions, small values only.
 fn fma(x: Fraction, y: Fraction, acc: Fraction) -> Fraction {
-    let n =
-        x.numer() * y.numer() * acc.denom() + acc.numer() * x.denom() * y.denom();
+    let n = x.numer() * y.numer() * acc.denom() + acc.numer() * x.denom() * y.denom();
     let d = x.denom() * y.denom() * acc.denom();
     let g = gcd(n, d).max(1);
     r(n / g, d / g)

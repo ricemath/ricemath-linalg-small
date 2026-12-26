@@ -245,13 +245,7 @@ unsafe fn compute_rref(q: Request, a: &[i64]) -> Result<(), Fault> {
         return Err(Fault(2, "out", "wrong length"));
     }
     // SAFETY: The caller provides exclusive scratch memory, validated by check.
-    let stage = unsafe {
-        storage(
-            q.work,
-            a.len(),
-            Fraction::ZERO,
-        )
-    }?;
+    let stage = unsafe { storage(q.work, a.len(), Fraction::ZERO) }?;
     let value = rref(a, n, q.a.columns, stage)?;
     for (i, x) in stage.iter().enumerate() {
         let value = Rational {

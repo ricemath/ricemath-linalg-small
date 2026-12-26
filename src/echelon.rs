@@ -7,7 +7,10 @@ const RREF: Error = Error::Overflow { function: "rref" };
 pub use num_core::Fraction;
 
 /// The former name of [`Fraction`], the exact fraction type of the shared number crate.
-#[deprecated(since = "0.2.0", note = "use `Fraction`, the shared exact fraction type")]
+#[deprecated(
+    since = "0.2.0",
+    note = "use `Fraction`, the shared exact fraction type"
+)]
 pub type Ratio = Fraction;
 
 /// The rank over the rationals of the `rows` by `columns` integer matrix `a`: the number of rows
@@ -198,7 +201,11 @@ fn divide(value: i128, divisor: u128) -> Result<i128, Error> {
         return Ok(i128::MIN);
     }
     let result = i128::try_from(magnitude).map_err(|_| RREF)?;
-    if value < 0 { result.checked_neg().ok_or(RREF) } else { Ok(result) }
+    if value < 0 {
+        result.checked_neg().ok_or(RREF)
+    } else {
+        Ok(result)
+    }
 }
 
 /// Reduce a fraction and put its sign in the numerator.
@@ -229,19 +236,10 @@ pub(crate) fn product(a: Fraction, b: Fraction, invert: bool) -> Result<Fraction
 
 /// Subtract reduced fractions using the least common denominator.
 pub(crate) fn difference(a: Fraction, b: Fraction) -> Result<Fraction, Error> {
-    let common = i128::try_from(gcd(
-        a.denom().unsigned_abs(),
-        b.denom().unsigned_abs(),
-    ))
-    .map_err(|_| RREF)?;
-    let left = a
-        .numer()
-        .checked_mul(b.denom() / common)
-        .ok_or(RREF)?;
-    let right = b
-        .numer()
-        .checked_mul(a.denom() / common)
-        .ok_or(RREF)?;
+    let common = i128::try_from(gcd(a.denom().unsigned_abs(), b.denom().unsigned_abs()))
+        .map_err(|_| RREF)?;
+    let left = a.numer().checked_mul(b.denom() / common).ok_or(RREF)?;
+    let right = b.numer().checked_mul(a.denom() / common).ok_or(RREF)?;
     let numerator = left.checked_sub(right).ok_or(RREF)?;
     // Cancel any factor shared with the denominator gcd before forming the denominator.
     let cancel = gcd(numerator.unsigned_abs(), common.unsigned_abs());

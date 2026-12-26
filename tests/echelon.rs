@@ -117,9 +117,7 @@ fn rectangular_properties_and_idempotence() {
                 let integers: Vec<i64> = out
                     .chunks_exact(columns)
                     .flat_map(|row| {
-                        let d = row
-                            .iter()
-                            .fold(1, |d, x| d / gcd(d, x.denom()) * x.denom());
+                        let d = row.iter().fold(1, |d, x| d / gcd(d, x.denom()) * x.denom());
                         row.iter()
                             .map(move |x| i64::try_from(x.numer() * (d / x.denom())).unwrap())
                     })

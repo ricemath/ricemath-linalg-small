@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Rust API change, for release 0.2.0 (the package version is unchanged): the exact fraction type is now the shared `num_core::Fraction` of `ricemath-core`, exported as `Fraction`. Its fields are private: use `Fraction::new` (gives `Option`), `Fraction::from_int`, `numer()` and `denom()`, and `Fraction::ZERO` for output buffers. `Ratio` stays as a deprecated type alias. Results and errors do not change. The library now depends on the checked copy in `vendor/generated/num-core/` (`tools/check_core_snapshot.py` checks it in the gate).
+
 - `tools/check_language_functions.py` compares each language folder with the C header; the gate runs it (report mode: 18 functions are absent in six folders, see `docs/language-coverage.md`).
 
 - Added a bibliography register (`docs/bibliography/`, `docs/methods/`, `tools/bibliography.py`): each public function shows its sources and its method; 5 of 24 functions are in the gap list. The gate runs `--check`. Doc comments only changed in `src/`.
