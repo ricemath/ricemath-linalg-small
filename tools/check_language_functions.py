@@ -1,6 +1,6 @@
 """Check that each language folder has each function of the C header.
 
-python3 -I tools/check_language_functions.py [--self-test | --report]
+python3 -I tools/check_language_functions.py [--self-test | --report | --open=LANG,LANG]
 (standard library only).
 
 The names come from capi/include/*.h (no fixed count). Each language folder is searched in its
@@ -183,14 +183,23 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     return report, problems + check_rows(rows, funcs, used)
 
 
-def run(root: Path, *, report_only: bool = False) -> int:
-    """Print the report and the problems; return the exit code (0 with --report)."""
+def blocking(problems: list[str], open_langs: tuple[str, ...]) -> list[str]:
+    """The problems that stop the gate: all, except those of a folder that is still open."""
+    return [p for p in problems if p.split(":", 1)[0] not in open_langs]
+
+
+def run(root: Path, *, report_only: bool = False, open_langs: tuple[str, ...] = ()) -> int:
+    """Print the report and the problems; return the exit code.
+
+    With --report the code is 0. With --open=a,b an absent function in a folder that is not
+    named is an error; the problems of the named folders are listed and do not stop the gate.
+    """
     report, problems = check(root)
     for line in report:
         print(line)
     for p in problems:
         print(f"PROBLEM: {p}")
-    return 1 if problems and not report_only else 0
+    return 1 if blocking(problems, open_langs) and not report_only else 0
 
 
 def self_test() -> int:
@@ -230,13 +239,29 @@ def self_test() -> int:
             if not set(check(tree)[1]) - known:
                 print(f"self-test: {why} did not fail")
                 return 1
+        sample = ["java: function `inverse` is absent", "matlab: function `trace` is absent"]
+        if blocking(sample, ("matlab",)) != sample[:1] or blocking(sample, ()) != sample:
+            print("self-test: the open list does not work")
+            return 1
     print("self-test: ok")
     return 0
+
+
+def open_option(args: list[str]) -> tuple[str, ...]:
+    """The folder names of --open=a,b (empty without the option)."""
+    for a in args:
+        if a.startswith("--open="):
+            return tuple(x for x in a.removeprefix("--open=").split(",") if x)
+    return ()
 
 
 if __name__ == "__main__":
     sys.exit(
         self_test()
         if "--self-test" in sys.argv[1:]
-        else run(ROOT, report_only="--report" in sys.argv[1:])
+        else run(
+            ROOT,
+            report_only="--report" in sys.argv[1:],
+            open_langs=open_option(sys.argv[1:]),
+        )
     )

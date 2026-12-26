@@ -96,7 +96,8 @@ on more than one thread. Do not change an input array while a call copies it.
 
 Import `com.ricemath.linalgsmall.LinalgSmall`. All methods below are static.
 The C names have the prefix `rm_linalgsmall_`.
-All six header functions have Java methods. The exception list is empty.
+All header functions have Java methods. The exception list is empty.
+The 18 exact matrix functions call the C functions `rm_python_<name>`.
 The header has no float forms, double forms, or callbacks.
 
 | Java method | C function | Inputs | Result |
