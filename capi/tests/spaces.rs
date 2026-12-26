@@ -109,7 +109,7 @@ fn call(
                 len: out.len(),
             },
             counts.as_mut_ptr(),
-            &mut detail,
+            &raw mut detail,
         )
     };
     assert_eq!(status, i32::from(!error.is_empty()), "{error}");
@@ -237,9 +237,9 @@ fn inverse_and_matrix_exports_replay_fixtures() {
 #[test]
 fn spaces_exports_replay_fixtures() {
     let ranks = rows("rank_nullity");
-    let bases = rows("nullspace_integer");
-    assert_eq!(ranks.len(), bases.len());
-    for (rank_row, basis_row) in ranks.iter().zip(&bases) {
+    let integer_rows = rows("nullspace_integer");
+    assert_eq!(ranks.len(), integer_rows.len());
+    for (rank_row, basis_row) in ranks.iter().zip(&integer_rows) {
         assert_eq!(rank_row[1], basis_row[1]);
         let args: Vec<_> = rank_row[1].split(';').collect();
         let (r, n) = (args[0].parse().unwrap(), args[1].parse().unwrap());
@@ -297,6 +297,16 @@ fn spaces_exports_replay_fixtures() {
             call(rm_python_solve_general, shape, &vec![0; r], &[], 0, ""),
             (solution, nullity + 1)
         );
+    }
+}
+
+#[test]
+fn rectangular_matrix_exports_replay_fixtures() {
+    for c in rows("rank_nullity") {
+        let args: Vec<_> = c[1].split(';').collect();
+        let (r, n) = (args[0].parse().unwrap(), args[1].parse().unwrap());
+        let a = ints(args[2]);
+        let shape = matrix(&a, r, n);
         // A times its transpose exercises a nontrivial rectangular product.
         let at: Vec<_> = (0..n * r).map(|i| a[(i % r) * n + i / r]).collect();
         let mut product = Vec::new();
@@ -320,7 +330,69 @@ fn spaces_exports_replay_fixtures() {
             ),
             (product, 0)
         );
+        let transposed = at
+            .iter()
+            .map(|&v| Fraction::from_int(i128::from(v)))
+            .collect();
+        assert_eq!(
+            call(rm_python_transpose, shape, &[], &[], 0, ""),
+            (transposed, 0)
+        );
     }
+}
+
+// Laplace expansion is small here: the Gram matrices have at most four columns.
+#[cfg(test)]
+fn small_determinant(a: &[i128], n: usize) -> i128 {
+    if n == 0 {
+        return 1;
+    }
+    (0..n)
+        .map(|j| {
+            let minor: Vec<_> = (n..n * n).filter(|k| k % n != j).map(|k| a[k]).collect();
+            let sign = if j % 2 == 0 { 1 } else { -1 };
+            sign * a[j] * small_determinant(&minor, n - 1)
+        })
+        .sum()
+}
+
+// Compute A adj(A'A) A' / det(A'A), independently of the boundary implementation.
+#[cfg(test)]
+fn expected_projection(a: &[i64], r: usize, n: usize) -> Vec<Fraction> {
+    let mut gram = vec![0_i128; n * n];
+    for i in 0..n {
+        for j in 0..n {
+            gram[i * n + j] = (0..r)
+                .map(|k| i128::from(a[k * n + i]) * i128::from(a[k * n + j]))
+                .sum();
+        }
+    }
+    let denominator = small_determinant(&gram, n);
+    let mut adjugate = vec![0_i128; n * n];
+    for i in 0..n {
+        for j in 0..n {
+            let minor: Vec<_> = (0..n * n)
+                .filter(|k| k / n != j && k % n != i)
+                .map(|k| gram[k])
+                .collect();
+            let sign = if (i + j) % 2 == 0 { 1 } else { -1 };
+            adjugate[i * n + j] = sign * small_determinant(&minor, n - 1);
+        }
+    }
+    let mut out = Vec::new();
+    for i in 0..r {
+        for j in 0..r {
+            let mut numerator = 0;
+            for k in 0..n {
+                for l in 0..n {
+                    numerator +=
+                        i128::from(a[i * n + k]) * adjugate[k * n + l] * i128::from(a[j * n + l]);
+                }
+            }
+            out.push(Fraction::new(numerator, denominator).unwrap());
+        }
+    }
+    out
 }
 
 #[test]
@@ -346,7 +418,10 @@ fn fitting_and_definiteness_exports_replay_fixtures() {
             (residual.clone(), 0)
         );
         let (projection, count) = call(rm_python_projection_matrix, shape, &[], &[], 0, "");
-        assert_eq!((projection.len(), count), (r * r, 0));
+        assert_eq!(
+            (projection.clone(), count),
+            (expected_projection(&a, r, n), 0)
+        );
         for i in 0..r {
             let fitted = (0..r).fold(Fraction::ZERO, |acc, j| {
                 acc.checked_add(

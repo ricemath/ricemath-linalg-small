@@ -88,6 +88,40 @@ def fixture_determinant(a: list[int], n: int) -> int:
     return result.numerator
 
 
+def small_determinant(a: list[int], n: int) -> int:
+    """Use Laplace expansion for the Gram matrices of at most four columns."""
+    if n == 0:
+        return 1
+    return sum(
+        (-1) ** j * a[j] * small_determinant([a[k] for k in range(n, n * n) if k % n != j], n - 1)
+        for j in range(n)
+    )
+
+
+def expected_projection(a: list[int], r: int, n: int) -> list[Fraction]:
+    """Compute A adj(A'A) A' / det(A'A) independently of the binding."""
+    gram = [sum(a[k * n + i] * a[k * n + j] for k in range(r)) for i in range(n) for j in range(n)]
+    denominator = small_determinant(gram, n)
+    adjugate = [
+        (-1) ** (i + j)
+        * small_determinant([gram[k] for k in range(n * n) if k // n != j and k % n != i], n - 1)
+        for i in range(n)
+        for j in range(n)
+    ]
+    return [
+        Fraction(
+            sum(
+                a[i * n + k] * adjugate[k * n + column] * a[j * n + column]
+                for k in range(n)
+                for column in range(n)
+            ),
+            denominator,
+        )
+        for i in range(r)
+        for j in range(r)
+    ]
+
+
 class PackageTests(unittest.TestCase):
     """Check the public API, exact values, and structured errors."""
 
@@ -212,7 +246,8 @@ class PackageTests(unittest.TestCase):
                 transposed = [[a[i * n + j] for i in range(r)] for j in range(n)]
                 product = [
                     sum(a[i * n + k] * a[j * n + k] for k in range(n))
-                    for i in range(r) for j in range(r)
+                    for i in range(r)
+                    for j in range(r)
                 ]
                 exact(api.multiply(matrix, transposed), product)
                 exact(api.transpose(a, r, n), [v for row in transposed for v in row])
@@ -232,10 +267,11 @@ class PackageTests(unittest.TestCase):
                 exact(api.least_squares_exact(a, r, n, b), x)
                 exact(api.residual_exact(a, r, n, b, x), (residual, norm))
                 projection = api.projection_matrix(a, r, n)
-                assert len(projection) == r * r
-                assert all(type(value) is Fraction for value in projection)
-                fitted = [sum((projection[i * r + j] * b[j] for j in range(r)), Fraction(0))
-                          for i in range(r)]
+                exact(projection, expected_projection(a, r, n))
+                fitted = [
+                    sum((projection[i * r + j] * b[j] for j in range(r)), Fraction(0))
+                    for i in range(r)
+                ]
                 exact(
                     fitted,
                     [Fraction(value) - res for value, res in zip(b, residual, strict=True)],
