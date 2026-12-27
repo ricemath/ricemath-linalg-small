@@ -681,7 +681,7 @@ fn inverse_and_matrix_helpers_fresh_points() {
     }
     for p in points("is_positive_definite_exact") {
         assert_eq!(
-            is_positive_definite_exact(&p.a, p.rows, &mut vec![0; p.a.len()]),
+            is_positive_definite_exact(&p.a, p.rows, &mut vec![Fraction::ZERO; p.a.len()]),
             Ok(p.value == "1")
         );
     }
