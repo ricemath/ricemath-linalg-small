@@ -308,7 +308,6 @@ fn spaces_op(op: u32, args: &Args<'_>) -> Result<Vec<i128>, Error> {
     })
 }
 
-/// Operations 20 to 23: general solution, least squares, residual and projection.
 fn fraction_pair(pair: &[i64], bad: &mut bool) -> Fraction {
     if let [numerator, denominator] = pair {
         Fraction::new(i128::from(*numerator), i128::from(*denominator)).unwrap_or_else(|| {
@@ -321,6 +320,7 @@ fn fraction_pair(pair: &[i64], bad: &mut bool) -> Fraction {
     }
 }
 
+/// Operations 20 to 23: general solution, least squares, residual and projection.
 fn least_op(op: u32, args: &Args<'_>) -> Result<Vec<i128>, Error> {
     let Args {
         a,
