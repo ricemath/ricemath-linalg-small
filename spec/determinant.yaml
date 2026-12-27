@@ -8,7 +8,7 @@ signatures: |
 summary: "The exact determinant of an n by n integer matrix, stored row by row."
 fixture: "tests/fixtures/values.tsv function=determinant"
 formula: "Fraction-free elimination of Bareiss: every division is exact and every step is a minor of a. The determinant of the 0 by 0 matrix is 1."
-range_note: "work holds at least n * n items. Error::Length when a has not n * n items or work is too short; Error::Overflow when a product of two minors does not fit in i128."
+range_note: "work holds at least n * n items. Error::Length when a has not n * n items or work is too short; Error::Overflow when a minor, or the exact quotient of a step (computed in 256 bits), does not fit in i128."
 citations:
   - source: "Bareiss algorithm (named in the doc comment of src/determinant.rs; Bareiss 1968 in PROVENANCE.md)"
     work: bareiss1968

@@ -211,10 +211,7 @@ fn eliminate(
 ) -> Result<(), Error> {
     let factor = r.get(k).copied().unwrap_or(0);
     for (x, &p) in r.iter_mut().zip(pivot_row) {
-        let left = x.checked_mul(pivot).ok_or(overflow)?;
-        let right = factor.checked_mul(p).ok_or(overflow)?;
-        let sum = left.checked_sub(right).ok_or(overflow)?;
-        *x = sum.checked_div(previous).ok_or(overflow)?;
+        *x = crate::wide::step(*x, pivot, factor, p, previous).ok_or(overflow)?;
     }
     Ok(())
 }
@@ -245,10 +242,7 @@ fn determinant_in_place(m: &mut [i128], n: usize) -> Result<i128, Error> {
         for r in others.chunks_exact_mut(n) {
             let factor = r.get(k).copied().unwrap_or(0);
             for (x, &p) in r.iter_mut().zip(pivot_row.iter()).skip(k + 1) {
-                let left = x.checked_mul(pivot).ok_or(ADJUGATE)?;
-                let right = factor.checked_mul(p).ok_or(ADJUGATE)?;
-                let sum = left.checked_sub(right).ok_or(ADJUGATE)?;
-                *x = sum.checked_div(previous).ok_or(ADJUGATE)?;
+                *x = crate::wide::step(*x, pivot, factor, p, previous).ok_or(ADJUGATE)?;
             }
         }
         previous = pivot;

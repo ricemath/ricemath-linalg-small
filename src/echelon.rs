@@ -70,12 +70,7 @@ pub fn rank(a: &[i64], rows: usize, columns: usize, work: &mut [i128]) -> Result
         for row in others.chunks_exact_mut(columns) {
             let factor = row.get(c).copied().ok_or(RANK)?;
             for (x, &p) in row.iter_mut().zip(pivot_row.iter()).skip(c + 1) {
-                let left = x.checked_mul(pivot).ok_or(RANK)?;
-                let right = factor.checked_mul(p).ok_or(RANK)?;
-                *x = left
-                    .checked_sub(right)
-                    .and_then(|v| v.checked_div(previous))
-                    .ok_or(RANK)?;
+                *x = crate::wide::step(*x, pivot, factor, p, previous).ok_or(RANK)?;
             }
             *row.get_mut(c).ok_or(RANK)? = 0;
         }
