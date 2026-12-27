@@ -6,7 +6,7 @@ use Carp qw(croak);
 use Test2::V0;
 use File::Spec;
 use File::Temp qw(tempdir);
-use FindBin ();
+use FindBin    ();
 
 # Each perl block of docs/perl.md runs as a program of its own. A block that is no program
 # (a form with names in place of values) is listed here with its reason.
@@ -29,8 +29,11 @@ sub slurp {
 sub expected_after {
     my ( $lines, $from ) = @_;
     my $k = $from;
-    while ( $k <= $#{$lines} && ( $lines->[$k] =~ m{ \A \s* \z }xms
-        || $lines->[$k] =~ m{ \A <!-- }xms ) )
+    while (
+        $k <= $#{$lines}
+        && (   $lines->[$k] =~ m{ \A \s* \z }xms
+            || $lines->[$k] =~ m{ \A <!-- }xms )
+        )
     {
         $k++;
     }
@@ -51,7 +54,7 @@ sub expected_after {
 # Return the perl blocks as [ number, code, expected output or undef ].
 sub perl_blocks {
     my ($text) = @_;
-    my @lines = split /\n/xms, $text;
+    my @lines  = split /\n/xms, $text;
     my @blocks;
     for my $i ( 0 .. $#lines ) {
         next if $lines[$i] ne '```perl';
@@ -80,7 +83,7 @@ for my $block (@blocks) {
     my $file = File::Spec->catfile( $dir, "example_$number.pl" );
     open my $out, '>', $file or croak "$file: $!";
     print {$out} $code or croak "$file: $!";
-    close $out or croak "$file: $!";
+    close $out         or croak "$file: $!";
 
     open my $run, '-|', $^X, "-I$lib", $file or croak "run: $!";
     my $got = do { local $/ = undef; <$run> };
@@ -90,8 +93,8 @@ for my $block (@blocks) {
         or diag( 'exit status: ' . ( $? >> 8 ) . "\n" . ( $got // q{} ) );
 
     next if !defined $want;
-    ( my $have = $got // q{} ) =~ s/\s+\z//xms;
-    ( my $expect = $want ) =~ s/\s+\z//xms;
+    ( my $have   = $got // q{} ) =~ s/\s+\z//xms;
+    ( my $expect = $want )       =~ s/\s+\z//xms;
     is( $have, $expect, "perl block $number prints the output of the document" );
 }
 
