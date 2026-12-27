@@ -21,3 +21,4 @@ Package tests pass after clearing stale target/package-test; full gate needs >58
 - 2026-12-27T22:52:30Z launcher: no commit for 60 s; 1220 s elapsed. Files changed so far: docs/worker-notes/demand-c81b23ac260a4cc9afb7edeecb65a6aa.md, python/README.md, tests/python_install_page.rs.
 - 2026-12-27T22:53:31Z launcher: no commit for 60 s; 1281 s elapsed. Files changed so far: docs/worker-notes/demand-c81b23ac260a4cc9afb7edeecb65a6aa.md, python/README.md, tests/python_install_page.rs.
 - 2026-12-27T22:54:32Z launcher: no commit for 60 s; 1342 s elapsed. Files changed so far: docs/worker-notes/demand-c81b23ac260a4cc9afb7edeecb65a6aa.md, python/README.md, tests/python_install_page.rs.
+Gate GREEN (log /tmp/gate-lsm4.log). Committing.
