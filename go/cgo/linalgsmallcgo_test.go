@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -349,3 +351,62 @@ func BenchmarkDeterminantGo(b *testing.B)  { benchDeterminant(b, linalgsmall.Det
 func BenchmarkDeterminantCgo(b *testing.B) { benchDeterminant(b, Determinant) }
 func BenchmarkRankGo(b *testing.B)         { benchRank(b, linalgsmall.Rank) }
 func BenchmarkRankCgo(b *testing.B)        { benchRank(b, Rank) }
+
+// freshFile is the generated table of oracle points that are not fixtures.
+const freshFile = "../../tests/sverif/generated/fresh_points.tsv"
+
+// freshArgs builds the argument list of a fixture row from a fresh point.
+func freshArgs(function string, c []string) []string {
+	switch function {
+	case "solve":
+		return []string{c[1], c[3], c[4]}
+	case "rank", "rref":
+		return []string{c[1], c[2], c[3]}
+	default:
+		return []string{c[1], c[3]}
+	}
+}
+
+// TestFreshAgreement checks one generated fresh point set per function: pure Go and cgo
+// agree on results and errors, and both agree with the exact oracle (no rounding).
+func TestFreshAgreement(t *testing.T) {
+	data, err := os.ReadFile(freshFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	counts := map[string]int{}
+	for _, line := range strings.Split(string(data), "\n")[2:] {
+		c := strings.Split(line, "\t")
+		if len(c) < 7 || !slices.Contains(functions, c[0]) {
+			continue
+		}
+		function, args := c[0], freshArgs(c[0], c)
+		counts[function]++
+		want, wantErr := pureAPI.run(t, function, args)
+		got, gotErr := cgoAPI.run(t, function, args)
+		if c[5] != "" {
+			if kind, known := kinds[c[5]]; !known || !errors.Is(gotErr, kind) || !sameKind(wantErr, gotErr) {
+				t.Errorf("%s %v: want %s error, pure %v, cgo %v", function, args, c[5], wantErr, gotErr)
+			}
+			continue
+		}
+		oracle := canon(t, function, c[6])
+		// The documented limit: an early Overflow is allowed on either side, a wrong value never.
+		for _, side := range []struct {
+			name, value string
+			err         error
+		}{{"pure", want, wantErr}, {"cgo", got, gotErr}} {
+			switch {
+			case side.err == nil && side.value != oracle:
+				t.Errorf("%s %v: %s %s, oracle %s", function, args, side.name, side.value, oracle)
+			case side.err != nil && !errors.Is(side.err, linalgsmall.ErrOverflow):
+				t.Errorf("%s %v: %s unexpected error %v", function, args, side.name, side.err)
+			}
+		}
+	}
+	for _, function := range functions {
+		if counts[function] == 0 {
+			t.Errorf("no fresh points for %s", function)
+		}
+	}
+}

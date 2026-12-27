@@ -495,3 +495,156 @@ fn integer_words_cover_extremes() {
         }
     );
 }
+
+#[cfg(test)]
+const FRESH: &str = include_str!("../../tests/sverif/generated/fresh_points.tsv");
+
+/// Decode a detail text field up to its zero byte.
+#[cfg(test)]
+fn text(field: &[u8]) -> &str {
+    let end = field.iter().position(|&b| b == 0).unwrap();
+    core::str::from_utf8(&field[..end]).unwrap()
+}
+
+/// Check the mapped status, argument and reason of one fault; give its kind.
+#[cfg(test)]
+fn fault_kind(c: &[&str], status: i32, detail: &Detail) -> &'static str {
+    if c[5] == "singular" {
+        assert_eq!(status, 1, "{c:?}");
+        assert_eq!(text(&detail.argument), "a");
+        assert_eq!(text(&detail.reason), "the matrix is singular");
+        return "singular";
+    }
+    // An early overflow is the documented limit, never a wrong value.
+    assert_eq!(status, 3, "{c:?}");
+    assert_eq!(text(&detail.argument), c[0]);
+    assert_eq!(text(&detail.reason), "the value does not fit");
+    "overflow"
+}
+
+/// The outputs of one call.
+#[cfg(test)]
+struct Fresh<'a> {
+    scalar: Integer,
+    count: usize,
+    ints: &'a [Integer],
+    ratios: &'a [Rational],
+}
+
+#[cfg(test)]
+impl Fresh<'_> {
+    /// Compare the outputs with the oracle column.
+    fn compare(&self, c: &[&str], rows: usize) {
+        let integers = |s: &str| -> Vec<Integer> {
+            common::list::<i128>(s)
+                .into_iter()
+                .map(Integer::from)
+                .collect()
+        };
+        match c[0] {
+            "determinant" => assert_eq!(self.scalar, integers(c[6])[0], "{c:?}"),
+            "rank" => assert_eq!(self.count, c[6].parse::<usize>().unwrap(), "{c:?}"),
+            "solve" => {
+                let mut want = integers(c[6]);
+                assert_eq!(self.scalar, want.pop().unwrap(), "{c:?}");
+                assert_eq!(&self.ints[..rows], &want[..], "{c:?}");
+            }
+            "rref" => {
+                let want: Vec<_> = c[6]
+                    .split(',')
+                    .filter(|s| !s.is_empty())
+                    .map(rational)
+                    .collect();
+                assert_eq!(self.ratios, &want[..], "{c:?}");
+            }
+            _ => assert_eq!(
+                &self.ints[..integers(c[6]).len()],
+                &integers(c[6])[..],
+                "{c:?}"
+            ),
+        }
+    }
+}
+
+#[test]
+fn fresh_points_agree_with_the_exact_oracle_and_map_errors() {
+    // D5.3: one generated point set per exposed function; D5.6/D5.14: status, kind and argument
+    // fields of each reachable error. Reserved `Error::Write` has no public producer: status 5 never occurs.
+    let mut seen = std::collections::BTreeSet::new();
+    let (mut singular, mut overflow) = (0, 0);
+    for line in FRESH.lines().skip(2) {
+        let c: Vec<&str> = line.split('\t').collect();
+        let function = c[0];
+        let (rows, columns): (usize, usize) = (c[1].parse().unwrap(), c[2].parse().unwrap());
+        let a_values: Vec<i64> = common::list(c[3]);
+        let a = matrix(&a_values, rows, columns);
+        let mut bytes = vec![0_u8; 256 * (a_values.len() + rows + 4)];
+        let mut detail = Detail {
+            kind: -1,
+            argument: [0; 32],
+            reason: [0; 96],
+        };
+        let mut scalar = Integer::from(97);
+        let mut count = usize::MAX;
+        let mut ints = vec![Integer::from(97); a_values.len().max(rows + 1)];
+        let mut ratios = vec![Rational::default(); a_values.len()];
+        let b_values: Vec<i64> = common::list(c[4]);
+        let b = Input {
+            data: b_values.as_ptr(),
+            len: b_values.len(),
+        };
+        let out = Integers {
+            data: ints.as_mut_ptr(),
+            len: match function {
+                "solve" | "characteristic_polynomial" => rows + usize::from(function != "solve"),
+                _ => a_values.len(),
+            },
+        };
+        let work = scratch(&mut bytes);
+        let status = match function {
+            // SAFETY: All buffers are live, sized for the call and disjoint.
+            "determinant" => unsafe {
+                rm_linalgsmall_determinant(a, work, &raw mut scalar, &raw mut detail)
+            },
+            // SAFETY: As above.
+            "solve" => unsafe {
+                rm_linalgsmall_solve(a, b, work, out, &raw mut scalar, &raw mut detail)
+            },
+            // SAFETY: As above.
+            "adjugate" => unsafe { rm_linalgsmall_adjugate(a, work, out, &raw mut detail) },
+            // SAFETY: As above.
+            "characteristic_polynomial" => unsafe {
+                rm_linalgsmall_characteristic_polynomial(a, work, out, &raw mut detail)
+            },
+            // SAFETY: As above.
+            "rank" => unsafe { rm_linalgsmall_rank(a, work, &raw mut count, &raw mut detail) },
+            "rref" => {
+                let dest = Rationals {
+                    data: ratios.as_mut_ptr(),
+                    len: ratios.len(),
+                };
+                // SAFETY: As above.
+                unsafe { rm_linalgsmall_rref(a, work, dest, &raw mut count, &raw mut detail) }
+            }
+            _ => continue,
+        };
+        seen.insert(function);
+        assert_ne!(status, 5, "Write is reserved and unreachable: {line}");
+        assert_eq!(status, detail.kind, "{line}");
+        if status != 0 || !c[5].is_empty() {
+            let kind = fault_kind(&c, status, &detail);
+            singular += usize::from(kind == "singular");
+            overflow += usize::from(kind == "overflow");
+            continue;
+        }
+        let got = Fresh {
+            scalar,
+            count,
+            ints: &ints,
+            ratios: &ratios,
+        };
+        got.compare(&c, rows);
+    }
+    assert_eq!(seen.len(), 6);
+    assert!(singular > 0 && overflow > 0);
+}
