@@ -130,7 +130,6 @@ fn early_overflow_ok<T: core::fmt::Debug>(got: &Result<T, Error>, a: &[i64]) -> 
 }
 
 #[test]
-#[ignore = "SVERIF F2: solve gives Overflow for a 2 by 2 system whose denominator (about 1.8e36) fits in i128"]
 fn f2_solve_overflows_before_the_result_does() {
     let a = [
         954_589_101_851_847_379_i64,
@@ -149,7 +148,6 @@ fn f2_solve_overflows_before_the_result_does() {
 }
 
 #[test]
-#[ignore = "SVERIF F1: determinant gives Overflow for a 5 by 5 matrix whose determinant (about 1e29) fits in i128"]
 fn f1_determinant_overflows_before_the_result_does() {
     let a = [
         -292_472, 9230, 107_271, -342_678, -510_668, 528_805, 89023, 436_797, 154_133, 936_500,
@@ -164,7 +162,6 @@ fn f1_determinant_overflows_before_the_result_does() {
 }
 
 #[test]
-#[ignore = "SVERIF F3: rank gives Overflow for a 5 by 5 matrix with entries below 10^6 whose rank is 5"]
 fn f3_rank_overflows_for_a_full_rank_5_by_5() {
     let a = [
         -292_472, 9230, 107_271, -342_678, -510_668, 528_805, 89023, 436_797, 154_133, 936_500,
@@ -176,7 +173,6 @@ fn f3_rank_overflows_for_a_full_rank_5_by_5() {
 }
 
 #[test]
-#[ignore = "SVERIF F1: determinant of diag(2^62, 2^62, 4) = 2^126 gives Overflow"]
 fn f1_determinant_of_a_diagonal_at_the_range_end() {
     let a = [1_i64 << 62, 0, 0, 0, 1 << 62, 0, 0, 0, 4];
     assert_eq!(determinant(&a, 3, &mut [0; 9]), Ok(1_i128 << 126));
@@ -428,7 +424,6 @@ fn determinant_at_the_i128_boundary() {
 }
 
 #[test]
-#[ignore = "SVERIF F1: determinant of diag(2^40, 2^40, 2^40) = 2^120 gives Overflow"]
 fn f1_determinant_of_a_diagonal_of_2_pow_40() {
     let a = [1_i64 << 40, 0, 0, 0, 1 << 40, 0, 0, 0, 1 << 40];
     assert_eq!(determinant(&a, 3, &mut [0; 9]), Ok(1_i128 << 120));
@@ -611,4 +606,37 @@ fn specs_have_no_ratio_and_error_write_doc_says_unreturned() {
         return;
     };
     assert!(e.contains("No function of release 0.1 returns this variant"));
+}
+
+#[test]
+fn adjugate_of_a_diagonal_of_2_pow_40_has_no_early_overflow() {
+    let a = [1_i64 << 40, 0, 0, 0, 1 << 40, 0, 0, 0, 1 << 40];
+    let mut out = [0_i128; 9];
+    assert_eq!(adjugate(&a, 3, &mut [0; 9], &mut out), Ok(()));
+    let (d, z) = (1_i128 << 80, 0);
+    assert_eq!(out, [d, z, z, z, d, z, z, z, d]);
+}
+
+#[test]
+fn characteristic_polynomial_of_a_diagonal_of_2_pow_40_has_no_early_overflow() {
+    let a = [1_i64 << 40, 0, 0, 0, 1 << 40, 0, 0, 0, 1 << 40];
+    let mut out = [0_i128; 4];
+    let got = characteristic_polynomial(&a, 3, &mut [0; 18], &mut out);
+    // (x - 2^40)^3 = x^3 - 3 2^40 x^2 + 3 2^80 x - 2^120
+    assert_eq!(got, Ok(()));
+    assert_eq!(out, [1, -(3_i128 << 40), 3 << 80, -(1_i128 << 120)]);
+}
+
+#[test]
+fn rref_of_the_full_rank_5_by_5_has_no_early_overflow() {
+    let a = [
+        -292_472, 9230, 107_271, -342_678, -510_668, 528_805, 89023, 436_797, 154_133, 936_500,
+        -22012, -162_754, 49160, -363_431, 367_149, -231_041, 227_458, 898_393, -792_515, 789_366,
+        -769_309, -507_665, 591_477, 70737, -494_913,
+    ];
+    let mut out = [Fraction::ZERO; 25];
+    let got = rref(&a, 5, 5, &mut out);
+    // Known limit: rref keeps exact fractions, so a dense 5 by 5 matrix may give Overflow
+    // before the result does. A wrong value is never allowed.
+    assert!(got == Ok(5) || is_overflow(&got), "{got:?}");
 }

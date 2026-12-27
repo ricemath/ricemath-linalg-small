@@ -24,7 +24,7 @@ const OVERFLOW: Error = Error::Overflow {
 ///
 /// # Errors
 /// [`Error::Length`] when `a` does not have `n * n` items or `work` has fewer, and
-/// [`Error::Overflow`] when a product of two minors does not fit in `i128`.
+/// [`Error::Overflow`] when a minor or the exact result does not fit in `i128`. The products of a step use 256 bits.
 ///
 /// # References
 ///
@@ -101,10 +101,7 @@ fn eliminate(
 ) -> Result<(), Error> {
     let factor = r.get(k).copied().unwrap_or(0);
     for (x, &p) in r.iter_mut().zip(pivot_row).skip(k + 1) {
-        let left = x.checked_mul(pivot).ok_or(OVERFLOW)?;
-        let right = factor.checked_mul(p).ok_or(OVERFLOW)?;
-        let sum = left.checked_sub(right).ok_or(OVERFLOW)?;
-        *x = sum.checked_div(previous).ok_or(OVERFLOW)?;
+        *x = crate::wide::step(*x, pivot, factor, p, previous).ok_or(OVERFLOW)?;
     }
     Ok(())
 }
