@@ -32,14 +32,20 @@ fn check_install_page(text: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn page() -> String {
+// The unpacked crate of the package gate has no python/ folder; the full repository gate runs these checks.
+fn page() -> Option<String> {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("python/README.md");
-    fs::read_to_string(&path).expect("python/README.md must be readable")
+    if !path.is_file() {
+        return None;
+    }
+    Some(fs::read_to_string(&path).expect("python/README.md must be readable"))
 }
 
 #[test]
 fn python_page_has_pypi_install_line_before_source_build() {
-    let text = page();
+    let Some(text) = page() else {
+        return;
+    };
     assert_eq!(check_install_page(&text), Ok(()));
     let install_at = text.find(INSTALL_LINE).unwrap();
     let source_at = text.find("### Build from the source").unwrap();
@@ -48,14 +54,18 @@ fn python_page_has_pypi_install_line_before_source_build() {
 
 #[test]
 fn python_page_does_not_say_the_package_is_unpublished() {
-    let text = page();
+    let Some(text) = page() else {
+        return;
+    };
     assert!(!text.contains(UNPUBLISHED));
     assert!(!text.to_lowercase().contains("not published"));
 }
 
 #[test]
 fn python_page_source_build_commands_are_from_the_root() {
-    let text = page();
+    let Some(text) = page() else {
+        return;
+    };
     let source_at = text.find("### Build from the source").unwrap();
     assert!(text[source_at..].contains("fresh clone of the repository"));
     assert!(
@@ -67,12 +77,18 @@ fn python_page_source_build_commands_are_from_the_root() {
 
 #[test]
 fn check_fails_when_install_line_is_missing() {
-    let text = page().replace(INSTALL_LINE, "pip install ./python");
+    let Some(text) = page() else {
+        return;
+    };
+    let text = text.replace(INSTALL_LINE, "pip install ./python");
     assert!(check_install_page(&text).is_err());
 }
 
 #[test]
 fn check_fails_when_page_says_unpublished() {
-    let text = format!("{}\nNothing is published.\n", page());
+    let Some(text) = page() else {
+        return;
+    };
+    let text = format!("{text}\nNothing is published.\n");
     assert!(check_install_page(&text).is_err());
 }
