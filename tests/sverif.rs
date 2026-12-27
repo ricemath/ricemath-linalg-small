@@ -1506,3 +1506,291 @@ fn determinant_exactly_i128_max_and_one_beyond() {
         }
     }
 }
+
+#[test]
+fn multiply_and_identity_fresh_points() {
+    // D2.11: products of non-square shapes and identities equal the generated oracle values.
+    use ricemath_linalg_small::inverse::identity;
+    let rows = fresh("sv_multiply");
+    assert!(rows.len() >= 14);
+    for p in rows {
+        let (r, c) = (p.rows, p.columns);
+        let k = p.a.len() / r;
+        let mut out = vec![0_i128; r * c];
+        assert_eq!(multiply(&p.a, &p.b, (r, k, c), &mut out), Ok(()));
+        assert_eq!(out, common::list::<i128>(p.value), "{:?}", p.a);
+    }
+    let ids = fresh("sv_identity");
+    assert_eq!(ids.len(), 7);
+    for p in ids {
+        let mut out = vec![9_i64; p.rows * p.rows];
+        assert_eq!(identity(p.rows, &mut out), Ok(()));
+        assert_eq!(out, common::list::<i64>(p.value));
+        // multiplying by the identity gives the matrix back (D4.13).
+        let a: Vec<i64> = (0..p.rows * p.rows)
+            .map(|i| i64::try_from(i).unwrap() - 5)
+            .collect();
+        let mut prod = vec![0_i128; a.len()];
+        assert_eq!(
+            multiply(&a, &out, (p.rows, p.rows, p.rows), &mut prod),
+            Ok(())
+        );
+        assert_eq!(prod, a.iter().map(|&x| i128::from(x)).collect::<Vec<_>>());
+    }
+}
+
+#[test]
+fn transpose_twice_and_trace_of_products_for_sizes_one_to_seven() {
+    // D4.13: transpose(transpose(A)) = A and trace(A B) = trace(B A).
+    use ricemath_linalg_small::inverse::{trace, transpose};
+    let mut state = 31_u64;
+    for n in 1..=7_usize {
+        for _ in 0..4 {
+            let (a, b) = (matrix(&mut state, n), matrix(&mut state, n));
+            let (mut t, mut tt) = (vec![0; n * n], vec![0; n * n]);
+            assert_eq!(transpose(&a, n, n, &mut t), Ok(()));
+            assert_eq!(transpose(&t, n, n, &mut tt), Ok(()));
+            assert_eq!(tt, a);
+            let (mut ab, mut ba) = (vec![0_i128; n * n], vec![0_i128; n * n]);
+            assert_eq!(multiply(&a, &b, (n, n, n), &mut ab), Ok(()));
+            assert_eq!(multiply(&b, &a, (n, n, n), &mut ba), Ok(()));
+            let tr = |m: &[i128]| (0..n).map(|i| m[i * n + i]).sum::<i128>();
+            assert_eq!(tr(&ab), tr(&ba));
+            assert_eq!(
+                trace(&a, n),
+                Ok((0..n).map(|i| i128::from(a[i * n + i])).sum())
+            );
+        }
+    }
+}
+
+#[test]
+fn inverse_of_inverse_and_determinant_properties_up_to_size_seven() {
+    // D3.2, D4.8: inverse of the inverse, inverse of the transpose, det(A B) = det A det B.
+    let mut state = 4242_u64;
+    let mut checked = [0_usize; 8];
+    for n in 1..=7_usize {
+        for _ in 0..10 {
+            let (a, b) = (matrix(&mut state, n), matrix(&mut state, n));
+            let mut work = vec![0_i128; n * n];
+            let (da, db) = (
+                determinant(&a, n, &mut work).unwrap(),
+                determinant(&b, n, &mut work).unwrap(),
+            );
+            let wa: Vec<i128> = a.iter().map(|&x| i128::from(x)).collect();
+            let wb: Vec<i128> = b.iter().map(|&x| i128::from(x)).collect();
+            let ab = mul(&wa, &wb, n);
+            if let Ok(small) = ab
+                .iter()
+                .map(|&x| i64::try_from(x))
+                .collect::<Result<Vec<_>, _>>()
+            {
+                assert_eq!(determinant(&small, n, &mut work), Ok(da * db), "n {n}");
+            }
+            if da == 0 {
+                continue;
+            }
+            let mut inv = vec![Z; n * n];
+            assert_eq!(inverse(&a, n, &mut vec![Z; 2 * n * n], &mut inv), Ok(()));
+            // inverse of A' is the transpose of the inverse of A.
+            let mut at = vec![0; n * n];
+            for i in 0..n {
+                for j in 0..n {
+                    at[i * n + j] = a[j * n + i];
+                }
+            }
+            let mut inv_t = vec![Z; n * n];
+            assert_eq!(inverse(&at, n, &mut vec![Z; 2 * n * n], &mut inv_t), Ok(()));
+            for i in 0..n {
+                for j in 0..n {
+                    assert_eq!(inv_t[i * n + j], inv[j * n + i], "n {n} {a:?}");
+                }
+            }
+            // inverse of (d A^-1) is A / d when d A^-1 is an integer matrix (adjugate).
+            let mut adj = vec![0_i128; n * n];
+            adjugate(&a, n, &mut vec![0; n * n * n], &mut adj).unwrap();
+            if let Ok(ints) = adj
+                .iter()
+                .map(|&x| i64::try_from(x))
+                .collect::<Result<Vec<_>, _>>()
+            {
+                let mut back = vec![Z; n * n];
+                assert_eq!(
+                    inverse(&ints, n, &mut vec![Z; 2 * n * n], &mut back),
+                    Ok(())
+                );
+                for (q, &x) in back.iter().zip(&a) {
+                    assert_eq!(*q, Fraction::new(i128::from(x), da).unwrap(), "n {n}");
+                }
+                // det(adj A) = det(A)^(n-1).
+                let want = (0..n - 1).try_fold(1_i128, |p, _| p.checked_mul(da));
+                if let Some(w) = want {
+                    assert_eq!(determinant(&ints, n, &mut work), Ok(w), "n {n}");
+                }
+                checked[n] += 1;
+            }
+        }
+    }
+    assert!(checked[1..].iter().all(|&c| c > 0), "{checked:?}");
+}
+
+#[test]
+fn short_buffers_for_inverse_power_and_general_solution_up_to_size_seven() {
+    // D3.2, D3.7: the named Length error for one item short; the exact length passes.
+    let long = |name: &str, e: Result<(), Error>| match e {
+        Err(Error::Length { name: got, .. }) => assert_eq!(got, name),
+        other => panic!("{name}: {other:?}"),
+    };
+    for n in 1..=7_usize {
+        let a: Vec<i64> = (0..n * n)
+            .map(|i| i64::from(i / n == i % n) * 2 + i64::from(i / n + 1 == i % n))
+            .collect();
+        let m = n * n;
+        assert_eq!(inverse(&a, n, &mut vec![Z; 2 * m], &mut vec![Z; m]), Ok(()));
+        long(
+            "work",
+            inverse(&a, n, &mut vec![Z; 2 * m - 1], &mut vec![Z; m]),
+        );
+        long(
+            "out",
+            inverse(&a, n, &mut vec![Z; 2 * m], &mut vec![Z; m - 1]),
+        );
+        let mp = |w: usize, o: usize| matrix_power(&a, n, 2, &mut vec![Z; w], &mut vec![Z; o]);
+        assert_eq!(mp(5 * m, m), Ok(()));
+        long("work", mp(5 * m - 1, m));
+        long("out", mp(5 * m, m - 1));
+        let b: Vec<i64> = (0..n).map(|i| i64::try_from(i).unwrap() + 1).collect();
+        let sg = |w: usize, p: usize, o: usize| {
+            solve_general(
+                &a,
+                n,
+                n,
+                &b,
+                &mut vec![Z; w],
+                &mut vec![Z; p],
+                &mut vec![Z; o],
+            )
+            .map(|_| ())
+        };
+        assert_eq!(sg(n * (n + 1), n, m), Ok(()));
+        long("work", sg(n * (n + 1) - 1, n, m));
+        long("particular", sg(n * (n + 1), n - 1, m));
+        // The basis is empty for a full-rank matrix, so a short out still passes here.
+        assert_eq!(sg(n * (n + 1), n, 0), Ok(()));
+    }
+    // A zero n gives InvalidInput.
+    assert!(matches!(
+        inverse(&[], 0, &mut [], &mut []),
+        Err(Error::InvalidInput { .. })
+    ));
+    assert!(matches!(
+        matrix_power(&[], 0, 2, &mut [], &mut []),
+        Err(Error::InvalidInput { .. })
+    ));
+}
+
+#[test]
+fn positive_definite_gram_matrices_and_non_positive_diagonals() {
+    // D4.14: B' B is positive definite for full column rank B; a diagonal entry <= 0 gives false.
+    use ricemath_linalg_small::inverse::{is_positive_definite_exact, transpose};
+    let mut state = 909_u64;
+    let mut seen = 0;
+    for n in 1..=5_usize {
+        for rows in [n, n + 2] {
+            for _ in 0..6 {
+                let b: Vec<i64> = (0..rows * n).map(|_| next(&mut state)).collect();
+                if rank(&b, rows, n, &mut vec![0; rows * n]) != Ok(n) {
+                    continue;
+                }
+                let mut bt = vec![0; rows * n];
+                transpose(&b, rows, n, &mut bt).unwrap();
+                let mut g = vec![0_i128; n * n];
+                multiply(&bt, &b, (n, rows, n), &mut g).unwrap();
+                let g: Vec<i64> = g.iter().map(|&x| i64::try_from(x).unwrap()).collect();
+                let pd = |m: &[i64]| is_positive_definite_exact(m, n, &mut vec![Z; n * n]);
+                assert_eq!(pd(&g), Ok(true), "{b:?}");
+                for k in 0..n {
+                    let mut h = g.clone();
+                    h[k * n + k] = 0;
+                    assert_eq!(pd(&h), Ok(false));
+                    h[k * n + k] = -1;
+                    assert_eq!(pd(&h), Ok(false));
+                }
+                seen += 1;
+            }
+        }
+    }
+    assert!(seen > 10);
+}
+
+#[test]
+fn column_row_spaces_and_general_solution_properties_up_to_size_seven() {
+    // D4.15, D4.16: column space vectors are columns of A; A x0 = b; A times each basis vector is 0.
+    let mut state = 606_u64;
+    for (r, c) in [
+        (1, 7),
+        (7, 1),
+        (3, 5),
+        (5, 3),
+        (4, 4),
+        (6, 7),
+        (7, 7),
+        (2, 2),
+    ] {
+        for round in 0..4 {
+            let mut a: Vec<i64> = (0..r * c).map(|_| next(&mut state)).collect();
+            if round % 2 == 1 && r > 1 {
+                let first = a[..c].to_vec();
+                a[(r - 1) * c..].copy_from_slice(&first);
+            }
+            let mut rk_work = vec![0; r * c];
+            let rk = rank(&a, r, c, &mut rk_work).unwrap();
+            let mut cols = vec![0_i64; r * c];
+            assert_eq!(
+                column_space(&a, r, c, &mut vec![Z; r * c], &mut cols),
+                Ok(rk)
+            );
+            for v in cols[..rk * r].chunks(r) {
+                assert!(
+                    (0..c).any(|j| (0..r).all(|i| a[i * c + j] == v[i])),
+                    "{a:?}"
+                );
+            }
+            let mut rows_out = vec![Z; r * c];
+            assert_eq!(
+                row_space(&a, r, c, &mut vec![Z; r * c], &mut rows_out),
+                Ok(rk)
+            );
+            assert!(
+                rows_out[..rk * c]
+                    .chunks(c)
+                    .all(|row| row.iter().any(|&q| q != Z))
+            );
+            // b = A x0 is consistent; b with a bumped entry may be inconsistent.
+            let x0: Vec<i64> = (0..c).map(|_| next(&mut state)).collect();
+            let b: Vec<i64> = (0..r)
+                .map(|i| (0..c).map(|j| a[i * c + j] * x0[j]).sum())
+                .collect();
+            let (mut part, mut basis) = (vec![Z; c], vec![Z; c * c]);
+            let got = solve_general(
+                &a,
+                r,
+                c,
+                &b,
+                &mut vec![Z; r * (c + 1)],
+                &mut part,
+                &mut basis,
+            );
+            assert_eq!(
+                got,
+                Ok(GeneralSolution::Solution { nullity: c - rk }),
+                "{a:?}"
+            );
+            let bf: Vec<Fraction> = b.iter().map(|&q| whole(q)).collect();
+            assert_eq!(apply(&a, r, c, &part), bf, "{a:?}");
+            for v in basis[..(c - rk) * c].chunks(c) {
+                assert!(apply(&a, r, c, v).iter().all(|&q| q == Z));
+            }
+        }
+    }
+}
