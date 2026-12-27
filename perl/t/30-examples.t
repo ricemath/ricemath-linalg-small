@@ -25,6 +25,29 @@ sub slurp {
     return $text;
 }
 
+# The output that follows a block: a text block, or a line "Output: `...`".
+sub expected_after {
+    my ( $lines, $from ) = @_;
+    my $k = $from;
+    while ( $k <= $#{$lines} && ( $lines->[$k] =~ m{ \A \s* \z }xms
+        || $lines->[$k] =~ m{ \A <!-- }xms ) )
+    {
+        $k++;
+    }
+    return if $k > $#{$lines};
+    if ( $lines->[$k] eq '```text' ) {
+        my @out;
+        for ( my $m = $k + 1; $m <= $#{$lines} && $lines->[$m] ne '```'; $m++ ) {
+            push @out, $lines->[$m];
+        }
+        return join "\n", @out;
+    }
+    if ( $lines->[$k] =~ m{ \A Output:\s`(.*)`\.\s*\z }xms ) {
+        return $1;
+    }
+    return;
+}
+
 # Return the perl blocks as [ number, code, expected output or undef ].
 sub perl_blocks {
     my ($text) = @_;
@@ -38,31 +61,11 @@ sub perl_blocks {
             push @code, $lines[$j];
             $j++;
         }
-        push @blocks, [ scalar(@blocks) + 1, join( "\n", @code ) . "\n", _expected( \@lines, $j + 1 ) ];
+        my $code = join( "\n", @code ) . "\n";
+        my $want = expected_after( \@lines, $j + 1 );
+        push @blocks, [ scalar(@blocks) + 1, $code, $want ];
     }
     return @blocks;
-}
-
-# The output that follows a block: a text block, or a line "Output: `...`".
-sub _expected {
-    my ( $lines, $from ) = @_;
-    my $k = $from;
-    $k++ while $k <= $#{$lines} && ( $lines->[$k] =~ m{ \A \s* \z }xms
-        || $lines->[$k] =~ m{ \A <!-- }xms );
-    return unless $k <= $#{$lines};
-    if ( $lines->[$k] eq '```text' ) {
-        my @out;
-        my $m = $k + 1;
-        while ( $m <= $#{$lines} && $lines->[$m] ne '```' ) {
-            push @out, $lines->[$m];
-            $m++;
-        }
-        return join "\n", @out;
-    }
-    if ( $lines->[$k] =~ m{ \A Output:\s`(.*)`\.\s*\z }xms ) {
-        return $1;
-    }
-    return;
 }
 
 my @blocks = perl_blocks( slurp($doc) );
@@ -84,7 +87,7 @@ for my $block (@blocks) {
     my $ok  = close $run;
 
     ok( $ok, "perl block $number runs as a program with exit code 0" )
-        or diag( "exit status: " . ( $? >> 8 ) . "\n" . ( $got // q{} ) );
+        or diag( 'exit status: ' . ( $? >> 8 ) . "\n" . ( $got // q{} ) );
 
     next if !defined $want;
     ( my $have = $got // q{} ) =~ s/\s+\z//xms;
