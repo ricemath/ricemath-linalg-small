@@ -61,16 +61,11 @@ def faults(label: str, text: str) -> list[str]:
     return out
 
 
-def prep_faults(label: str, text: str) -> list[str]:
-    """A language page with no preparation line needs the function sections."""
+def prep_faults(label: str, text: str, functions: dict[str, str]) -> list[str]:
+    """Return the faults of a page that has no preparation line."""
     if PREP in text:
         return []
-    return [f"{label}: {e}" for e in check_page(text, rust_functions(RUST_TEXT()))]
-
-
-def RUST_TEXT() -> str:
-    """Return the text of the Rust function page."""
-    return (ROOT / RUST_PAGE).read_text()
+    return [f"{label}: {e}" for e in check_page(text, functions)]
 
 
 def check_user_pages() -> list[str]:
@@ -89,7 +84,7 @@ def check_user_pages() -> list[str]:
             text = path.read_text(encoding="utf-8")
             out += faults(name, text)
             if name in NEW_LANGS:
-                out += prep_faults(name, text)
+                out += prep_faults(name, text, rust_functions((ROOT / RUST_PAGE).read_text()))
         else:
             out.append(f"{name}: missing")
     if not out:
@@ -148,8 +143,8 @@ def self_test() -> None:
     assert len(bad) == 1
     assert bad[0].startswith("b.md: missing: justanyone.com")
     assert faults("c.md", page + "PLAN.md")
-    assert not check_page("", {})
-    assert PREP in f"{page}{PREP}" and PREP not in page
+    assert not prep_faults("k.md", f"{page}\n{PREP}\n", funcs)
+    assert len(prep_faults("k.md", page, funcs)) == 2
 
 
 def main() -> int:
