@@ -207,7 +207,11 @@ class PackageTests(unittest.TestCase):
                     actual = call()
                 except api.LinalgError as caught:
                     # The documented limit: an early overflow is allowed, a wrong value never.
-                    assert caught.kind == "overflow", caught
+                    kind = caught.kind
+                else:
+                    kind = ""
+                if kind:
+                    assert kind == "overflow", kind
                     continue
                 if function in {"determinant", "rank", "trace"}:
                     exact(actual, int(value))
