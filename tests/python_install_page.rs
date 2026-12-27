@@ -58,9 +58,11 @@ fn python_page_source_build_commands_are_from_the_root() {
     let text = page();
     let source_at = text.find("### Build from the source").unwrap();
     assert!(text[source_at..].contains("fresh clone of the repository"));
-    assert!(Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("python/build_backend.py")
-        .is_file());
+    assert!(
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("python/build_backend.py")
+            .is_file()
+    );
 }
 
 #[test]
