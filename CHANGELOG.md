@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Docs: pages for Kotlin, PHP, Swift and Visual Basic say that each package is in preparation, and the Languages line links to them. `tools/gate.sh` runs the `gate.sh` of each of the four folders when it exists.
+
 - C library: the shared library now names itself by its install name, so a program finds it in its installed folder and not in the build folder. The C archives are checked for this name and run from a new folder.
 
 - Licences: NOTICE ends with the licence texts of the crates that compiled packages contain. `tools/third_party_notices.py --write` writes them and the gate runs `--check`. NOTICE names libm as MIT only. The Python wheel carries LICENSE-MIT, LICENSE-APACHE and NOTICE in its licence folder, and the npm package and the C archive carry the same three files. `tools/check_notice_copies.py` proves they equal the root files.
