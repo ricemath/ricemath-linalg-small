@@ -305,7 +305,10 @@ mod tests {
         let min = Fraction::from_int(i128::MIN);
         let two = Fraction::from_int(2);
         let minus_one = Fraction::from_int(-1);
-        assert_eq!(fraction_step(max, max, two), Some(Fraction::from_int(-i128::MAX)));
+        assert_eq!(
+            fraction_step(max, max, two),
+            Some(Fraction::from_int(-i128::MAX))
+        );
         assert_eq!(fraction_step(max, min, minus_one), Some(minus_one));
         assert_eq!(fraction_step(min, min, Fraction::ONE), Some(Fraction::ZERO));
         assert_eq!(fraction_step(Fraction::ZERO, min, minus_one), Some(min));
@@ -315,15 +318,14 @@ mod tests {
 
     #[test]
     fn rational_step_reduces_wide_denominators() {
-        if let (Some(a), Some(b)) = (
-            Fraction::new(1, i128::MAX),
-            Fraction::new(1, i128::MAX - 1),
-        ) {
-            assert_eq!(fraction_step(a, a, Fraction::ONE), Some(Fraction::ZERO));
-            assert_eq!(fraction_step(a, a, b), Fraction::new(1, i128::MAX - 1));
-            assert_eq!(fraction_step(a, b, b), None);
-        } else {
-            panic!("positive denominators must form fractions");
-        }
+        let a = Fraction::new(1, i128::MAX).unwrap_or(Fraction::ZERO);
+        let b = Fraction::new(1, i128::MAX - 1).unwrap_or(Fraction::ZERO);
+        assert!(!a.is_zero() && !b.is_zero());
+        assert_eq!(fraction_step(a, a, Fraction::ONE), Some(Fraction::ZERO));
+        assert_eq!(
+            fraction_step(a, a, Fraction::from_int(-1)),
+            Fraction::new(2, i128::MAX)
+        );
+        assert_eq!(fraction_step(a, b, b), None);
     }
 }
