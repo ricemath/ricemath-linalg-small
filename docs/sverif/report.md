@@ -21,7 +21,7 @@ The lowest open grade is C (F3). Missing verification remains B (F7).
 | F4 | B | closed | specs_have_no_ratio_and_error_write_doc_says_unreturned passes. src/error.rs states that no function of release 0.1 returns Write. D3.10 remains literally false, with this explicit exception. |
 | F5 | B | closed | C spaces replay: 5 passed, covers all 18 exports. Python wheel: 16 passed, includes all five spaces replay groups. Go pure/cgo and Node replays pass. rm_python_* remains the existing C prefix; no rename is required. |
 | F6 | B | closed | changelog_names_all_24_functions and specs_have_no_ratio_and_error_write_doc_says_unreturned pass. All 18 inverse/spaces functions now have exact-integer/no-float docs. |
-| F7 | B | open | Remaining SKIPPED cells include missing fresh spaces points, full property coverage, binding fresh agreement and complete doc/error audits. Tools are now available; absence of a test is no longer blamed on missing mpmath or an unbuilt wheel. |
+| F7 | B | open | Remaining SKIPPED cells include missing fresh spaces points, full property coverage, binding fresh agreement and the arithmetic-error and buffer-site gaps recorded below. Tools are now available; absence of a test is no longer blamed on missing mpmath or an unbuilt wheel. |
 | F8 | B | closed | D6.6: all four helper error docs now name shape Overflow in usize. `helper_dimension_overflows_are_errors` and `helper_error_docs_include_shape_overflow` pass. No arithmetic or signature changed. |
 | F9 | B | open | Local-TMPDIR gate exits 1: current package believes it is in a workspace when it is not; final line FAILED: tests of the unpacked package. The same limitation was recorded before this recheck. |
 
