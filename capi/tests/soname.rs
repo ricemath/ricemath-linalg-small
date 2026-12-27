@@ -12,16 +12,19 @@ fn readelf_dynamic(file: &Path) -> String {
         .arg("-d")
         .arg(file)
         .output()
-        .map(|out| String::from_utf8_lossy(&out.stdout).into_owned())
-        .unwrap_or_default()
+        .map_or_else(
+            |_| String::new(),
+            |out| String::from_utf8_lossy(&out.stdout).into_owned(),
+        )
 }
 
 // The cdylib lies in <target>/<profile>/. `cargo test` builds no cdylib, so the test builds it
 // into that folder when it is missing.
 fn shared_library() -> PathBuf {
-    let target_dir = std::env::var_os("CARGO_TARGET_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../target"));
+    let target_dir = std::env::var_os("CARGO_TARGET_DIR").map_or_else(
+        || Path::new(env!("CARGO_MANIFEST_DIR")).join("../target"),
+        PathBuf::from,
+    );
     let release = std::env::current_exe()
         .unwrap_or_default()
         .components()
@@ -31,7 +34,13 @@ fn shared_library() -> PathBuf {
     if !lib.is_file() {
         let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_string());
         let mut build = Command::new(cargo);
-        build.args(["build", "--offline", "--locked", "-p", "ricemath-linalg-small-capi"]);
+        build.args([
+            "build",
+            "--offline",
+            "--locked",
+            "-p",
+            "ricemath-linalg-small-capi",
+        ]);
         if release {
             build.arg("--release");
         }
@@ -68,7 +77,10 @@ fn program_linked_by_full_path_needs_only_short_name() {
         .args(["-lm", "-ldl", "-lpthread", "-o"])
         .arg(&program)
         .status();
-    assert!(matches!(status, Ok(s) if s.success()), "cc failed to link smoke.c");
+    assert!(
+        matches!(status, Ok(s) if s.success()),
+        "cc failed to link smoke.c"
+    );
     let dynamic = readelf_dynamic(&program);
     let _ = std::fs::remove_dir_all(&dir);
     let needed: Vec<&str> = dynamic
@@ -76,7 +88,9 @@ fn program_linked_by_full_path_needs_only_short_name() {
         .filter(|line| line.contains("(NEEDED)"))
         .collect();
     assert!(
-        needed.iter().any(|line| line.contains(&format!("[{LIB}.so]"))),
+        needed
+            .iter()
+            .any(|line| line.contains(&format!("[{LIB}.so]"))),
         "NEEDED list lacks {LIB}.so:\n{dynamic}"
     );
     assert!(
