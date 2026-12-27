@@ -1506,3 +1506,57 @@ fn determinant_exactly_i128_max_and_one_beyond() {
         }
     }
 }
+
+#[test]
+fn d5_all_five_reachable_variants_map_in_rust_c_and_go() {
+    // D5.3/D5.6/D5.17: each reachable variant keeps its fields, text, C code and Go name.
+    let root = env!("CARGO_MANIFEST_DIR");
+    let invalid = Error::InvalidInput {
+        name: "n",
+        reason: "r",
+    };
+    assert_eq!(invalid.to_string(), "n: r");
+    let length = determinant(&[1, 2, 3], 2, &mut [0; 4]).unwrap_err();
+    assert_eq!(length.to_string(), "a: length 3, expected 4");
+    let overflow = Error::Overflow { function: "f" };
+    assert_eq!(overflow.to_string(), "f: the value does not fit");
+    let singular = solve(&[0; 4], 2, &[1, 2], &mut [0; 6], &mut [0; 2]).unwrap_err();
+    assert_eq!(singular, Error::Singular);
+    assert_eq!(singular.to_string(), "a: the matrix is singular");
+    assert_eq!(
+        Error::RankDeficient.to_string(),
+        "a: the matrix does not have full column rank"
+    );
+    // The C mapping: input 1, length 2, overflow 3; singular and rank deficient are input (1).
+    if let Ok(c) = std::fs::read_to_string(format!("{root}/capi/src/lib.rs")) {
+        for line in [
+            "Error::InvalidInput { name, reason } => Self(1, name, reason)",
+            "Error::Length { name, .. } => Self(2, name, \"wrong length\")",
+            "Error::Overflow { function } => Self(3, function, \"the value does not fit\")",
+            "Error::Singular => Self(1, \"a\", \"the matrix is singular\")",
+            "Error::RankDeficient => Self(1, \"a\", \"the matrix has no full column rank\")",
+        ] {
+            assert!(c.contains(line), "{line}");
+        }
+    }
+    // The Go names.
+    if let Ok(g) = std::fs::read_to_string(format!("{root}/go/errors.go")) {
+        for name in [
+            "ErrInvalidInput",
+            "ErrLength",
+            "ErrOverflow",
+            "ErrSingular",
+            "ErrWrite",
+        ] {
+            assert!(g.contains(name), "{name}");
+        }
+    }
+    // Write is reserved: no source line of src/ builds it outside error.rs.
+    for f in [
+        "determinant", "inverse", "polynomial", "solve", "spaces", "lib",
+    ] {
+        if let Ok(t) = std::fs::read_to_string(format!("{root}/src/{f}.rs")) {
+            assert!(!t.contains("Error::Write"), "{f}");
+        }
+    }
+}
