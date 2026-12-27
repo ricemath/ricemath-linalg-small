@@ -2,6 +2,7 @@ import com.ricemath.linalgsmall.kotlin.Linalg
 import com.ricemath.linalgsmall.kotlin.LinalgException
 import com.ricemath.linalgsmall.kotlin.Rational
 import java.io.File
+import com.ricemath.linalgsmall.LinalgException as JavaException
 import java.math.BigInteger
 
 private fun check(condition: Boolean, message: String) {
@@ -108,7 +109,7 @@ private fun replayValues() {
         } catch (error: LinalgException) {
             check(fields[2].isNotEmpty(), "Unexpected error: $line $error")
             val overflow = fields[2] == "overflow"
-            check(error.kind() == (if (overflow) LinalgException.Kind.OVERFLOW else LinalgException.Kind.INPUT), line)
+            check(error.kind() == (if (overflow) JavaException.Kind.OVERFLOW else JavaException.Kind.INPUT), line)
             check(error.argument() == (if (overflow) name else "a"), line)
             check(error.reason() == (if (overflow) "the value does not fit" else "the matrix is singular"), line)
         }
@@ -181,7 +182,7 @@ private fun replay() {
     }
 }
 
-private fun rejected(kind: LinalgException.Kind, argument: String, reason: String, call: () -> Unit) {
+private fun rejected(kind: JavaException.Kind, argument: String, reason: String, call: () -> Unit) {
     try { call() } catch (error: LinalgException) {
         check(error.kind() == kind && error.argument() == argument && error.reason() == reason, error.toString())
         check(error.message!!.contains(kind.name) && error.message!!.contains(argument) && error.message!!.contains(reason), error.toString())
@@ -192,11 +193,11 @@ private fun rejected(kind: LinalgException.Kind, argument: String, reason: Strin
 
 private fun errors() {
     // Given C rejects input, when Kotlin calls it, then the error keeps each detail field.
-    rejected(LinalgException.Kind.LENGTH, "a", "wrong length") { Linalg.determinant(LongArray(0), 1) }
-    rejected(LinalgException.Kind.INPUT, "a", "the matrix is singular") { Linalg.solve(longArrayOf(0), 1, longArrayOf(1)) }
-    rejected(LinalgException.Kind.LENGTH, "b", "wrong length") { Linalg.solve(longArrayOf(1), 1, LongArray(0)) }
-    rejected(LinalgException.Kind.INPUT, "rows", "must be nonnegative") { Linalg.determinant(LongArray(0), -1) }
-    rejected(LinalgException.Kind.INPUT, "columns", "must be nonnegative") { Linalg.rank(LongArray(0), 0, -1) }
+    rejected(JavaException.Kind.LENGTH, "a", "wrong length") { Linalg.determinant(LongArray(0), 1) }
+    rejected(JavaException.Kind.INPUT, "a", "the matrix is singular") { Linalg.solve(longArrayOf(0), 1, longArrayOf(1)) }
+    rejected(JavaException.Kind.LENGTH, "b", "wrong length") { Linalg.solve(longArrayOf(1), 1, LongArray(0)) }
+    rejected(JavaException.Kind.INPUT, "rows", "must be nonnegative") { Linalg.determinant(LongArray(0), -1) }
+    rejected(JavaException.Kind.INPUT, "columns", "must be nonnegative") { Linalg.rank(LongArray(0), 0, -1) }
     val six = longArrayOf(1, 2, 3, 4, 5, 6)
     val one = longArrayOf(1)
     val singular = longArrayOf(1, 2, 2, 4)
