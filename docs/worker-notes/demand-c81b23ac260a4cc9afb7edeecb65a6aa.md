@@ -1,3 +1,4 @@
 Plan: read python/README.md install section, remove "not published" sentences, add pip install block, keep source build as second part; add test tests/python_install_page.rs (exists, fmt red); run tools/gate.sh.
 Fixed cargo fmt in tests/python_install_page.rs; README already has pip block. Running gate.
 - 2026-12-27T22:34:12Z launcher: no commit for 60 s; 121 s elapsed. Files changed so far: docs/worker-notes/demand-c81b23ac260a4cc9afb7edeecb65a6aa.md, python/README.md, tests/python_install_page.rs.
+- 2026-12-27T22:35:12Z launcher: no commit for 60 s; 182 s elapsed. Files changed so far: docs/worker-notes/demand-c81b23ac260a4cc9afb7edeecb65a6aa.md, python/README.md, tests/python_install_page.rs.
