@@ -16,15 +16,29 @@ fn readelf_dynamic(file: &Path) -> String {
         .unwrap_or_default()
 }
 
-// The test binary lives in target/<profile>/deps/, and the cdylib in target/<profile>/.
+// The cdylib lies in <target>/<profile>/. `cargo test` builds no cdylib, so the test builds it
+// into that folder when it is missing.
 fn shared_library() -> PathBuf {
-    let exe = std::env::current_exe().unwrap_or_default();
-    let profile_dir = exe
-        .parent()
-        .and_then(Path::parent)
-        .map(Path::to_path_buf)
-        .unwrap_or_default();
-    profile_dir.join(format!("{LIB}.so"))
+    let target_dir = std::env::var_os("CARGO_TARGET_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../target"));
+    let release = std::env::current_exe()
+        .unwrap_or_default()
+        .components()
+        .any(|part| part.as_os_str() == "release");
+    let profile_dir = target_dir.join(if release { "release" } else { "debug" });
+    let lib = profile_dir.join(format!("{LIB}.so"));
+    if !lib.is_file() {
+        let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_string());
+        let mut build = Command::new(cargo);
+        build.args(["build", "--offline", "--locked", "-p", "ricemath-linalg-small-capi"]);
+        if release {
+            build.arg("--release");
+        }
+        // Cargo releases the build lock before it runs test binaries, so this nested build can run.
+        let _ = build.status();
+    }
+    lib
 }
 
 #[test]

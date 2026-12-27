@@ -14,6 +14,7 @@ target/release/capi-smoke
 The crate makes a static library, a shared library and an rlib.
 For shared linking, use `-L target/release -lricemath_linalg_small_capi`.
 Set the runtime library path to `target/release` when you run that program.
+The shared library has the name `libricemath_linalg_small_capi.so` (Linux) or `@rpath/libricemath_linalg_small_capi.dylib` (macOS), not the build folder. A program finds it through an rpath or a standard folder, not through the build path.
 The header works in C99 and C++. Run `python3 tools/gen_capi.py` to update it.
 
 All names start with `rm_linalgsmall_`. The table below omits this prefix.
