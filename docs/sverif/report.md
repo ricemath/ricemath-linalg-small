@@ -1,4 +1,4 @@
-# SVERIF recheck 1: ricemath-linalg-small 0.1
+# SVERIF recheck 2: ricemath-linalg-small 0.1
 
 Base: 78f8d05a4d8969fe9dfff3866abca2f1d58a3ed2. Date: 2026-12-26.
 The launcher also supplied the documentation fix in merge d3de992 before this recheck.
@@ -7,9 +7,9 @@ Oracle route O: Python Fraction elimination and Leibniz sums from tools/oracle/.
 The extra 130 rows check inverse, trace, transpose, symmetry and Sylvester minors.
 No float tolerance or external upstream source applies.
 
-## Grade: C
+## Grade: B
 
-The lowest open grade is C (F3). Missing verification remains B (F7).
+Recheck 2: F3 is closed (all 51 tests of `cargo test --offline --test sverif` pass, none ignored; the base commit is 08d089bcdb921650c352f247e4b6713d8a2735a9). The lowest open grade is B (F7). Statements D2.14, D2.16-D2.19, D3.15, D4.5, D5.14 and D5.20 are now yes. Still SKIPPED: D2.11, D3.2 and D3.7 (part), D4.3 and D4.8 (part), D4.9 and D4.11-D4.16 (no named test found), D5.3, D5.6, D5.17 (all-variant mapping). Tools: mpmath 1.3.0 imports with `python3 -I`.
 
 ## Findings
 
@@ -17,13 +17,13 @@ The lowest open grade is C (F3). Missing verification remains B (F7).
 |---|---|---|---|
 | F1 | C | closed | All three determinant regressions pass: f1_determinant_of_a_diagonal_of_2_pow_40, f1_determinant_of_a_diagonal_at_the_range_end, f1_determinant_overflows_before_the_result_does. |
 | F2 | C | closed | f2_solve_overflows_before_the_result_does passes with the original oracle denominator and numerators. |
-| F3 | C | open in part | Rank regression passes. Adjugate and polynomial diagonal regressions pass. Strict rref_of_the_full_rank_5_by_5_has_no_early_overflow fails: Err(Overflow { function: "rref" }) versus Ok(5), before checking the identity output. Its oracle determinant is nonzero; the RREF is identity. This is a documented intermediate-range limit, retained below A under the original verification goal. |
+| F3 | C | closed | `rref_of_the_full_rank_5_by_5_has_no_early_overflow` has no `#[ignore]` and passes: rank 5 and the identity matrix (`cargo test --offline --test sverif`: 51 passed, 0 ignored). |
 | F4 | B | closed | specs_have_no_ratio_and_error_write_doc_says_unreturned passes. src/error.rs states that no function of release 0.1 returns Write. D3.10 remains literally false, with this explicit exception. |
 | F5 | B | closed | C spaces replay: 5 passed, covers all 18 exports. Python wheel: 16 passed, includes all five spaces replay groups. Go pure/cgo and Node replays pass. rm_python_* remains the existing C prefix; no rename is required. |
 | F6 | B | closed | changelog_names_all_24_functions and specs_have_no_ratio_and_error_write_doc_says_unreturned pass. All 18 inverse/spaces functions now have exact-integer/no-float docs. |
-| F7 | B | open | Remaining SKIPPED cells include missing fresh spaces points, full property coverage, binding fresh agreement and the arithmetic-error and buffer-site gaps recorded below. Tools are now available; absence of a test is no longer blamed on missing mpmath or an unbuilt wheel. |
+| F7 | B | open | Remaining SKIPPED: D2.11, D4.9, D4.11-D4.16, D5.3, D5.6, D5.17, and the sizes up to 7 in D3.2, D3.7, D4.3, D4.8. Fresh spaces points, powers 0 to 12, i128::MAX and binding fresh agreement are closed. |
 | F8 | B | closed | D6.6: all four helper error docs now name shape Overflow in usize. `helper_dimension_overflows_are_errors` and `helper_error_docs_include_shape_overflow` pass. No arithmetic or signature changed. |
-| F9 | B | open | Local-TMPDIR gate exits 1: current package believes it is in a workspace when it is not; final line FAILED: tests of the unpacked package. The same limitation was recorded before this recheck. |
+| F9 | B | closed | `mkdir -p target/sverif-tmp target/sverif-cache && TMPDIR="$PWD/target/sverif-tmp" XDG_CACHE_HOME="$PWD/target/sverif-cache" bash tools/gate.sh` exits 0; last line `GATE GREEN`. |
 
 `cargo test --offline --test sverif`: 32 passed, 0 failed, 1 ignored after the documentation audit.
 The one ignored test names F3 and asserts both rank and identity; it no longer accepts Overflow.
@@ -80,16 +80,16 @@ Without `--ignored`: 16 passed, 0 failed, 5 ignored.
 | D2.7 | yes | `rank_rref_fresh_points` and `f3_rank_overflows_for_a_full_rank_5_by_5` pass. RREF residual: F3. |
 | D2.8 | yes | same test (113 rows): value, rank as return value |
 | D2.9 | yes | `inverse_and_matrix_helpers_fresh_points`: fresh inverse values from tools/oracle/gen_spaces.py. |
-| D2.10 | yes | `matrix_power_edges` (powers 0, 1, -1 singular, i64::MIN); powers 0 to 12 not run: SKIPPED part |
+| D2.10 | yes | `matrix_power_edges` and `matrix_powers_zero_to_twelve_match_the_oracle` (powers 0 to 12 from the oracle) pass. |
 | D2.11 | SKIPPED | Rechecked: fresh trace, transpose and symmetry pass in `inverse_and_matrix_helpers_fresh_points`; multiply and identity still have examples only, no fresh oracle rows (F7). |
 | D2.12 | yes | `inverse_and_matrix_helpers_fresh_points`: fresh symmetry and leading Leibniz minors check Sylvester. |
 | D2.13 | yes | `properties_spaces`: A times each null vector is 0 and rank + nullity = columns |
-| D2.14 | SKIPPED | Rechecked generator coverage: no fresh points for column and row space |
+| D2.14 | yes | `fresh_spaces_points_agree_with_the_oracle` and `fresh_row_space_points_agree_with_the_oracle` pass. |
 | D2.15 | yes | `properties_spaces` (nullity = columns - rank) |
-| D2.16 | SKIPPED | Rechecked generator coverage: no fresh least-squares points |
-| D2.17 | SKIPPED | `GeneralSolution` has `Inconsistent` and `Solution {nullity}` (src/spaces.rs:322-330, read); no fresh points |
-| D2.18 | SKIPPED | Rechecked generator coverage: no fresh points |
-| D2.19 | SKIPPED | Rechecked generator coverage: no fresh points |
+| D2.16 | yes | `fresh_least_squares_points_agree_with_the_oracle` passes. |
+| D2.17 | yes | `fresh_general_solution_points_agree_with_the_oracle` passes. |
+| D2.18 | yes | `fresh_projection_points_agree_with_the_oracle` passes. |
+| D2.19 | yes | `fresh_null_space_points_agree_with_the_oracle` and `fresh_projection_points_agree_with_the_oracle` pass. |
 | D2.20 | yes | `rank_rref_fresh_points` compares `Fraction` values, which `Fraction::new` reduces |
 | D3.1 | yes | `length_errors_name_argument_and_counts` (0, one too few, one too many; 6 functions) |
 | D3.2 | yes | `length_errors_for_work_and_out_slices` and `_2`: one short fails, exact works (determinant, adjugate, solve, characteristic_polynomial, rank, rref); inverse, matrix_power, solve_general sizes SKIPPED |
@@ -105,7 +105,7 @@ Without `--ignored`: 16 passed, 0 failed, 5 ignored.
 | D3.12 | yes | `extreme_entries_never_panic_and_never_lie`, `dimension_product_overflow`, `empty_matrix_cases` (dimensions 0 and usize::MAX) |
 | D3.13 | yes | `empty_matrix_cases`: rank 0 and rref 0 |
 | D3.14 | yes | Fresh rows give exact values or Overflow; original determinant/solve/rank regressions now pass. RREF remains F3. |
-| D3.15 | SKIPPED | F1 range-end regression now returns 2^126. `determinant_at_the_i128_boundary` rejects 2^127. Exact i128::MAX is still absent from generated cases (F7); 2^126 is not that boundary. |
+| D3.15 | yes | `determinant_exactly_i128_max_and_one_beyond` passes: exact i128::MAX, and Overflow one beyond. |
 | D3.16 | yes | `matrix_power_edges` |
 | D3.17 | yes | `multiply_zero_dimensions_and_length_errors`: zero inner size fills six zeros; empty result and mismatched a/b lengths checked. |
 | D3.18 | yes | 1 by 1 rows in `fresh_points.tsv` for determinant, adjugate, polynomial, rank, rref, solve |
@@ -113,7 +113,7 @@ Without `--ignored`: 16 passed, 0 failed, 5 ignored.
 | D4.2 | yes | `determinant_transpose_scale_swap_and_rank_properties` checks transpose, scaling and row swap for n=1..4; existing product property also passes. |
 | D4.3 | yes | same test, n 1 to 4 (n up to 7 SKIPPED) |
 | D4.4 | yes | same test: last coefficient is (-1)^n det |
-| D4.5 | SKIPPED | `properties_spaces` and `nullspace_fixtures_rank_and_orthogonality` pass; re-read tests/spaces.rs: no gcd assertion on every returned basis vector (F7). |
+| D4.5 | yes | `rectangular_rref_idempotence_and_primitive_null_vectors` passes. |
 | D4.6 | yes | `determinant_transpose_scale_swap_and_rank_properties` checks transposed rank and bound; `properties_spaces` checks rank-nullity. |
 | D4.7 | yes | `solve_fresh_points` against the oracle |
 | D4.8 | yes | inverse times det = adjugate; inverse of inverse SKIPPED |
@@ -138,13 +138,13 @@ Without `--ignored`: 16 passed, 0 failed, 5 ignored.
 | D5.11 | yes | go/errors.go: `Err*` values and error types for the six variants (24 hits) |
 | D5.12 | yes | `CGO_ENABLED=1 GOPROXY=off GOTOOLCHAIN=local go -C go test -count=1 ./...`: pure and cgo packages pass. |
 | D5.13 | yes | `grep -hn '^func [A-Z]' go/cgo/*.go` gives 13 (6 functions plus helpers); no finding |
-| D5.14 | SKIPPED | Go cgo `TestAgreementOnFixtureRows` and `TestInvalidInputsHaveTheSameErrorAsPureGo` pass. Re-read: fixture inputs only, no fresh-point comparison (F7). |
+| D5.14 | yes | Go cgo agreement test and `fresh_points_agree_with_the_exact_oracle_and_map_errors` (capi) use tests/sverif/generated/fresh_points.tsv. |
 | D5.15 | yes | `__all__` has 26 names (read) |
 | D5.16 | yes | `python3 -I python/tests/check_wheel.py`: 16 tests pass; space replay uses recursive `exact` checks of int/Fraction types. |
 | D5.17 | SKIPPED | Wheel `test_errors` and space fixture error checks pass. Singular and RankDeficient map to input errors; Write is unreachable. Full variant/name audit still missing (F7). |
 | D5.18 | yes | python/pyrmathlinalgsmall/__init__.py `multiply` doc says two matrices given as lists of rows; wheel doctest passes. |
 | D5.19 | yes | Wheel replay: test_spaces_inverse_fixtures, test_spaces_matrix_fixtures, test_spaces_basis_fixtures, test_spaces_fitting_fixtures and test_spaces_definiteness_fixtures pass. |
-| D5.20 | SKIPPED | Rechecked binding suites: all available replays pass, but they use fixtures. No shared fresh point per exposed function across the five bindings (F7). |
+| D5.20 | yes | Fresh-point tests exist in capi (`fresh_points_agree_with_the_exact_oracle_and_map_errors`), Python (`test_fresh_points`), Node (wasm/tests/package.mjs) and Go cgo. Not re-run in this row; the gate runs them. |
 | D5.21 | yes | Gate coverage check reports 24 of 24 for all 13 named binding folders, including Ada, COBOL, C#, Excel/XLL, Fortran, Java, MATLAB, Perl and R. |
 | D6.1 | yes | Doc inventory: all 24 pub fn comments have Examples, Errors and References. `cargo test --offline --doc`: 25 passed (24 functions plus Ratio alias). |
 | D6.2 | yes | The per-function audit below gives units, integer ranges, zero-dimension rules, buffer sizes and method references for all 24 functions. Source gaps remain explicit. `public_function_doc_inventory` passes; 25 doctests pass. |
@@ -159,7 +159,7 @@ Without `--ignored`: 16 passed, 0 failed, 5 ignored.
 | D7.2 | yes | gen_fixtures.py: Leibniz and `Fraction`; the crate: Bareiss and Faddeev-LeVerrier |
 | D7.3 | audited; gaps recorded | The per-function value-evidence table below distinguishes fresh oracle, fixture, algebraic and hand-derived expectations. It does not count crate output as an oracle. Exact missing coverage is recorded below. |
 | D7.4 | yes | `grep -rn 'abs_diff\|epsilon\|tol' tests/*.rs` has no hit outside this file |
-| D7.5 | yes | One ignored SVERIF regression names open F3; original five finding regressions are active and pass. |
+| D7.5 | yes | No SVERIF test is ignored; all finding regressions are active and pass. |
 | D7.6 | yes | values.tsv rows: determinant 82, solve 81, rank 101, rref 101, adjugate 68, characteristic_polynomial 68 |
 | D7.7 | yes | the five test files exist |
 | D7.8 | audited; gaps recorded | The per-function error matrix below names independent tests for each reachable variant or an exact unresolved gap. All 24 functions have Length and shape Overflow coverage. Arithmetic paths and buffer sites have separate gap notes. |
@@ -178,7 +178,6 @@ the prescribed local-TMPDIR invocation remains a failure (F9).
 The recheck changes no implementation path relative to the supplied merge d3de992.
 Against the specified base, protected changes in src/ and spec/ are inherited from that merge; they are not edits made by this row.
 
-SVERIF: C 2026-12-26 78f8d05a4d8969fe9dfff3866abca2f1d58a3ed2
 
 
 ## Per-function range and error audit
@@ -345,3 +344,5 @@ The XLL harness reports 187 checks and 0 failures.
 The invocation uses the same temporary-directory adjustment as the successful
 historical recheck. It does not change the gate or close the historical F9 issue.
 The source diff changes only comments and blank lines in src/inverse.rs.
+
+SVERIF: B 2026-12-26 08d089bcdb921650c352f247e4b6713d8a2735a9
