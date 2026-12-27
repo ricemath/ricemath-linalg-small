@@ -758,3 +758,54 @@ fn helper_dimension_overflows_are_errors() {
     assert!(is_overflow(&identity(usize::MAX, &mut [])));
     assert!(is_overflow(&is_symmetric(&[], usize::MAX)));
 }
+
+#[test]
+fn d5_error_fields_match_the_documented_mapping_and_write_is_unreachable() {
+    // D5.14/D5.17: each reachable error keeps its variant and public fields; `Error::Write` is
+    // reserved: no public function returns it, so no fresh point may produce it.
+    let mut seen = [false; 3];
+    for p in points("solve") {
+        let n = p.rows;
+        let mut out = vec![0_i128; n];
+        let got = solve(&p.a, n, &p.b, &mut vec![0; n * (n + 1)], &mut out);
+        match got {
+            Ok(_) => {}
+            Err(Error::Singular) => {
+                assert_eq!(p.error, "singular");
+                assert_eq!(got.unwrap_err().to_string(), "a: the matrix is singular");
+                seen[0] = true;
+            }
+            Err(Error::Overflow { function }) => {
+                assert_eq!(function, "solve");
+                seen[1] = true;
+            }
+            Err(other) => panic!("unexpected {other:?}"),
+        }
+    }
+    for p in points("determinant") {
+        let n = p.rows;
+        if let Err(e) = determinant(&p.a, n, &mut vec![0; n * n]) {
+            assert!(
+                matches!(
+                    e,
+                    Error::Overflow {
+                        function: "determinant"
+                    }
+                ),
+                "{e:?}"
+            );
+            assert_eq!(e.to_string(), "determinant: the value does not fit");
+            seen[2] = true;
+        }
+    }
+    assert!(seen[0] && seen[2], "{seen:?}");
+    let short = determinant(&[1, 2, 3], 2, &mut [0; 4]);
+    assert!(matches!(
+        short,
+        Err(Error::Length {
+            name: "a",
+            expected: 4,
+            found: 3
+        })
+    ));
+}
