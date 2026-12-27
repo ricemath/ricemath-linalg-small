@@ -29,7 +29,10 @@ fn jobs(text: &str) -> Vec<(String, String)> {
     let start = text.find("\njobs:\n").expect("jobs section");
     let mut out: Vec<(String, String)> = Vec::new();
     for line in text[start..].lines() {
-        if let Some(name) = line.strip_prefix("  ").and_then(|rest| rest.strip_suffix(':')) {
+        if let Some(name) = line
+            .strip_prefix("  ")
+            .and_then(|rest| rest.strip_suffix(':'))
+        {
             if !name.is_empty() && !name.starts_with(' ') {
                 out.push((name.to_string(), String::new()));
                 continue;
@@ -63,7 +66,10 @@ fn check(text: &str, stems: &[String]) -> Result<(), String> {
             return Err(format!("job {required} is missing"));
         }
     }
-    for (name, job) in jobs.iter().filter(|(name, _)| JOBS.contains(&name.as_str())) {
+    for (name, job) in jobs
+        .iter()
+        .filter(|(name, _)| JOBS.contains(&name.as_str()))
+    {
         let runs_all = job.lines().any(|line| {
             (line.contains("cargo test") || line.contains("cross test"))
                 && line.contains("-p \"$C_LIBRARY_PACKAGE\"")
@@ -83,7 +89,9 @@ fn check(text: &str, stems: &[String]) -> Result<(), String> {
                 .iter()
                 .any(|(s, reason)| s == stem && !reason.is_empty());
             if !excepted {
-                return Err(format!("{stem} runs in no test of job {name} and has no reason"));
+                return Err(format!(
+                    "{stem} runs in no test of job {name} and has no reason"
+                ));
             }
         }
     }
