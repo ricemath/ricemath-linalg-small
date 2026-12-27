@@ -23,9 +23,9 @@ The lowest open grade is C (F3). Missing verification remains B (F7).
 | F6 | B | closed | changelog_names_all_24_functions and specs_have_no_ratio_and_error_write_doc_says_unreturned pass. All 18 inverse/spaces functions now have exact-integer/no-float docs. |
 | F7 | B | open | Remaining SKIPPED cells include missing fresh spaces points, full property coverage, binding fresh agreement and complete doc/error audits. Tools are now available; absence of a test is no longer blamed on missing mpmath or an unbuilt wheel. |
 | F9 | B | open | Local-TMPDIR gate exits 1: current package believes it is in a workspace when it is not; final line FAILED: tests of the unpacked package. The same limitation was recorded before this recheck. |
-| F8 | B | open | D6.6: trace, transpose, identity and is_symmetric docs omit shape Overflow. Read src/inverse.rs: checked dimension products return Overflow. No implementation changed here. |
+| F8 | B | open | D6.6: trace, transpose, identity and is_symmetric docs omit shape Overflow. helper_dimension_overflows_are_errors passes for all four. No implementation changed here. |
 
-`cargo test --offline --test sverif`: 28 passed, 0 failed, 1 ignored.
+`cargo test --offline --test sverif`: 29 passed, 0 failed, 1 ignored.
 The one ignored test names F3 and asserts both rank and identity; it no longer accepts Overflow.
 `cargo test --offline --test sverif -- --ignored` reproduces the F3 failure.
 `cargo public-api --version` still fails: no such command. Source declarations serve as the inventory.
@@ -97,8 +97,8 @@ Remaining SKIPPED reasons below distinguish untested coverage from unavailable t
 | D4.8 | yes | inverse times det = adjugate; inverse of inverse SKIPPED |
 | D4.9 | SKIPPED | Rechecked existing tests/spaces.rs and tests/sverif.rs: this full property still lacks a test (F7). |
 | D4.10 | yes | Workspace gate ran tests/echelon.rs::rectangular_properties_and_idempotence: passed, including rank equality and rational-row scaling before a second RREF. |
-| D4.11 | SKIPPED | Rechecked existing tests/spaces.rs and tests/sverif.rs: this full property still lacks a test (F7). |
-| D4.12 | SKIPPED | Rechecked existing tests/spaces.rs and tests/sverif.rs: this full property still lacks a test (F7). |
+| D4.11 | SKIPPED | Recheck: least_squares_fixtures proves A transpose times residual is zero; comparison of squared norms with alternative solutions is still missing (F7). |
+| D4.12 | SKIPPED | Recheck: projection_matrix_is_idempotent passes; symmetry and P A = A are still not asserted together on fresh cases (F7). |
 | D4.13 | SKIPPED | Rechecked existing tests/spaces.rs and tests/sverif.rs: this full property still lacks a test (F7). |
 | D4.14 | SKIPPED | Rechecked existing tests/spaces.rs and tests/sverif.rs: this full property still lacks a test (F7). |
 | D4.15 | SKIPPED | Rechecked existing tests/spaces.rs and tests/sverif.rs: this full property still lacks a test (F7). |
@@ -129,7 +129,7 @@ Remaining SKIPPED reasons below distinguish untested coverage from unavailable t
 | D6.3 | yes | the gate step `tools/bibliography.py --check` (see the gate result) |
 | D6.4 | yes | docs/missing-citations.txt lists determinant, rank, solve, characteristic_polynomial, is_positive_definite_exact |
 | D6.5 | yes | All 18 inverse/spaces function docs now state exact integer; no float. Other six functions describe integer or rational results. |
-| D6.6 | no | Recheck found trace, transpose, identity and is_symmetric docs name Length only, but checked shape multiplication returns Overflow. F8: incomplete error docs. |
+| D6.6 | no | Recheck found trace, transpose, identity and is_symmetric docs name Length only, but helper_dimension_overflows_are_errors proves shape Overflow. F8: incomplete error docs. |
 | D6.7 | yes | `grep -rn 'unsafe' src` only `forbid(unsafe_code)`; capi/src: 53 `unsafe {` blocks, 53 SAFETY comments |
 | D6.8 | yes | Read all eight range_note entries against src checks: inverse 2*n*n, power 5*n*n, solve_general rows*(columns+1); six core sizes match focused length tests. |
 | D6.9 | yes | Name inventory command: README and CHANGELOG: all 24 functions named; `changelog_names_all_24_functions` passes. |

@@ -749,3 +749,12 @@ fn multiply_zero_dimensions_and_length_errors() {
         Err(Error::Length { name: "b", .. })
     ));
 }
+
+#[test]
+fn helper_dimension_overflows_are_errors() {
+    use ricemath_linalg_small::inverse::{identity, is_symmetric, trace, transpose};
+    assert!(is_overflow(&trace(&[], usize::MAX)));
+    assert!(is_overflow(&transpose(&[], usize::MAX, 2, &mut [])));
+    assert!(is_overflow(&identity(usize::MAX, &mut [])));
+    assert!(is_overflow(&is_symmetric(&[], usize::MAX)));
+}
