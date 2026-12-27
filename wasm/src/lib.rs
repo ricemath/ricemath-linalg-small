@@ -359,14 +359,21 @@ fn least_op(op: u32, args: &Args<'_>) -> Result<Vec<i128>, Error> {
             // length checks of the function.
             let mut bad = false;
             let x: Vec<Fraction> = xs
-                .as_chunks::<2>()
-                .0
-                .iter()
+                .chunks_exact(2)
                 .map(|p| {
-                    Fraction::new(i128::from(p[0]), i128::from(p[1])).unwrap_or_else(|| {
-                        bad = true;
-                        ZERO
-                    })
+                    match p {
+                        [numerator, denominator] => {
+                            Fraction::new(i128::from(*numerator), i128::from(*denominator))
+                                .unwrap_or_else(|| {
+                                    bad = true;
+                                    ZERO
+                                })
+                        }
+                        _ => {
+                            bad = true;
+                            ZERO
+                        }
+                    }
                 })
                 .collect();
             let mut out = buffer(rows, ZERO)?;
