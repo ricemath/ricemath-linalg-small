@@ -330,3 +330,18 @@ functions that can return them. The shared spaces range_note lists InvalidInput
 only for the nonempty-matrix functions and RankDeficient only for fitting and
 projection. No function returns Write in release 0.1. Neither Write nor a
 Singular converted to RankDeficient is an unresolved reachable error in this audit.
+
+### Documentation audit validation
+
+`cargo test --offline --test sverif`: 32 passed, 0 failed, 1 existing ignored F3 test.
+The three new active audit tests pass. The F8 dimension test now checks the exact
+error value for all four helpers. `cargo test --offline --test spaces`: 14 passed.
+`cargo test --offline --doc`: 25 passed. Workspace Clippy and bibliography checks pass.
+
+`env -u TMPDIR XDG_CACHE_HOME="$PWD/target/sverif-cache" bash tools/gate.sh`
+exits 0. Its last line is `GATE GREEN`. The gate includes warning-free cargo doc,
+workspace tests, unpacked-package tests, no_std and all binding checks.
+The XLL harness reports 187 checks and 0 failures.
+The invocation uses the same temporary-directory adjustment as the successful
+historical recheck. It does not change the gate or close the historical F9 issue.
+The source diff changes only comments and blank lines in src/inverse.rs.
