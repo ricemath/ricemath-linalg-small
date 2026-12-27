@@ -69,7 +69,9 @@ fn python_page_source_build_commands_are_from_the_root() {
         Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("python/build_backend.py")
             .is_file()
-            || !Path::new(env!("CARGO_MANIFEST_DIR")).join("python").is_dir()
+            || !Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("python")
+                .is_dir()
     );
 }
 
