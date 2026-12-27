@@ -266,6 +266,8 @@ PKG_PY=$(command -v python3)
 "$PKG_PY" -I -c 'import sys, tarfile; tarfile.open(sys.argv[1]).extractall(sys.argv[2], filter="data")' "${PKG_CRATES[0]}" "$PKG_TMP/unpacked"
 PKG_DIRS=("$PKG_TMP"/unpacked/ricemath-linalg-small-*)
 PKG_LOG="$PKG_TMP/test.log"
+# A run-local TMPDIR under target/ is inside the repository workspace: make the unpacked crate its own root.
+printf '\n[workspace]\n' >> "${PKG_DIRS[0]}/Cargo.toml"
 if ! (cd "${PKG_DIRS[0]}" && env PATH="$PKG_BIN" HOME="$HOME" CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}" CARGO_TARGET_DIR="$PKG_ROOT/target/package-test" CARGO_NET_OFFLINE=true cargo test --offline --config "$PKG_PATCH" >"$PKG_LOG" 2>&1); then
   cat "$PKG_LOG"; rm -rf "$PKG_TMP"; echo "FAILED: tests of the unpacked package"; exit 1
 fi
