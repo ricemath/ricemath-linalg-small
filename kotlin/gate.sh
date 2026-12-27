@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Kotlin package gate: builds the Java and Kotlin sources, runs the tests and the example of the page.
 set -euo pipefail
-cd "$(dirname "$(readlink -f "$0")")/.."
+cd "${BASH_SOURCE[0]%/*}/.."
 command -v kotlinc >/dev/null 2>&1 || { echo "SKIPPED: Kotlin: kotlinc is not installed, nothing was tested"; exit 0; }
 for tool in javac java; do
   command -v "$tool" >/dev/null 2>&1 || { echo "ERROR: $tool is required for the Kotlin package"; exit 1; }
