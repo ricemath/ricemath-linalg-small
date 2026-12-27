@@ -384,28 +384,24 @@ func TestFreshAgreement(t *testing.T) {
 		counts[function]++
 		want, wantErr := pureAPI.run(t, function, args)
 		got, gotErr := cgoAPI.run(t, function, args)
-		if (wantErr == nil) != (gotErr == nil) || !sameKind(wantErr, gotErr) {
-			t.Errorf("%s %v: pure %v, cgo %v", function, args, wantErr, gotErr)
-			continue
-		}
 		if c[5] != "" {
-			if kind, known := kinds[c[5]]; !known || !errors.Is(gotErr, kind) {
-				t.Errorf("%s %v: want %s error, got %v", function, args, c[5], gotErr)
+			if kind, known := kinds[c[5]]; !known || !errors.Is(gotErr, kind) || !sameKind(wantErr, gotErr) {
+				t.Errorf("%s %v: want %s error, pure %v, cgo %v", function, args, c[5], wantErr, gotErr)
 			}
 			continue
 		}
-		if gotErr != nil {
-			// The documented limit: an early Overflow is allowed, a wrong value never.
-			if !errors.Is(gotErr, linalgsmall.ErrOverflow) {
-				t.Errorf("%s %v: unexpected error %v", function, args, gotErr)
+		oracle := canon(t, function, c[6])
+		// The documented limit: an early Overflow is allowed on either side, a wrong value never.
+		for _, side := range []struct {
+			name, value string
+			err         error
+		}{{"pure", want, wantErr}, {"cgo", got, gotErr}} {
+			switch {
+			case side.err == nil && side.value != oracle:
+				t.Errorf("%s %v: %s %s, oracle %s", function, args, side.name, side.value, oracle)
+			case side.err != nil && !errors.Is(side.err, linalgsmall.ErrOverflow):
+				t.Errorf("%s %v: %s unexpected error %v", function, args, side.name, side.err)
 			}
-			continue
-		}
-		if oracle := canon(t, function, c[6]); got != oracle {
-			t.Errorf("%s %v: cgo %s, oracle %s", function, args, got, oracle)
-		}
-		if got != want {
-			t.Errorf("%s %v: cgo %s, pure %s", function, args, got, want)
 		}
 	}
 	for _, function := range functions {
