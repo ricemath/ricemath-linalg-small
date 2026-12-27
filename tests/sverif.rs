@@ -644,7 +644,6 @@ fn characteristic_polynomial_of_a_diagonal_of_2_pow_40_has_no_early_overflow() {
 }
 
 #[test]
-#[ignore = "F3 remains open: rref overflows before its identity result fits"]
 fn rref_of_the_full_rank_5_by_5_has_no_early_overflow() {
     let a = [
         -292_472, 9230, 107_271, -342_678, -510_668, 528_805, 89023, 436_797, 154_133, 936_500,
