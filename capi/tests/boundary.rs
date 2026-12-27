@@ -495,3 +495,118 @@ fn integer_words_cover_extremes() {
         }
     );
 }
+
+#[cfg(test)]
+const FRESH: &str = include_str!("../../tests/sverif/generated/fresh_points.tsv");
+
+/// Decode a detail text field up to its zero byte.
+#[cfg(test)]
+fn text(field: &[u8]) -> &str {
+    let end = field.iter().position(|&b| b == 0).unwrap();
+    core::str::from_utf8(&field[..end]).unwrap()
+}
+
+#[test]
+fn fresh_points_agree_with_the_exact_oracle_and_map_errors() {
+    // D5.3: one generated point set per exposed function; D5.6/D5.14: status, kind and argument
+    // fields of each reachable error. Reserved `Error::Write` has no public producer: status 5 never occurs.
+    let mut seen = std::collections::BTreeSet::new();
+    let (mut singular, mut overflow) = (0, 0);
+    for line in FRESH.lines().skip(2) {
+        let c: Vec<&str> = line.split('\t').collect();
+        let function = c[0];
+        let (rows, columns): (usize, usize) = (c[1].parse().unwrap(), c[2].parse().unwrap());
+        let a_values: Vec<i64> = common::list(c[3]);
+        let a = matrix(&a_values, rows, columns);
+        let mut bytes = vec![0_u8; 256 * (a_values.len() + rows + 4)];
+        let mut detail = Detail {
+            kind: -1,
+            argument: [0; 32],
+            reason: [0; 96],
+        };
+        let mut scalar = Integer::from(97);
+        let mut count = usize::MAX;
+        let mut ints = vec![Integer::from(97); a_values.len().max(rows + 1)];
+        let mut ratios = vec![Rational::default(); a_values.len()];
+        let b_values: Vec<i64> = common::list(c[4]);
+        let b = Input {
+            data: b_values.as_ptr(),
+            len: b_values.len(),
+        };
+        let out = Integers {
+            data: ints.as_mut_ptr(),
+            len: match function {
+                "solve" | "characteristic_polynomial" => rows + usize::from(function != "solve"),
+                _ => a_values.len(),
+            },
+        };
+        let work = scratch(&mut bytes);
+        // SAFETY: All buffers are live, sized for the call and disjoint.
+        let status = unsafe {
+            match function {
+                "determinant" => {
+                    rm_linalgsmall_determinant(a, work, &raw mut scalar, &raw mut detail)
+                }
+                "solve" => rm_linalgsmall_solve(a, b, work, out, &raw mut scalar, &raw mut detail),
+                "adjugate" => rm_linalgsmall_adjugate(a, work, out, &raw mut detail),
+                "characteristic_polynomial" => {
+                    rm_linalgsmall_characteristic_polynomial(a, work, out, &raw mut detail)
+                }
+                "rank" => rm_linalgsmall_rank(a, work, &raw mut count, &raw mut detail),
+                "rref" => {
+                    let dest = Rationals {
+                        data: ratios.as_mut_ptr(),
+                        len: ratios.len(),
+                    };
+                    rm_linalgsmall_rref(a, work, dest, &raw mut count, &raw mut detail)
+                }
+                _ => continue,
+            }
+        };
+        seen.insert(function);
+        assert_ne!(status, 5, "Write is reserved and unreachable: {line}");
+        assert_eq!(status, detail.kind, "{line}");
+        if !c[5].is_empty() || status != 0 {
+            let singular_row = c[5] == "singular";
+            if singular_row {
+                assert_eq!(status, 1, "{line}");
+                assert_eq!(text(&detail.argument), "a");
+                assert_eq!(text(&detail.reason), "the matrix is singular");
+                singular += 1;
+            } else {
+                // An early overflow is the documented limit, never a wrong value.
+                assert_eq!(status, 3, "{line}");
+                assert_eq!(text(&detail.argument), function);
+                assert_eq!(text(&detail.reason), "the value does not fit");
+                overflow += 1;
+            }
+            continue;
+        }
+        let integers = |s: &str| -> Vec<Integer> {
+            common::list::<i128>(s)
+                .into_iter()
+                .map(Integer::from)
+                .collect()
+        };
+        match function {
+            "determinant" => assert_eq!(scalar, integers(c[6])[0], "{line}"),
+            "rank" => assert_eq!(count, c[6].parse::<usize>().unwrap(), "{line}"),
+            "solve" => {
+                let mut want = integers(c[6]);
+                assert_eq!(scalar, want.pop().unwrap(), "{line}");
+                assert_eq!(&ints[..rows], &want[..], "{line}");
+            }
+            "rref" => {
+                let want: Vec<_> = c[6]
+                    .split(',')
+                    .filter(|s| !s.is_empty())
+                    .map(rational)
+                    .collect();
+                assert_eq!(ratios, want, "{line}");
+            }
+            _ => assert_eq!(&ints[..integers(c[6]).len()], &integers(c[6])[..], "{line}"),
+        }
+    }
+    assert_eq!(seen.len(), 6);
+    assert!(singular > 0 && overflow > 0);
+}
