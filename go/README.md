@@ -4,14 +4,9 @@
 
 The Go package `linalgsmall` does exact arithmetic on small tables of whole numbers (matrices). It ports every function of the Rust crate.
 
-## Status
+## Install
 
-| Part | Content | State |
-|---|---|---|
-| 1 | Module, errors, fixture reader | done |
-| 2 | Replay helper and all 6 functions | done |
-| 3 | This document, the example, the README line | done |
-| 4 | cgo package | done |
+The Go package `linalgsmall` is a pure Go port. It uses the standard library only. It is not published.
 
 ## Use
 
@@ -127,16 +122,6 @@ Each error is a pointer to a type. Use `errors.Is` with a sentinel to find the k
 
 The Go functions take the steps of the Rust code, with the same integer and float types. The Go tests replay the same fixture rows as the Rust tests.
 
-## Tests
-
-The Go tests replay `tests/fixtures/values.tsv`. The Go steps of `tools/gate.sh` run these commands:
-
-- `gofumpt -l` and `goimports -l` print nothing.
-- `go vet ./...` and `staticcheck ./...`.
-- `golangci-lint run ./...` with `go/.golangci.yml`.
-- `go test -race ./...`.
-- Cross builds for linux/arm64, darwin/arm64, windows/amd64 and js/wasm. A `go vet` for big-endian linux/s390x.
-
 ## Example
 
 The code below is checked by `go/docs_test.go`.
@@ -175,6 +160,18 @@ function=determinant text="determinant: the value does not fit"
 ## Release notes
 
 The [change log](https://github.com/ricemath/ricemath-linalg-small/blob/main/CHANGELOG.md) lists what is new in each version.
+
+## Technical notes
+
+### Tests
+
+The Go tests replay `tests/fixtures/values.tsv`. The Go steps of `tools/gate.sh` run these commands:
+
+- `gofumpt -l` and `goimports -l` print nothing.
+- `go vet ./...` and `staticcheck ./...`.
+- `golangci-lint run ./...` with `go/.golangci.yml`.
+- `go test -race ./...`.
+- Cross builds for linux/arm64, darwin/arm64, windows/amd64 and js/wasm. A `go vet` for big-endian linux/s390x.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

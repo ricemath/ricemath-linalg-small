@@ -15,7 +15,6 @@ The crate makes a static library, a shared library and an rlib.
 For shared linking, use `-L target/release -lricemath_linalg_small_capi`.
 Set the runtime library path to `target/release` when you run that program.
 The header works in C99 and C++. Run `python3 tools/gen_capi.py` to update it.
-The gate rejects a stale header.
 
 All names start with `rm_linalgsmall_`. The table below omits this prefix.
 All matrix entries are signed 64-bit integers, in row order.
@@ -96,7 +95,7 @@ All have one shape: `(a, b, x, param, out, counts, detail)`.
 
 The test `capi/tests/spaces.rs` replays `tests/fixtures/spaces.tsv` through the exports and tests one invalid input.
 
-This complete example calls each function. The gate compiles and runs it.
+This complete example calls each function.
 
 ```c
 #include "ricemath_linalg_small.h"
@@ -189,6 +188,12 @@ The results of `rref` are the rank, then the numerator and the denominator of ea
 ## Release notes
 
 The [change log](https://github.com/ricemath/ricemath-linalg-small/blob/main/CHANGELOG.md) lists what is new in each version.
+
+## Technical notes
+
+The gate rejects a stale header.
+
+The gate compiles and runs the complete example.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

@@ -8,8 +8,8 @@ A whole number that is larger than 2^53 comes back as digit text.
 
 ## Install
 
-Nothing is published. The XLL chain follows in a later row.
-To try the add-in, follow the owner steps in "Build and sideload".
+Nothing is published. The XLL is not available yet.
+To try the add-in, follow the steps in "Build and sideload".
 
 ## Quick start
 
@@ -324,12 +324,14 @@ How it works: one shared runtime page loads the wasm module and associates each 
 The build writes `functions.json` from the JSDoc of `excel/src/functions.ts`.
 The Rust functions run inside the wasm module.
 
-### Build and sideload (owner steps, not run by the gate)
+### Build and sideload
+
+Do these steps by hand on your computer.
 
 1. Run `node excel/tools/addin.mjs build target/excel/dist`.
 2. Serve `target/excel/dist` over HTTPS on `localhost:3000`. The URLs in the manifest are placeholders.
 3. In Excel, use Insert > Add-ins > Upload My Add-in and choose the manifest.
-4. The online `office-addin-manifest validate` is an owner check.
+4. The online `office-addin-manifest validate` is a check that you can run.
 
 ### Lint and tests
 

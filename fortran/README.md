@@ -42,7 +42,7 @@ Use the same compiler for the module and your program.
 ## Example
 
 This complete program finds the determinant of a 1 by 1 matrix.
-The gate builds and runs the same program in `example/determinant.f90`.
+The same program is in `example/determinant.f90`.
 
 ```fortran
 program example
@@ -376,6 +376,10 @@ It preserves exact integer words and fractions and returns C status codes.
 
 [Source folder](https://github.com/ricemath/ricemath-linalg-small/tree/main/fortran).
 MIT. Copyright (c) 2026 Kevin J. Rice.
+
+## Technical notes
+
+The gate builds and runs the same program in `example/determinant.f90`.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
