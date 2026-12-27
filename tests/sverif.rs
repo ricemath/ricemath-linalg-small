@@ -758,3 +758,17 @@ fn helper_dimension_overflows_are_errors() {
     assert!(is_overflow(&identity(usize::MAX, &mut [])));
     assert!(is_overflow(&is_symmetric(&[], usize::MAX)));
 }
+
+#[test]
+fn helper_error_docs_include_shape_overflow() {
+    // Given the four F8 helpers, their error contracts must name shape overflow.
+    let source = include_str!("../src/inverse.rs");
+    for name in ["trace", "transpose", "identity", "is_symmetric"] {
+        let before = source.split(&format!("pub fn {name}(")).next().unwrap();
+        let docs = before.rsplit("\n}\n").next().unwrap();
+        let errors = docs.split("/// # Errors").nth(1).unwrap();
+        let errors = errors.split("/// # Arithmetic").next().unwrap();
+        assert!(errors.contains("Error::Overflow"), "{name}: {errors}");
+        assert!(errors.contains("usize"), "{name}: shape range missing");
+    }
+}
