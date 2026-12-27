@@ -47,6 +47,11 @@ def text(items: Iterable) -> str:
     return ",".join(str(x) for x in items)
 
 
+def flat(mat: Iterable) -> str:
+    """Give the entries of a matrix, row by row, as one text."""
+    return text(fstr(q) for q in itertools.chain.from_iterable(mat))
+
+
 def fits(v: int) -> bool:
     """Tell if an integer fits in i128."""
     return -I128 <= v < I128
@@ -242,7 +247,7 @@ def fresh_spaces(sink: Sink, rng: Lcg) -> None:
                 lsq = "|".join([text(map(fstr, x)), text(map(fstr, res)), fstr(norm)])
                 put(sink, "sv_lsq", m, b, ("", lsq))
                 proj = spaces.matmul(spaces.matmul(fm, gram_inv), at)
-                put(sink, "sv_proj", m, [], ("", text(fstr(q) for q in itertools.chain.from_iterable(proj))))
+                put(sink, "sv_proj", m, [], ("", flat(proj)))
             elif r >= c:
                 put(sink, "sv_proj", m, [], ("rank_deficient", ""))
                 put(sink, "sv_lsq", m, b, ("rank_deficient", ""))
@@ -257,14 +262,14 @@ def powers(sink: Sink, rng: Lcg) -> None:
                 m[-1] = m[0].copy()
             cur = [[Fraction(int(i == j)) for j in range(n)] for i in range(n)]
             for e in range(13):
-                put(sink, "sv_power", m, [e], ("", text(fstr(q) for q in itertools.chain.from_iterable(cur))))
+                put(sink, "sv_power", m, [e], ("", flat(cur)))
                 cur = spaces.matmul(cur, spaces.fr(m))
             inv = spaces.inverse(m)
             if inv is None:
                 put(sink, "sv_power", m, [-1], ("singular", ""))
             else:
                 sq = spaces.matmul(inv, inv)
-                put(sink, "sv_power", m, [-2], ("", text(fstr(q) for q in itertools.chain.from_iterable(sq))))
+                put(sink, "sv_power", m, [-2], ("", flat(sq)))
 
 
 def i128_edges(sink: Sink) -> None:
