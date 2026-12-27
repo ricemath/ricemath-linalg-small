@@ -753,7 +753,9 @@ fn multiply_zero_dimensions_and_length_errors() {
 #[test]
 fn helper_dimension_overflows_are_errors() {
     use ricemath_linalg_small::inverse::{identity, is_symmetric, trace, transpose};
-    let overflow = Err(Error::Overflow { function: "inverse" });
+    let overflow = Err(Error::Overflow {
+        function: "inverse",
+    });
     assert_eq!(trace(&[], usize::MAX), overflow);
     assert_eq!(transpose(&[], usize::MAX, 2, &mut []), overflow.map(|_| ()));
     assert_eq!(identity(usize::MAX, &mut []), overflow.map(|_| ()));
@@ -772,4 +774,129 @@ fn helper_error_docs_include_shape_overflow() {
         assert!(errors.contains("Error::Overflow"), "{name}: {errors}");
         assert!(errors.contains("usize"), "{name}: shape range missing");
     }
+}
+
+#[test]
+fn public_function_shape_and_length_error_audit() {
+    use ricemath_linalg_small::inverse::{
+        identity, inverse_with_determinant, is_positive_definite_exact, is_symmetric, trace,
+        transpose,
+    };
+    use ricemath_linalg_small::spaces::{
+        column_space, nullspace_integer, rank_nullity, residual_exact, row_space, solve_general,
+    };
+    // Given empty buffers, 1 by 1 shapes require Length; MAX squared requires Overflow.
+    // These expectations follow from item counts, independently of the algorithms.
+    for n in [1, usize::MAX] {
+        let results = [
+            ("determinant", determinant(&[], n, &mut []).map(|_| ())),
+            ("solve", solve(&[], n, &[], &mut [], &mut []).map(|_| ())),
+            ("adjugate", adjugate(&[], n, &mut [], &mut [])),
+            ("rank", rank(&[], n, n, &mut []).map(|_| ())),
+            ("rref", rref(&[], n, n, &mut []).map(|_| ())),
+            (
+                "characteristic_polynomial",
+                characteristic_polynomial(&[], n, &mut [], &mut []),
+            ),
+            ("inverse", inverse(&[], n, &mut [], &mut [])),
+            (
+                "inverse_with_determinant",
+                inverse_with_determinant(&[], n, &mut [], &mut [], &mut []).map(|_| ()),
+            ),
+            ("matrix_power", matrix_power(&[], n, 0, &mut [], &mut [])),
+            ("trace", trace(&[], n).map(|_| ())),
+            ("transpose", transpose(&[], n, n, &mut [])),
+            ("multiply", multiply(&[], &[], (n, n, n), &mut [])),
+            ("identity", identity(n, &mut [])),
+            ("is_symmetric", is_symmetric(&[], n).map(|_| ())),
+            (
+                "is_positive_definite_exact",
+                is_positive_definite_exact(&[], n, &mut []).map(|_| ()),
+            ),
+            (
+                "nullspace",
+                nullspace(&[], n, n, &mut [], &mut []).map(|_| ()),
+            ),
+            (
+                "nullspace_integer",
+                nullspace_integer(&[], n, n, &mut [], &mut []).map(|_| ()),
+            ),
+            (
+                "column_space",
+                column_space(&[], n, n, &mut [], &mut []).map(|_| ()),
+            ),
+            (
+                "row_space",
+                row_space(&[], n, n, &mut [], &mut []).map(|_| ()),
+            ),
+            ("rank_nullity", rank_nullity(&[], n, n, &mut []).map(|_| ())),
+            (
+                "solve_general",
+                solve_general(&[], n, n, &[], &mut [], &mut [], &mut []).map(|_| ()),
+            ),
+            (
+                "least_squares_exact",
+                least_squares_exact(&[], n, n, &[], &mut [], &mut [], &mut []),
+            ),
+            (
+                "residual_exact",
+                residual_exact(&[], n, n, &[], &[], &mut []).map(|_| ()),
+            ),
+            (
+                "projection_matrix",
+                projection_matrix(&[], n, n, &mut [], &mut [], &mut []),
+            ),
+        ];
+        assert_eq!(results.len(), 24);
+        for (name, got) in results {
+            if n == 1 {
+                assert!(matches!(got, Err(Error::Length { .. })), "{name}: {got:?}");
+            } else {
+                assert!(is_overflow(&got), "{name}: {got:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn public_function_doc_inventory() {
+    // Given the source inventory, every public function has errors, references and an example.
+    let sources = [
+        include_str!("../src/determinant.rs"),
+        include_str!("../src/solve.rs"),
+        include_str!("../src/echelon.rs"),
+        include_str!("../src/polynomial.rs"),
+        include_str!("../src/inverse.rs"),
+        include_str!("../src/spaces.rs"),
+    ];
+    let mut count = 0;
+    for source in sources {
+        let mut docs = String::new();
+        for line in source.lines() {
+            if line.starts_with("///") {
+                docs.push_str(line);
+                docs.push('\n');
+            } else if line.starts_with("pub fn ") {
+                count += 1;
+                for section in ["# Errors", "# References", "# Examples", "docs/methods/"] {
+                    assert!(docs.contains(section), "{line}: missing {section}");
+                }
+                let errors = docs
+                    .split("# Errors")
+                    .nth(1)
+                    .unwrap()
+                    .split("# ")
+                    .next()
+                    .unwrap();
+                assert!(
+                    errors.contains("Error::") || errors.contains("As [`"),
+                    "{line}: {errors}"
+                );
+                docs.clear();
+            } else {
+                docs.clear();
+            }
+        }
+    }
+    assert_eq!(count, 24);
 }
