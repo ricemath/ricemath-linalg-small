@@ -3,3 +3,4 @@ Edited python/README.md install section and added tests/python_install_page.rs; 
 Focused tests pass (5/5). Next: commit, run tools/gate.sh.
 Gate failed only on cargo fmt in my test; formatted, re-running gate.
 - 2026-12-27T22:25:57Z launcher: no commit for 60 s; 212 s elapsed. Files changed so far: docs/worker-notes/demand-c81b23ac260a4cc9afb7edeecb65a6aa.md, python/README.md, tests/python_install_page.rs.
+- 2026-12-27T22:26:59Z launcher: no commit for 60 s; 274 s elapsed. Files changed so far: docs/worker-notes/demand-c81b23ac260a4cc9afb7edeecb65a6aa.md, python/README.md, tests/python_install_page.rs.
