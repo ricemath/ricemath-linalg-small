@@ -10,7 +10,10 @@ use ricemath_linalg_small::determinant::determinant;
 use ricemath_linalg_small::inverse::{inverse, matrix_power, multiply};
 use ricemath_linalg_small::polynomial::characteristic_polynomial;
 use ricemath_linalg_small::solve::{adjugate, solve};
-use ricemath_linalg_small::spaces::{least_squares_exact, nullspace, projection_matrix};
+use ricemath_linalg_small::spaces::{
+    GeneralSolution, column_space, least_squares_exact, nullspace, nullspace_integer,
+    projection_matrix, residual_exact, row_space, solve_general,
+};
 use ricemath_linalg_small::{rank, rref};
 
 const FRESH: &str = include_str!("sverif/generated/fresh_points.tsv");
@@ -28,7 +31,14 @@ struct Point {
 
 /// The rows of the fresh points file, for one function.
 fn points(function: &str) -> Vec<Point> {
-    let found: Vec<Point> = FRESH
+    let found = fresh(function);
+    assert!(found.len() > 20, "too few fresh rows for {function}");
+    found
+}
+
+/// The rows of the fresh points file, for one function, with no count rule.
+fn fresh(function: &str) -> Vec<Point> {
+    FRESH
         .lines()
         .skip(2)
         .map(|line| line.split('\t').collect::<Vec<_>>())
@@ -42,9 +52,7 @@ fn points(function: &str) -> Vec<Point> {
             error: c[5],
             value: c[6],
         })
-        .collect();
-    assert!(found.len() > 20, "too few fresh rows for {function}");
-    found
+        .collect()
 }
 
 /// The integer or rational text of one item.
@@ -644,7 +652,6 @@ fn characteristic_polynomial_of_a_diagonal_of_2_pow_40_has_no_early_overflow() {
 }
 
 #[test]
-#[ignore = "F3 remains open: rref overflows before its identity result fits"]
 fn rref_of_the_full_rank_5_by_5_has_no_early_overflow() {
     let a = [
         -292_472, 9230, 107_271, -342_678, -510_668, 528_805, 89023, 436_797, 154_133, 936_500,
@@ -808,4 +815,552 @@ fn d5_error_fields_match_the_documented_mapping_and_write_is_unreachable() {
             found: 3
         })
     ));
+}
+
+const Z: Fraction = Fraction::ZERO;
+
+/// The fractions of a list with commas.
+fn fractions(text: &str) -> Vec<Fraction> {
+    text.split(',')
+        .filter(|t| !t.is_empty())
+        .map(ratio)
+        .collect()
+}
+
+/// The matrix times a vector of integers, exactly.
+fn apply(a: &[i64], rows: usize, columns: usize, x: &[Fraction]) -> Vec<Fraction> {
+    (0..rows)
+        .map(|i| {
+            let mut s = Z;
+            for (j, &xj) in x.iter().enumerate().take(columns) {
+                s = fadd(s, fmul(whole(a[i * columns + j]), xj));
+            }
+            s
+        })
+        .collect()
+}
+
+/// The exact sum of two fractions (small values only in these tests).
+fn fadd(a: Fraction, b: Fraction) -> Fraction {
+    Fraction::new(
+        a.numer() * b.denom() + b.numer() * a.denom(),
+        a.denom() * b.denom(),
+    )
+    .unwrap()
+}
+
+/// The exact product of two fractions (small values only in these tests).
+fn fmul(a: Fraction, b: Fraction) -> Fraction {
+    Fraction::new(a.numer() * b.numer(), a.denom() * b.denom()).unwrap()
+}
+
+/// An integer as a fraction.
+fn whole(x: i64) -> Fraction {
+    Fraction::new(i128::from(x), 1).unwrap()
+}
+
+fn gcd(a: i128, b: i128) -> i128 {
+    if b == 0 { a.abs() } else { gcd(b, a % b) }
+}
+
+#[test]
+fn fresh_spaces_points_agree_with_the_oracle() {
+    // D2.14, D2.16, D2.17, D2.18, D2.19, D4.5, D4.9, D4.11-D4.16
+    for p in fresh("sv_colspace") {
+        let (r, c) = (p.rows, p.columns);
+        let mut out = vec![0_i64; r * c];
+        let rank_ = column_space(&p.a, r, c, &mut vec![Z; r * c], &mut out).unwrap();
+        assert_eq!(
+            out[..rank_ * r],
+            common::list::<i64>(p.value)[..],
+            "{:?}",
+            p.a
+        );
+    }
+}
+
+#[test]
+fn fresh_row_space_points_agree_with_the_oracle() {
+    // D2.14-D2.19, D4.5, D4.9, D4.11-D4.16
+    for p in fresh("sv_rowspace") {
+        let (r, c) = (p.rows, p.columns);
+        let mut out = vec![Z; r * c];
+        let rank_ = row_space(&p.a, r, c, &mut vec![Z; r * c], &mut out).unwrap();
+        assert_eq!(out[..rank_ * c], fractions(p.value)[..], "{:?}", p.a);
+    }
+}
+
+#[test]
+fn fresh_null_space_points_agree_with_the_oracle() {
+    // D2.14-D2.19, D4.5, D4.9, D4.11-D4.16
+    for p in fresh("sv_nullspace") {
+        let (r, c) = (p.rows, p.columns);
+        let mut out = vec![0_i128; c * c];
+        let nullity = nullspace_integer(&p.a, r, c, &mut vec![Z; r * c], &mut out).unwrap();
+        assert_eq!(
+            out[..nullity * c],
+            common::list::<i128>(p.value)[..],
+            "{:?}",
+            p.a
+        );
+        let mut rat = vec![Z; c * c];
+        assert_eq!(
+            nullspace(&p.a, r, c, &mut vec![Z; r * c], &mut rat),
+            Ok(nullity)
+        );
+        for v in out[..nullity * c].chunks(c) {
+            // D4.5: primitive, and A v = 0 (D4.13).
+            assert_eq!(v.iter().fold(0, |g, &x| gcd(g, x)), 1, "{:?}", p.a);
+            let x: Vec<Fraction> = v.iter().map(|&q| Fraction::new(q, 1).unwrap()).collect();
+            assert!(apply(&p.a, r, c, &x).iter().all(|&q| q == Z));
+        }
+        let (rk, nl) =
+            ricemath_linalg_small::spaces::rank_nullity(&p.a, r, c, &mut vec![0; r * c]).unwrap();
+        assert_eq!((rk + nl, nl), (c, nullity));
+    }
+}
+
+#[test]
+fn fresh_general_solution_points_agree_with_the_oracle() {
+    // D2.14-D2.19, D4.5, D4.9, D4.11-D4.16
+    for p in fresh("sv_general") {
+        let (r, c) = (p.rows, p.columns);
+        let (mut part, mut basis) = (vec![Z; c], vec![Z; c * c]);
+        let got = solve_general(
+            &p.a,
+            r,
+            c,
+            &p.b,
+            &mut vec![Z; r * (c + 1)],
+            &mut part,
+            &mut basis,
+        );
+        if p.error == "inconsistent" {
+            assert_eq!(got, Ok(GeneralSolution::Inconsistent), "{:?}", p.a);
+            continue;
+        }
+        let (want_part, want_basis) = p.value.split_once('|').unwrap();
+        let nullity = common::list::<i128>(want_basis).len() / c;
+        assert_eq!(got, Ok(GeneralSolution::Solution { nullity }), "{:?}", p.a);
+        assert_eq!(part, fractions(want_part), "{:?}", p.a);
+        let b: Vec<Fraction> =
+            p.b.iter()
+                .map(|&q| Fraction::new(i128::from(q), 1).unwrap())
+                .collect();
+        assert_eq!(apply(&p.a, r, c, &part), b);
+        for v in basis[..nullity * c].chunks(c) {
+            assert!(apply(&p.a, r, c, v).iter().all(|&q| q == Z));
+        }
+    }
+}
+
+#[test]
+fn fresh_least_squares_points_agree_with_the_oracle() {
+    // D2.14-D2.19, D4.5, D4.9, D4.11-D4.16
+    for p in fresh("sv_lsq") {
+        let (r, c) = (p.rows, p.columns);
+        let (mut gram, mut work, mut x) = (vec![0; c * c + c], vec![0; c * (c + 2)], vec![Z; c]);
+        let got = least_squares_exact(&p.a, r, c, &p.b, &mut gram, &mut work, &mut x);
+        if !p.error.is_empty() {
+            assert_eq!(got, Err(Error::RankDeficient), "{:?}", p.a);
+            continue;
+        }
+        assert_eq!(got, Ok(()));
+        let parts: Vec<&str> = p.value.split('|').collect();
+        assert_eq!(x, fractions(parts[0]), "{:?}", p.a);
+        let mut res = vec![Z; r];
+        let norm = residual_exact(&p.a, r, c, &p.b, &x, &mut res).unwrap();
+        assert_eq!(res, fractions(parts[1]));
+        assert_eq!(norm, ratio(parts[2]));
+        // D4.11: A' r = 0, and another x does not give a smaller norm.
+        for j in 0..c {
+            let mut s = Z;
+            for (i, &ri) in res.iter().enumerate() {
+                s = fadd(s, fmul(whole(p.a[i * c + j]), ri));
+            }
+            assert_eq!(s, Z, "{:?}", p.a);
+        }
+        for k in 0..c {
+            let mut other = x.clone();
+            other[k] = fadd(other[k], Fraction::new(1, 3).unwrap());
+            let n2 = residual_exact(&p.a, r, c, &p.b, &other, &mut res).unwrap();
+            assert!(n2 > norm, "{:?}", p.a);
+        }
+    }
+}
+
+#[test]
+fn fresh_projection_points_agree_with_the_oracle() {
+    // D2.14-D2.19, D4.5, D4.9, D4.11-D4.16
+    for p in fresh("sv_proj") {
+        let (r, c) = (p.rows, p.columns);
+        let (mut gram, mut work, mut out) =
+            (vec![0; c * c], vec![Z; 3 * c * c + r * c], vec![Z; r * r]);
+        let got = projection_matrix(&p.a, r, c, &mut gram, &mut work, &mut out);
+        if !p.error.is_empty() {
+            assert_eq!(got, Err(Error::RankDeficient), "{:?}", p.a);
+            continue;
+        }
+        assert_eq!(got, Ok(()));
+        assert_eq!(out, fractions(p.value), "{:?}", p.a);
+        // D4.12: symmetric, idempotent, and P A = A.
+        for i in 0..r {
+            for j in 0..r {
+                assert_eq!(out[i * r + j], out[j * r + i]);
+                let mut s = Z;
+                for k in 0..r {
+                    s = fadd(s, fmul(out[i * r + k], out[k * r + j]));
+                }
+                assert_eq!(s, out[i * r + j]);
+            }
+            for j in 0..c {
+                let mut s = Z;
+                for k in 0..r {
+                    s = fadd(s, fmul(out[i * r + k], whole(p.a[k * c + j])));
+                }
+                assert_eq!(s, Fraction::new(i128::from(p.a[i * c + j]), 1).unwrap());
+            }
+        }
+    }
+}
+
+#[test]
+fn matrix_powers_zero_to_twelve_match_the_oracle() {
+    // D2.10, D4.8, D4.16: A^e for e 0..12, A^-1 singular, A^-2 equals inverse squared.
+    let rows = fresh("sv_power");
+    assert!(rows.len() > 100);
+    for p in rows {
+        let n = p.rows;
+        let mut out = vec![Z; n * n];
+        let got = matrix_power(&p.a, n, p.b[0], &mut vec![Z; 5 * n * n], &mut out);
+        if p.error == "singular" {
+            assert_eq!(got, Err(Error::Singular), "{:?}", p.a);
+        } else {
+            assert_eq!(got, Ok(()), "{:?} {:?}", p.a, p.b);
+            assert_eq!(out, fractions(p.value), "{:?} {:?}", p.a, p.b);
+        }
+    }
+}
+
+/// Small square matrices of size 1 to 7, some singular.
+fn samples() -> Vec<(usize, Vec<i64>)> {
+    let mut state = 77_u64;
+    let mut all = Vec::new();
+    for n in 1..=7_usize {
+        for round in 0..6 {
+            let mut a = matrix(&mut state, n);
+            if round % 3 == 2 && n > 1 {
+                let (first, last) = (a[..n].to_vec(), n * (n - 1));
+                a[last..].copy_from_slice(&first);
+            }
+            all.push((n, a));
+        }
+    }
+    all
+}
+
+/// The integer powers 0 to 12 of a matrix.
+fn integer_powers(a: &[i64], n: usize) -> Vec<Vec<i128>> {
+    let wide: Vec<i128> = a.iter().map(|&x| i128::from(x)).collect();
+    let mut powers = vec![vec![0_i128; n * n]; 13];
+    for i in 0..n {
+        powers[0][i * n + i] = 1;
+    }
+    for e in 1..13 {
+        powers[e] = mul(&powers[e - 1], &wide, n);
+    }
+    powers
+}
+
+/// The scaled integer rows of a reduced matrix.
+fn scale_rows(red: &[Fraction], c: usize) -> Vec<i64> {
+    let mut scaled = Vec::new();
+    for row in red.chunks(c) {
+        let l = row
+            .iter()
+            .fold(1_i128, |l, q| l / gcd(l, q.denom()) * q.denom());
+        scaled.extend(
+            row.iter()
+                .map(|q| i64::try_from(q.numer() * (l / q.denom())).unwrap()),
+        );
+    }
+    scaled
+}
+
+#[test]
+fn power_addition_holds_for_sizes_one_to_seven() {
+    // D2.10, D4.16: A^e A^f = A^(e+f) for e + f <= 12, singular matrices included.
+    for (n, a) in samples() {
+        let powers = integer_powers(&a, n);
+        let pw = |e: usize| {
+            let mut o = vec![Z; n * n];
+            let p = i64::try_from(e).unwrap();
+            matrix_power(&a, n, p, &mut vec![Z; 5 * n * n], &mut o).map(|()| o)
+        };
+        for (e, f) in [(0_usize, 0_usize), (1, 11), (3, 4), (6, 6), (5, 7)] {
+            if let (Ok(x), Ok(y), Ok(z)) = (pw(e), pw(f), pw(e + f)) {
+                let ints = |v: &[Fraction]| -> Vec<i128> { v.iter().map(|q| q.numer()).collect() };
+                assert_eq!(ints(&z), powers[e + f], "n {n} {a:?}");
+                assert_eq!(mul(&ints(&x), &ints(&y), n), powers[e + f]);
+            }
+        }
+    }
+}
+
+#[test]
+fn cayley_hamilton_holds_for_sizes_one_to_seven() {
+    // D4.3: sum c_k A^(n-k) = 0.
+    for (n, a) in samples() {
+        let powers = integer_powers(&a, n);
+        let mut c = vec![0_i128; n + 1];
+        characteristic_polynomial(&a, n, &mut vec![0; 2 * n * n], &mut c).unwrap();
+        let mut s = vec![0_i128; n * n];
+        for (k, &ck) in c.iter().enumerate() {
+            for (t, q) in s.iter_mut().zip(&powers[n - k]) {
+                *t += ck * q;
+            }
+        }
+        assert!(s.iter().all(|&x| x == 0), "n {n} {a:?}");
+    }
+}
+
+#[test]
+fn rref_is_idempotent_for_square_samples() {
+    // D4.10: scale each row to integers and reduce again.
+    for (n, a) in samples() {
+        let mut red = vec![Z; n * n];
+        let rk = rref(&a, n, n, &mut red).unwrap();
+        let mut again = vec![Z; n * n];
+        assert_eq!(rref(&scale_rows(&red, n), n, n, &mut again), Ok(rk));
+        assert_eq!(again, red, "n {n} {a:?}");
+    }
+}
+
+#[test]
+fn inverse_round_trip_and_singular_cases() {
+    // D4.8: A times its inverse is I; Singular exactly when the determinant is 0.
+    for (n, a) in samples() {
+        let wide: Vec<i128> = a.iter().map(|&x| i128::from(x)).collect();
+        let d = determinant(&a, n, &mut vec![0; n * n]).unwrap();
+        let mut inv = vec![Z; n * n];
+        let got = inverse(&a, n, &mut vec![Z; 2 * n * n], &mut inv);
+        if d == 0 {
+            assert_eq!(got, Err(Error::Singular));
+            continue;
+        }
+        assert_eq!(got, Ok(()));
+        let l = inv
+            .iter()
+            .fold(1_i128, |l, q| l / gcd(l, q.denom()) * q.denom());
+        let scaled_inv: Vec<i128> = inv.iter().map(|q| q.numer() * (l / q.denom())).collect();
+        let prod = mul(&wide, &scaled_inv, n);
+        for i in 0..n {
+            for j in 0..n {
+                assert_eq!(prod[i * n + j], if i == j { l } else { 0 }, "n {n} {a:?}");
+            }
+        }
+        let ints = scaled_inv
+            .iter()
+            .map(|&q| i64::try_from(q))
+            .collect::<Result<Vec<_>, _>>();
+        let mut back = vec![Z; n * n];
+        if ints.is_ok_and(|b| inverse(&b, n, &mut vec![Z; 2 * n * n], &mut back).is_ok()) {
+            for (q, &x) in back.iter().zip(&a) {
+                assert_eq!(*q, Fraction::new(i128::from(x), l).unwrap());
+            }
+        }
+    }
+}
+
+#[test]
+fn rectangular_rref_idempotence_and_primitive_null_vectors() {
+    // D4.3, D4.5, D4.10 on singular and rectangular shapes
+    let mut state = 5_u64;
+    for (r, c) in [
+        (1, 6),
+        (6, 1),
+        (2, 7),
+        (7, 2),
+        (3, 5),
+        (5, 3),
+        (4, 4),
+        (7, 7),
+    ] {
+        let a: Vec<i64> = (0..r * c).map(|_| next(&mut state)).collect();
+        let mut red = vec![Z; r * c];
+        let rk = rref(&a, r, c, &mut red).unwrap();
+        let mut scaled = Vec::new();
+        for row in red.chunks(c) {
+            let l = row
+                .iter()
+                .fold(1_i128, |l, q| l / gcd(l, q.denom()) * q.denom());
+            scaled.extend(
+                row.iter()
+                    .map(|q| i64::try_from(q.numer() * (l / q.denom())).unwrap()),
+            );
+        }
+        let mut again = vec![Z; r * c];
+        assert_eq!(rref(&scaled, r, c, &mut again), Ok(rk));
+        assert_eq!(again, red);
+        let mut out = vec![0_i128; c * c];
+        let nullity = nullspace_integer(&a, r, c, &mut vec![Z; r * c], &mut out).unwrap();
+        assert_eq!(nullity, c - rk);
+        for v in out[..nullity * c].chunks(c) {
+            assert_eq!(v.iter().fold(0, |g, &x| gcd(g, x)), 1);
+        }
+    }
+}
+
+#[test]
+fn workspace_lengths_exact_pass_and_one_short_fails_with_the_name() {
+    // D3.2 for inverse, matrix_power, solve_general, spaces, least squares, projection.
+    let a = [2_i64, 1, 0, 1, 3, 1, 0, 1, 4];
+    let (n, r, c) = (3_usize, 3_usize, 3_usize);
+    let long = |name: &'static str, e: Result<(), Error>| match e {
+        Err(Error::Length { name: got, .. }) => assert_eq!(got, name),
+        other => panic!("{name}: {other:?}"),
+    };
+    assert_eq!(inverse(&a, n, &mut [Z; 18], &mut [Z; 9]), Ok(()));
+    long("work", inverse(&a, n, &mut [Z; 17], &mut [Z; 9]));
+    long("out", inverse(&a, n, &mut [Z; 18], &mut [Z; 8]));
+    assert_eq!(matrix_power(&a, n, 3, &mut [Z; 45], &mut [Z; 9]), Ok(()));
+    long("work", matrix_power(&a, n, 3, &mut [Z; 44], &mut [Z; 9]));
+    long("out", matrix_power(&a, n, 3, &mut [Z; 45], &mut [Z; 8]));
+    let b = [1_i64, 2, 3];
+    let sg = |w: usize, p: usize, o: usize| {
+        solve_general(
+            &a,
+            r,
+            c,
+            &b,
+            &mut vec![Z; w],
+            &mut vec![Z; p],
+            &mut vec![Z; o],
+        )
+        .map(|_| ())
+    };
+    assert_eq!(sg(12, 3, 9), Ok(()));
+    long("work", sg(11, 3, 9));
+    long("particular", sg(12, 2, 9));
+}
+
+#[test]
+fn workspace_lengths_for_spaces_functions() {
+    // D3.2
+    let sing = [1_i64, 2, 3, 2, 4, 6, 1, 1, 1];
+    let sg2 = |o: usize| {
+        solve_general(
+            &sing,
+            3,
+            3,
+            &[6, 12, 3],
+            &mut [Z; 12],
+            &mut [Z; 3],
+            &mut vec![Z; o],
+        )
+    };
+    assert!(matches!(
+        sg2(3),
+        Ok(GeneralSolution::Solution { nullity: 1 })
+    ));
+    assert!(matches!(sg2(2), Err(Error::Length { name: "out", .. })));
+    let ns = |w: usize, o: usize| nullspace(&sing, 3, 3, &mut vec![Z; w], &mut vec![Z; o]);
+    assert_eq!(ns(9, 3), Ok(1));
+    assert!(matches!(ns(8, 3), Err(Error::Length { name: "work", .. })));
+    assert!(matches!(ns(9, 2), Err(Error::Length { name: "out", .. })));
+    let cs = |w: usize, o: usize| column_space(&sing, 3, 3, &mut vec![Z; w], &mut vec![0; o]);
+    assert_eq!(cs(9, 6), Ok(2));
+    assert!(matches!(cs(8, 6), Err(Error::Length { name: "work", .. })));
+    assert!(matches!(cs(9, 5), Err(Error::Length { name: "out", .. })));
+    let rs = |w: usize, o: usize| row_space(&sing, 3, 3, &mut vec![Z; w], &mut vec![Z; o]);
+    assert_eq!(rs(9, 6), Ok(2));
+    assert!(matches!(rs(8, 6), Err(Error::Length { name: "work", .. })));
+    assert!(matches!(rs(9, 5), Err(Error::Length { name: "out", .. })));
+}
+
+#[test]
+fn workspace_lengths_for_least_squares_and_projection() {
+    // D3.2
+    let a = [2_i64, 1, 0, 1, 3, 1, 0, 1, 4];
+    let b = [1_i64, 2, 3];
+    let ls = |g: usize, w: usize, o: usize| {
+        least_squares_exact(
+            &a,
+            3,
+            3,
+            &b,
+            &mut vec![0; g],
+            &mut vec![0; w],
+            &mut vec![Z; o],
+        )
+    };
+    assert_eq!(ls(12, 15, 3), Ok(()));
+    assert!(matches!(
+        ls(11, 15, 3),
+        Err(Error::Length { name: "gram", .. })
+    ));
+    assert!(matches!(
+        ls(12, 14, 3),
+        Err(Error::Length { name: "work", .. })
+    ));
+    assert!(matches!(
+        ls(12, 15, 2),
+        Err(Error::Length { name: "out", .. })
+    ));
+    let pm = |g: usize, w: usize, o: usize| {
+        projection_matrix(&a, 3, 3, &mut vec![0; g], &mut vec![Z; w], &mut vec![Z; o])
+    };
+    assert_eq!(pm(9, 36, 9), Ok(()));
+    assert!(matches!(
+        pm(8, 36, 9),
+        Err(Error::Length { name: "gram", .. })
+    ));
+    assert!(matches!(
+        pm(9, 35, 9),
+        Err(Error::Length { name: "work", .. })
+    ));
+    assert!(matches!(
+        pm(9, 36, 8),
+        Err(Error::Length { name: "out", .. })
+    ));
+    let mut res = [Z; 3];
+    assert!(residual_exact(&a, 3, 3, &b, &[Z; 3], &mut res).is_ok());
+    assert!(matches!(
+        residual_exact(&a, 3, 3, &b, &[Z; 3], &mut [Z; 2]),
+        Err(Error::Length { name: "out", .. })
+    ));
+}
+
+#[test]
+fn spaces_functions_reject_empty_shapes() {
+    // D3.7: empty matrices give InvalidInput in every spaces function.
+    let e =
+        |r: Result<usize, Error>| assert!(matches!(r, Err(Error::InvalidInput { .. })), "{r:?}");
+    e(nullspace(&[], 0, 3, &mut [], &mut []));
+    e(nullspace(&[], 3, 0, &mut [], &mut []));
+    e(nullspace_integer(&[], 0, 3, &mut [], &mut []));
+    e(column_space(&[], 0, 3, &mut [], &mut []));
+    e(row_space(&[], 3, 0, &mut [], &mut []));
+    e(solve_general(&[], 0, 2, &[], &mut [], &mut [], &mut []).map(|_| 0));
+    let r = least_squares_exact(&[], 0, 2, &[], &mut [], &mut [], &mut []);
+    assert!(matches!(r, Err(Error::InvalidInput { .. })));
+    let r = projection_matrix(&[], 2, 0, &mut [], &mut [], &mut []);
+    assert!(matches!(r, Err(Error::InvalidInput { .. })));
+}
+
+#[test]
+fn determinant_exactly_i128_max_and_one_beyond() {
+    // D3.15: i128::MAX = 2^127 - 1 is a different value from 2^126.
+    assert_ne!(i128::MAX, 1_i128 << 126);
+    let rows = fresh("sv_det_edge");
+    assert_eq!(rows.len(), 2);
+    for p in rows {
+        let got = determinant(&p.a, 3, &mut [0; 9]);
+        if p.error == "overflow" {
+            assert!(is_overflow(&got), "{got:?}");
+        } else {
+            assert_eq!(p.value.parse::<i128>().unwrap(), i128::MAX);
+            assert_eq!(got, Ok(i128::MAX));
+        }
+    }
 }
