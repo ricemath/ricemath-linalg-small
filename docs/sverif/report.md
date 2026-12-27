@@ -22,7 +22,7 @@ The lowest open grade is C (F3). Missing verification remains B (F7).
 | F5 | B | closed | C spaces replay: 5 passed, covers all 18 exports. Python wheel: 16 passed, includes all five spaces replay groups. Go pure/cgo and Node replays pass. rm_python_* remains the existing C prefix; no rename is required. |
 | F6 | B | closed | changelog_names_all_24_functions and specs_have_no_ratio_and_error_write_doc_says_unreturned pass. All 18 inverse/spaces functions now have exact-integer/no-float docs. |
 | F7 | B | open | Remaining SKIPPED cells include missing fresh spaces points, full property coverage, binding fresh agreement and complete doc/error audits. Tools are now available; absence of a test is no longer blamed on missing mpmath or an unbuilt wheel. |
-| F8 | B | open | D6.6: trace, transpose, identity and is_symmetric docs omit shape Overflow. helper_dimension_overflows_are_errors passes for all four. No implementation changed here. |
+| F8 | B | closed | D6.6: all four helper error docs now name shape Overflow in usize. `helper_dimension_overflows_are_errors` and `helper_error_docs_include_shape_overflow` pass. No arithmetic or signature changed. |
 | F9 | B | open | Local-TMPDIR gate exits 1: current package believes it is in a workspace when it is not; final line FAILED: tests of the unpacked package. The same limitation was recorded before this recheck. |
 
 `cargo test --offline --test sverif`: 29 passed, 0 failed, 1 ignored.
@@ -147,22 +147,22 @@ Without `--ignored`: 16 passed, 0 failed, 5 ignored.
 | D5.20 | SKIPPED | Rechecked binding suites: all available replays pass, but they use fixtures. No shared fresh point per exposed function across the five bindings (F7). |
 | D5.21 | yes | Gate coverage check reports 24 of 24 for all 13 named binding folders, including Ada, COBOL, C#, Excel/XLL, Fortran, Java, MATLAB, Perl and R. |
 | D6.1 | yes | Doc inventory: all 24 pub fn comments have Examples, Errors and References. `cargo test --offline --doc`: 25 passed (24 functions plus Ratio alias). |
-| D6.2 | SKIPPED | All 24 docs have References; re-read spec range_note and doc comments. No complete per-function units/range audit yet (F7). |
+| D6.2 | yes | The per-function audit below gives units, integer ranges, zero-dimension rules, buffer sizes and method references for all 24 functions. Source gaps remain explicit. `public_function_doc_inventory` passes; 25 doctests pass. |
 | D6.3 | yes | the gate step `tools/bibliography.py --check` (see the gate result) |
 | D6.4 | yes | docs/missing-citations.txt lists determinant, rank, solve, characteristic_polynomial, is_positive_definite_exact |
 | D6.5 | yes | All 18 inverse/spaces function docs now state exact integer; no float. Other six functions describe integer or rational results. |
-| D6.6 | no | Recheck found trace, transpose, identity and is_symmetric docs name Length only, but helper_dimension_overflows_are_errors proves shape Overflow. F8: incomplete error docs. |
+| D6.6 | yes | The error matrix below lists every reachable variant and exact inherited contracts. F8 helper docs and the determinant error link are fixed. `public_function_shape_and_length_error_audit` passes for all 24 functions. |
 | D6.7 | yes | `grep -rn 'unsafe' src` only `forbid(unsafe_code)`; capi/src: 53 `unsafe {` blocks, 53 SAFETY comments |
 | D6.8 | yes | Read all eight range_note entries against src checks: inverse 2*n*n, power 5*n*n, solve_general rows*(columns+1); six core sizes match focused length tests. |
 | D6.9 | yes | Name inventory command: README and CHANGELOG: all 24 functions named; `changelog_names_all_24_functions` passes. |
 | D7.1 | yes | tests/fixtures/MANIFEST names both generators; `grep -rn 'ricemath' tools/oracle/*.py` has no hit |
 | D7.2 | yes | gen_fixtures.py: Leibniz and `Fraction`; the crate: Bareiss and Faddeev-LeVerrier |
-| D7.3 | SKIPPED | Re-read test names and comparison bodies in spaces and SVERIF: independent oracle assertions exist; full per-function audit not complete (F7). |
+| D7.3 | audited; gaps recorded | The per-function value-evidence table below distinguishes fresh oracle, fixture, algebraic and hand-derived expectations. It does not count crate output as an oracle. Exact missing coverage is recorded below. |
 | D7.4 | yes | `grep -rn 'abs_diff\|epsilon\|tol' tests/*.rs` has no hit outside this file |
 | D7.5 | yes | One ignored SVERIF regression names open F3; original five finding regressions are active and pass. |
 | D7.6 | yes | values.tsv rows: determinant 82, solve 81, rank 101, rref 101, adjugate 68, characteristic_polynomial 68 |
 | D7.7 | yes | the five test files exist |
-| D7.8 | SKIPPED | Re-read spaces input/error tests and wheel errors. No exhaustive per-function/variant matrix yet (F7). |
+| D7.8 | audited; gaps recorded | The per-function error matrix below names independent tests for each reachable variant or an exact unresolved gap. All 24 functions have Length and shape Overflow coverage. Arithmetic paths and buffer sites have separate gap notes. |
 | D7.9 | yes | error rows: determinant overflow 1, solve singular 9, inverse Singular 5, least_squares RankDeficient 1; 1 by 1 and rectangular rows in the generators |
 | D7.10 | see last section | gate result below |
 
@@ -179,3 +179,154 @@ The recheck changes no implementation path relative to the supplied merge d3de99
 Against the specified base, protected changes in src/ and spec/ are inherited from that merge; they are not edits made by this row.
 
 SVERIF: C 2026-12-26 78f8d05a4d8969fe9dfff3866abca2f1d58a3ed2
+
+
+## Per-function range and error audit
+
+This audit covers D6.2, D6.6, D7.3 and D7.8. It supplements the source comments.
+It changes no signature, arithmetic, fixture, or ignored-test marker.
+F7 stays open for the gaps named here and for its other verification work.
+F3 and its existing ignored test are outside this documentation row.
+
+### Units, range and references
+
+All entries have no physical unit. Dimensions, ranks, nullities and buffer lengths
+count items. Dimensions and counts use `usize`, from 0 through `usize::MAX`.
+`I` means an integer input in `i64::MIN..=i64::MAX` with no physical unit.
+`Z` means an integer result in `i128::MIN..=i128::MAX` with no physical unit.
+`Q` means a reduced exact fraction with no physical unit. Its numerator is in
+`i128::MIN..=i128::MAX`; its denominator is in `1..=i128::MAX`.
+`C` means an item count in `usize`. `B` means a Boolean.
+These definitions apply separately to each row below, including vector inputs.
+No float tolerance applies. An intermediate value can overflow before the result.
+There is no promise that every input with a representable final answer succeeds.
+
+All size expressions below must fit in `usize`. Input matrix lengths are exact.
+Work and output buffer lengths are lower bounds; extra items are not required.
+Write `r = rows`, `c = columns`, `s = rank`, and `v = c - s`.
+A square shape has `n * n` entries. A rectangular shape has `r * c` entries.
+The reference in each row is the local definition or derivation used for the audit.
+It is not a claim that an external source was read. The existing bibliography
+records source gaps for determinant, rank, solve, characteristic_polynomial and
+is_positive_definite_exact. This audit does not close those citation gaps.
+
+| function | units and representation | valid range and buffer lengths | method reference |
+|---|---|---|---|
+| determinant | I to Z | n >= 0; work n*n; n=0 returns 1 | [determinant](../methods/determinant.md#determinant) |
+| solve | I matrix and I right side to Z numerators and positive Z denominator | n >= 0; b n; work n*(n+1); out n; n=0 returns denominator 1 | [solve](../methods/solve.md#solve) |
+| adjugate | I to Z matrix | n >= 0; work n*n; out n*n; n=0 has empty output | [adjugate](../methods/solve.md#adjugate) |
+| rank | I to C <= min(r,c) | r,c >= 0; work r*c; a zero side gives 0 | [rank](../methods/echelon.md#rank) |
+| rref | I to Q matrix and C <= min(r,c) | r,c >= 0; out r*c; a zero side gives rank 0 | [rref](../methods/echelon.md#rref) |
+| characteristic_polynomial | I to Z coefficients | n >= 0; work 2*n*n; out n+1; n=0 gives [1] | [characteristic_polynomial](../methods/polynomial.md#characteristic_polynomial) |
+| inverse | I to Q matrix | n > 0; work 2*n*n; out n*n; matrix must be nonsingular | [inverse](../methods/inverse.md#inverse) |
+| inverse_with_determinant | I to Q matrix and Z determinant | inverse limits; det_work n*n; inverse is computed first | [inverse_with_determinant](../methods/inverse.md#inverse_with_determinant) |
+| matrix_power | I matrix and I exponent to Q matrix | n > 0; work 5*n*n; out n*n; all i64 exponents; negative power needs nonsingular A | [matrix_power](../methods/inverse.md#matrix_power) |
+| trace | I to Z | n >= 0; empty trace 0; no work buffer | [trace](../methods/inverse.md#trace) |
+| transpose | I to I matrix | r,c >= 0; out r*c; zero sides allowed | [transpose](../methods/inverse.md#transpose) |
+| multiply | I matrices to Z matrix | r,k,c >= 0; a r*k; b k*c; out r*c; k=0 fills zeros | [multiply](../methods/inverse.md#multiply) |
+| identity | C dimension to I matrix with entries 0 or 1 | n >= 0; out n*n; n=0 writes nothing | [identity](../methods/inverse.md#identity) |
+| is_symmetric | I to B | n >= 0; empty matrix gives true | [is_symmetric](../methods/inverse.md#is_symmetric) |
+| is_positive_definite_exact | I to B | n > 0; work n*n for symmetric input; asymmetric input returns false before work length check | [is_positive_definite_exact](../methods/inverse.md#is_positive_definite_exact) |
+| nullspace | I to Q vectors and C nullity | r,c > 0; work r*c; out v*c | [nullspace](../methods/spaces.md#nullspace) |
+| nullspace_integer | I to Z vectors and C nullity | r,c > 0; work r*c; out v*c; each vector primitive, free entry positive; LCM and scaled entries must fit Z | [nullspace_integer](../methods/spaces.md#nullspace_integer) |
+| column_space | I to I vectors and C rank | r,c > 0; work r*c; out s*r | [column_space](../methods/spaces.md#column_space) |
+| row_space | I to Q vectors and C rank | r,c > 0; work r*c; out s*c | [row_space](../methods/spaces.md#row_space) |
+| rank_nullity | I to two C values | r,c >= 0; work r*c; a zero side gives (0,c); inherits rank | [rank_nullity](../methods/spaces.md#rank_nullity) |
+| solve_general | I matrix and I right side to Q vectors and C nullity, or Inconsistent | r,c > 0; b r; work r*(c+1); particular c; out v*c on consistent input | [solve_general](../methods/spaces.md#solve_general) |
+| least_squares_exact | I matrix and I right side to Q vector | r,c > 0; full column rank; b r; gram c*c+c in I; work c*(c+2) in Z; out c; Gram matrix and right side must fit I | [least_squares_exact](../methods/spaces.md#least_squares_exact) |
+| residual_exact | I matrix, I right side and Q solution to Q residual and Q squared norm | r,c >= 0; b r; x c; out r; no work buffer | [residual_exact](../methods/spaces.md#residual_exact) |
+| projection_matrix | I to Q matrix | r,c > 0; full column rank; gram c*c in I; work 3*c*c+r*c in Q; out r*r; Gram matrix must fit I | [projection_matrix](../methods/spaces.md#projection_matrix) |
+
+### Independent value expectations
+
+Test identifiers without a file prefix are in `tests/sverif.rs`.
+The oracle in fresh-point and fixture tests is generated outside the crate.
+A hand-value test uses a stated small exact example. A property test uses an
+algebraic identity. Neither one is a fresh oracle replay.
+
+| function | independent value evidence | exact remaining value gap |
+|---|---|---|
+| determinant | determinant_fresh_points; determinant_transpose_scale_swap_and_rank_properties | exact i128::MAX result absent; see D3.15 |
+| solve | solve_fresh_points | none for the audited exact comparisons |
+| adjugate | adjugate_and_characteristic_polynomial_fresh_points | large entries can use early_overflow_ok; not a complete success assertion |
+| rank | rank_rref_fresh_points | large entries can use early_overflow_ok |
+| rref | rank_rref_fresh_points | large entries can use early_overflow_ok; strict F3 regression remains open |
+| characteristic_polynomial | adjugate_and_characteristic_polynomial_fresh_points | large entries can use early_overflow_ok |
+| inverse | inverse_and_matrix_helpers_fresh_points | inverse-of-inverse property missing |
+| inverse_with_determinant | doctest in src/inverse.rs; tests/spaces.rs::inverse_hand_values | no fresh combined inverse and determinant replay |
+| matrix_power | matrix_power_edges; tests/spaces.rs::matrix_power_values | no fresh oracle powers 0 through 12 |
+| trace | inverse_and_matrix_helpers_fresh_points | none for the audited exact comparisons |
+| transpose | inverse_and_matrix_helpers_fresh_points | none for the audited exact comparisons |
+| multiply | multiply_zero_dimensions_and_length_errors; tests/spaces.rs::small_helpers | no fresh oracle product replay |
+| identity | matrix_power_edges; tests/spaces.rs::small_helpers | no fresh oracle identity replay |
+| is_symmetric | inverse_and_matrix_helpers_fresh_points | none for the audited exact comparisons |
+| is_positive_definite_exact | inverse_and_matrix_helpers_fresh_points | source citation gap remains |
+| nullspace | properties_spaces; tests/spaces.rs::nullspace_fixtures_rank_and_orthogonality | full fresh basis replay missing |
+| nullspace_integer | tests/spaces.rs::nullspace_hand_values_and_integer_form | no gcd assertion for every returned fixture vector |
+| column_space | tests/spaces.rs::column_and_row_space_hand_values | no fresh oracle basis replay |
+| row_space | tests/spaces.rs::column_and_row_space_hand_values | no fresh oracle basis replay |
+| rank_nullity | properties_spaces; tests/spaces.rs::nullspace_fixtures_rank_and_orthogonality | full fresh spaces replay missing |
+| solve_general | tests/spaces.rs::solve_general_hand_values | no fresh consistent and inconsistent replay |
+| least_squares_exact | tests/spaces.rs::least_squares_fixtures | no fresh replay or alternative-solution squared-norm comparison |
+| residual_exact | tests/spaces.rs::least_squares_hand_values_and_residual | no fresh residual and squared-norm replay |
+| projection_matrix | tests/spaces.rs::projection_matrix_is_idempotent | no fresh combined symmetry, idempotence and P*A=A test |
+
+### Reachable errors and independent error expectations
+
+`S` names `tests/sverif.rs::public_function_shape_and_length_error_audit`.
+For each of the 24 functions, it calls empty buffers at dimension 1 and at
+`usize::MAX`. It independently expects `Length` and shape `Overflow`, respectively.
+These are strict variant checks. It does not obtain an expectation from the crate.
+The four F8 helpers also have exact error checks in
+`helper_dimension_overflows_are_errors`. Their `Overflow.function` is `inverse`,
+as in the existing implementation. The doc regression first failed on the base
+comment for trace, then passed after all four comments were corrected.
+
+Each error below is a reachable variant. No other variant is promised by that row.
+A test for a variant is not proof of each site that can return that variant.
+`GAP` marks an exact unresolved error-test gap, not an allowed substitute result.
+All functions have `Length` and `Overflow` via S. The table names additional
+variants and error inheritance, even where spec/inverse.yaml and spec/spaces.yaml
+use a single range_note for several functions.
+
+| function | Length evidence | Overflow evidence and exact gaps | other reachable errors and evidence |
+|---|---|---|---|
+| determinant | S; length_errors_for_work_and_out_slices | S; determinant_at_the_i128_boundary rejects 2^127 | none |
+| solve | S; length_errors_for_work_and_out_slices | S; GAP: no dedicated arithmetic Overflow variant assertion in SVERIF for solve | Singular: singular_and_rank_deficient_errors |
+| adjugate | S; length_errors_for_work_and_out_slices | S; GAP: no dedicated overflowing cofactor assertion in SVERIF | none |
+| rank | S; length_errors_for_work_and_out_slices_2 | S; GAP: no dedicated out-of-i128 minor assertion in SVERIF | none |
+| rref | S; length_errors_for_work_and_out_slices_2 | S; GAP: no active strict arithmetic Overflow assertion in SVERIF; ignored F3 expects success and is not evidence | none |
+| characteristic_polynomial | S; length_errors_for_work_and_out_slices_2 | S; GAP: no dedicated arithmetic coefficient Overflow assertion in SVERIF | none |
+| inverse | S; tests/spaces.rs::inverse_input_rules | S; GAP: no dedicated rational-operation Overflow assertion | InvalidInput: tests/spaces.rs::inverse_input_rules; Singular: singular_and_rank_deficient_errors |
+| inverse_with_determinant | S; GAP: det_work Length path not directly tested | S; GAP: determinant Overflow after a successful inverse not directly tested | inherits inverse and determinant in that order; GAP: no direct InvalidInput or Singular assertion for this wrapper |
+| matrix_power | S; tests/spaces.rs::matrix_power_values | S; tests/spaces.rs::matrix_power_values rejects diagonal 2 to power 200 | InvalidInput: empty_matrix_cases; Singular: matrix_power_edges |
+| trace | S | S; checked-sum Overflow is defensive and cannot occur for a valid stored i64 square matrix | none |
+| transpose | S | S; only shape overflow is reachable for validated buffers | none |
+| multiply | S; multiply_zero_dimensions_and_length_errors | S; GAP: no strict sum Overflow assertion for three i64::MAX products | none |
+| identity | S | S; only shape overflow is reachable for validated buffers | none |
+| is_symmetric | S | S; only shape overflow is reachable for validated input | none |
+| is_positive_definite_exact | S; tests/spaces.rs::positive_definite_hand_values_and_fixtures | S; GAP: no dedicated elimination Overflow assertion | InvalidInput: tests/spaces.rs::positive_definite_hand_values_and_fixtures |
+| nullspace | S; tests/spaces.rs::nullspace_input_rules | S; GAP: no dedicated rational-operation or negation Overflow assertion | InvalidInput: tests/spaces.rs::nullspace_input_rules |
+| nullspace_integer | S | S; GAP: no dedicated LCM or scaled-entry Overflow assertion | inherits nullspace variants; GAP: no direct InvalidInput assertion for this wrapper |
+| column_space | S | S; GAP: no dedicated inherited rref arithmetic Overflow assertion | inherits nullspace variants; GAP: no direct InvalidInput assertion |
+| row_space | S | S; GAP: no dedicated inherited rref arithmetic Overflow assertion | inherits nullspace variants; GAP: no direct InvalidInput assertion |
+| rank_nullity | S | S; GAP: no dedicated inherited rank arithmetic Overflow assertion | inherits rank; no InvalidInput for zero sides |
+| solve_general | S; tests/spaces.rs::solve_general_hand_values checks b | S; GAP: no dedicated augmented-reduction Overflow assertion | InvalidInput: tests/spaces.rs::solve_general_hand_values; inconsistency is a successful enum result, not Singular |
+| least_squares_exact | S; tests/spaces.rs::least_squares_hand_values_and_residual checks b | S; GAP: no dedicated i64 Gram narrowing or solve arithmetic Overflow assertion | InvalidInput: tests/spaces.rs::least_squares_hand_values_and_residual; RankDeficient: singular_and_rank_deficient_errors; solve Singular is converted |
+| residual_exact | S | S; GAP: no dedicated residual product or squared-norm Overflow assertion | none; zero sides are valid |
+| projection_matrix | S | S; GAP: no dedicated i64 Gram narrowing or fraction-product Overflow assertion | RankDeficient: singular_and_rank_deficient_errors; GAP: no direct InvalidInput assertion; inverse Singular is converted |
+
+Buffer-site gap: S proves one Length path per function. Except where separate
+buffer tests are named, it does not prove every wrong input, short work, or short
+output buffer path. In particular, transpose, multiply, identity, is_symmetric,
+nullspace_integer, column_space, row_space, rank_nullity, solve_general,
+least_squares_exact, residual_exact and projection_matrix lack a complete
+per-buffer boundary matrix in SVERIF. This remains F7 verification work.
+The same limit applies to inverse_with_determinant and matrix_power.
+Shape evidence does not establish coverage of every overflowing size expression.
+
+The shared inverse range_note lists InvalidInput and Singular only for the
+functions that can return them. The shared spaces range_note lists InvalidInput
+only for the nonempty-matrix functions and RankDeficient only for fitting and
+projection. No function returns Write in release 0.1. Neither Write nor a
+Singular converted to RankDeficient is an unresolved reachable error in this audit.
