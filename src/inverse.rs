@@ -3,6 +3,9 @@
 //! All results are exact fractions ([`Fraction`]). There are no floating-point forms and no
 //! uncertainty forms: the gain of this crate is the exact result. Each function takes the work
 //! memory from the caller. Units: matrices are stored row by row; entries have no unit.
+//! Dimensions and buffer lengths count items in `usize`. Input entries span `i64::MIN..=i64::MAX`.
+//! Integer outputs and fraction numerators span `i128::MIN..=i128::MAX`; reduced fraction
+//! denominators span `1..=i128::MAX`. See each function for shape and buffer limits.
 
 use crate::Error;
 use crate::determinant::determinant;
@@ -56,10 +59,14 @@ pub(crate) fn mul_ratio(
 /// The exact inverse of the `n` by `n` integer matrix `a`, from the reduced row echelon form
 /// of `[A | I]`. `work` holds at least `2 * n * n` items and `out` at least `n * n`.
 ///
+/// # Range and units
+/// `n` is positive; `n * n` and `2 * n * n` must fit in `usize`.
+/// Entries have no unit. Dimensions and buffer lengths count items; see the module limits.
+///
 /// # Errors
 /// [`Error::InvalidInput`] when `n` is 0. [`Error::Length`] for a wrong length of `a`, `work` or
 /// `out`. [`Error::Singular`] when a pivot is missing. [`Error::Overflow`] when a value does not
-/// fit in `i128`. On error `out` has no meaning.
+/// fit in `i128` or a shape or buffer size does not fit in `usize`. On error `out` has no meaning.
 ///
 /// # Arithmetic
 ///
@@ -124,8 +131,14 @@ pub fn inverse(
 /// The inverse and the determinant of `a`. `det_work` holds at least `n * n` items; the rest as
 /// in [`inverse`].
 ///
+/// # Range and units
+/// The valid range and units are those of [`inverse`] and [`determinant`].
+/// Entries have no unit. Dimensions and buffer lengths count items; see the module limits.
+///
 /// # Errors
-/// As [`inverse`].
+/// Errors from [`inverse`] and [`determinant`], in that order. This includes
+/// [`Error::Length`] for a short `det_work` and [`Error::Overflow`] in the determinant.
+/// The inverse can already be in `out` when the determinant fails.
 ///
 /// # Arithmetic
 ///
@@ -156,10 +169,14 @@ pub fn inverse_with_determinant(
 /// The matrix `a` to the integer power `power`, by repeated squaring; a negative power uses the
 /// inverse. `work` holds at least `5 * n * n` items, `out` at least `n * n`.
 ///
+/// # Range and units
+/// `n` is positive; `5 * n * n` must fit in `usize`. `power` spans `i64::MIN..=i64::MAX`.
+/// Entries have no unit. Dimensions and buffer lengths count items; see the module limits.
+///
 /// # Errors
 /// [`Error::InvalidInput`] when `n` is 0. [`Error::Length`] for wrong lengths.
 /// [`Error::Singular`] for a negative power of a singular matrix. [`Error::Overflow`] when a
-/// value does not fit in `i128`.
+/// value does not fit in `i128` or a shape or buffer size does not fit in `usize`.
 ///
 /// # Arithmetic
 ///
@@ -229,8 +246,13 @@ pub fn matrix_power(
 
 /// The trace of the `n` by `n` matrix `a`.
 ///
+/// # Range and units
+/// `n` can be zero; `n * n` must fit in `usize`. The empty trace is 0.
+/// Entries have no unit. Dimensions and buffer lengths count items; see the module limits.
+///
 /// # Errors
 /// [`Error::Length`] when `a` has not `n * n` items.
+/// [`Error::Overflow`] when `n * n` does not fit in `usize`.
 ///
 /// # Arithmetic
 ///
@@ -259,8 +281,13 @@ pub fn trace(a: &[i64], n: usize) -> Result<i128, Error> {
 
 /// The transpose of the `rows` by `columns` matrix `a` into `out` (`columns` by `rows`).
 ///
+/// # Range and units
+/// Dimensions can be zero; `rows * columns` must fit in `usize`. Entries remain `i64`.
+/// Entries have no unit. Dimensions and buffer lengths count items; see the module limits.
+///
 /// # Errors
 /// [`Error::Length`] for wrong lengths.
+/// [`Error::Overflow`] when `rows * columns` does not fit in `usize`.
 ///
 /// # Arithmetic
 ///
@@ -293,8 +320,13 @@ pub fn transpose(a: &[i64], rows: usize, columns: usize, out: &mut [i64]) -> Res
 
 /// The product of the `r` by `k` matrix `a` and the `k` by `c` matrix `b` into `out`.
 ///
+/// # Range and units
+/// Dimensions can be zero; `r * k`, `k * c` and `r * c` must fit in `usize`.
+/// Entries have no unit. Dimensions and buffer lengths count items; see the module limits.
+///
 /// # Errors
-/// [`Error::Length`] for wrong lengths, [`Error::Overflow`] when a value does not fit in `i128`.
+/// [`Error::Length`] for wrong lengths. [`Error::Overflow`] when a shape product does not
+/// fit in `usize` or an accumulated sum does not fit in `i128`.
 ///
 /// # Arithmetic
 ///
@@ -346,8 +378,13 @@ pub fn multiply(
 
 /// The `n` by `n` identity matrix into `out`.
 ///
+/// # Range and units
+/// `n` can be zero; `n * n` must fit in `usize`. Output entries are 0 or 1.
+/// Entries have no unit. Dimensions and buffer lengths count items; see the module limits.
+///
 /// # Errors
 /// [`Error::Length`] when `out` has fewer than `n * n` items.
+/// [`Error::Overflow`] when `n * n` does not fit in `usize`.
 ///
 /// # Arithmetic
 ///
@@ -376,8 +413,13 @@ pub fn identity(n: usize, out: &mut [i64]) -> Result<(), Error> {
 
 /// Whether the `n` by `n` matrix `a` equals its transpose.
 ///
+/// # Range and units
+/// `n` can be zero; `n * n` must fit in `usize`. The empty matrix is symmetric.
+/// Entries have no unit. Dimensions and buffer lengths count items; see the module limits.
+///
 /// # Errors
 /// [`Error::Length`] when `a` has not `n * n` items.
+/// [`Error::Overflow`] when `n * n` does not fit in `usize`.
 ///
 /// # Arithmetic
 ///
@@ -402,9 +444,14 @@ pub fn is_symmetric(a: &[i64], n: usize) -> Result<bool, Error> {
 /// Whether `a` is symmetric positive definite, exactly: elimination without row exchange, with
 /// all pivots above 0 (equal to Sylvester's criterion). `work` holds at least `n * n` items.
 ///
+/// # Range and units
+/// `n` is positive; `n * n` must fit in `usize`. The output is a Boolean.
+/// Entries have no unit. Dimensions and buffer lengths count items; see the module limits.
+///
 /// # Errors
 /// [`Error::InvalidInput`] when `n` is 0. [`Error::Length`] for wrong lengths.
-/// [`Error::Overflow`] when a value does not fit in `i128`.
+/// [`Error::Overflow`] when `n * n` does not fit in `usize` or an exact fraction operation
+/// does not fit in `i128`.
 ///
 /// # Arithmetic
 ///
