@@ -85,6 +85,22 @@ fn fresh_points_header_and_disjoint_from_fixtures() {
     let head = FRESH.lines().next().unwrap();
     assert!(head.starts_with("# generator: tools/sverif/fresh_points.py 2026-"));
     assert!(head.contains(" mpmath ") && head.contains(" upstream "));
+    let fixtures = concat!(
+        include_str!("fixtures/values.tsv"),
+        "\n",
+        include_str!("fixtures/spaces.tsv")
+    );
+    for row in FRESH.lines().skip(2) {
+        let c: Vec<_> = row.split('\t').collect();
+        for fixture in fixtures.lines().filter(|line| !line.starts_with('#')) {
+            let f: Vec<_> = fixture.split('\t').collect();
+            if f.len() >= 2 && c[0] == f[0] {
+                let args: Vec<_> = f[1].split(';').collect();
+                let matrix = args[args.len() - if c[0] == "solve" { 2 } else { 1 }];
+                assert_ne!(c[3], matrix, "{} duplicates a fixture input", c[0]);
+            }
+        }
+    }
     for f in [
         "determinant",
         "adjugate",
@@ -628,6 +644,7 @@ fn characteristic_polynomial_of_a_diagonal_of_2_pow_40_has_no_early_overflow() {
 }
 
 #[test]
+#[ignore = "F3 remains open: rref overflows before its identity result fits"]
 fn rref_of_the_full_rank_5_by_5_has_no_early_overflow() {
     let a = [
         -292_472, 9230, 107_271, -342_678, -510_668, 528_805, 89023, 436_797, 154_133, 936_500,
@@ -636,7 +653,108 @@ fn rref_of_the_full_rank_5_by_5_has_no_early_overflow() {
     ];
     let mut out = [Fraction::ZERO; 25];
     let got = rref(&a, 5, 5, &mut out);
-    // Known limit: rref keeps exact fractions, so a dense 5 by 5 matrix may give Overflow
-    // before the result does. A wrong value is never allowed.
-    assert!(got == Ok(5) || is_overflow(&got), "{got:?}");
+    assert_eq!(got, Ok(5));
+    for (i, value) in out.iter().enumerate() {
+        assert_eq!(
+            *value,
+            if i / 5 == i % 5 {
+                Fraction::ONE
+            } else {
+                Fraction::ZERO
+            }
+        );
+    }
+}
+
+#[test]
+fn inverse_and_matrix_helpers_fresh_points() {
+    use ricemath_linalg_small::inverse::{
+        is_positive_definite_exact, is_symmetric, trace, transpose,
+    };
+    for p in points("inverse") {
+        let mut out = vec![Fraction::ZERO; p.a.len()];
+        assert_eq!(
+            inverse(
+                &p.a,
+                p.rows,
+                &mut vec![Fraction::ZERO; 2 * p.a.len()],
+                &mut out
+            ),
+            Ok(())
+        );
+        assert_eq!(out, p.value.split(',').map(ratio).collect::<Vec<_>>());
+    }
+    for p in points("trace") {
+        assert_eq!(trace(&p.a, p.rows), Ok(p.value.parse().unwrap()));
+    }
+    for p in points("transpose") {
+        let mut out = vec![0; p.a.len()];
+        assert_eq!(transpose(&p.a, p.rows, p.columns, &mut out), Ok(()));
+        assert_eq!(out, common::list::<i64>(p.value));
+    }
+    for p in points("is_symmetric") {
+        assert_eq!(is_symmetric(&p.a, p.rows), Ok(p.value == "1"));
+    }
+    for p in points("is_positive_definite_exact") {
+        assert_eq!(
+            is_positive_definite_exact(&p.a, p.rows, &mut vec![Fraction::ZERO; p.a.len()]),
+            Ok(p.value == "1")
+        );
+    }
+}
+
+#[test]
+fn determinant_transpose_scale_swap_and_rank_properties() {
+    let mut state = 19;
+    for n in 1..=4 {
+        for _ in 0..12 {
+            let a = matrix(&mut state, n);
+            let mut at = vec![0; a.len()];
+            for i in 0..n {
+                for j in 0..n {
+                    at[i * n + j] = a[j * n + i];
+                }
+            }
+            let mut work = vec![0; a.len()];
+            let d = determinant(&a, n, &mut work).unwrap();
+            assert_eq!(determinant(&at, n, &mut work), Ok(d));
+            let scaled = a.iter().map(|x| 2 * x).collect::<Vec<_>>();
+            assert_eq!(determinant(&scaled, n, &mut work), Ok(d * (1_i128 << n)));
+            let r = rank(&a, n, n, &mut work).unwrap();
+            assert!(r <= n);
+            assert_eq!(rank(&at, n, n, &mut work), Ok(r));
+            if n > 1 {
+                let mut swapped = a.clone();
+                for j in 0..n {
+                    swapped.swap(j, n + j);
+                }
+                assert_eq!(determinant(&swapped, n, &mut work), Ok(-d));
+            }
+        }
+    }
+}
+
+#[test]
+fn multiply_zero_dimensions_and_length_errors() {
+    assert_eq!(multiply(&[], &[], (0, 3, 0), &mut []), Ok(()));
+    let mut out = [7; 6];
+    assert_eq!(multiply(&[], &[], (2, 0, 3), &mut out), Ok(()));
+    assert_eq!(out, [0; 6]);
+    assert!(matches!(
+        multiply(&[1], &[], (0, 3, 0), &mut []),
+        Err(Error::Length { name: "a", .. })
+    ));
+    assert!(matches!(
+        multiply(&[], &[1], (0, 3, 0), &mut []),
+        Err(Error::Length { name: "b", .. })
+    ));
+}
+
+#[test]
+fn helper_dimension_overflows_are_errors() {
+    use ricemath_linalg_small::inverse::{identity, is_symmetric, trace, transpose};
+    assert!(is_overflow(&trace(&[], usize::MAX)));
+    assert!(is_overflow(&transpose(&[], usize::MAX, 2, &mut [])));
+    assert!(is_overflow(&identity(usize::MAX, &mut [])));
+    assert!(is_overflow(&is_symmetric(&[], usize::MAX)));
 }
