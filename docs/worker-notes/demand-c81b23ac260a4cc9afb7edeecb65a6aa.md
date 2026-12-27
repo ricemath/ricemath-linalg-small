@@ -1,0 +1,1 @@
+Plan: rewrite install section of python/README.md: pip install pyrmathlinalgsmall block first, one sentence about fewer functions, keep source build as second part, add Rust test under tests/ reading the page.
