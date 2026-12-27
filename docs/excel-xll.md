@@ -6,7 +6,7 @@ The XLL is an Excel add-in for 64-bit Excel for Windows. It does exact arithmeti
 
 ## Install
 
-These steps are for the owner of the PC. The add-in is never signed (owner decision D55). It is not published. Build it from the repository (see Build).
+Do these steps by hand on your computer. The add-in is never code-signed. It is not published. Build it from the repository (see Build).
 
 1. Copy `ricemath_linalgsmall.xll` to a trusted folder.
 2. Right-click the file. Choose Properties. Tick **Unblock** and press OK. Do this before you add the file.
@@ -264,19 +264,11 @@ A numerator or a denominator above 2^53 gives `#NUM!`. Invalid input gives `#NUM
 
 ## Build
 
-The gate builds the XLL. Run `tools/gate.sh`. The output is `target/xll/ricemath_linalgsmall.xll`. It needs mingw-w64, the Rust target `x86_64-pc-windows-gnu`, and wine.
+The build steps are in the Technical notes. The output is `target/xll/ricemath_linalgsmall.xll`. It needs mingw-w64, the Rust target `x86_64-pc-windows-gnu`, and wine.
 
 ## The declarations
 
 The Excel C API declarations in `excel-xll/src/xll_abi.h` are our own text, written from the public reference. No Microsoft SDK file is in the tree, and none is fetched. The size checks in the source pin the layout of the types.
-
-## Lint and tests
-
-- The C code builds with `-Wall -Wextra -Wpedantic -Werror` and more flags (see `tools/gate.sh`).
-- `clang-tidy` and `cppcheck` check `excel-xll/src/xll.c` and `excel-xll/tests/harness.c`.
-- The harness plays the Excel host. It runs under wine in the prefix `target/xll/wine`. The DLL overrides are `WINEDLLOVERRIDES="mscoree,mshtml="`.
-- A lint exception is written as `// NOLINT(<check>): <reason>`.
-- The harness replays every fixture row and checks this document: it names every Excel id, and the example below equals the XLL output.
 
 ## Example
 
@@ -293,6 +285,20 @@ LINALGSMALL.DETERMINANT({1.5,0;0,1}, 2) = #NUM!
 ## Release notes
 
 The [change log](https://github.com/ricemath/ricemath-linalg-small/blob/main/CHANGELOG.md) lists what is new in each version.
+
+## Technical notes
+
+### Build
+
+The gate builds the XLL. Run `tools/gate.sh`.
+
+### Lint and tests
+
+- The C code builds with `-Wall -Wextra -Wpedantic -Werror` and more flags (see `tools/gate.sh`).
+- `clang-tidy` and `cppcheck` check `excel-xll/src/xll.c` and `excel-xll/tests/harness.c`.
+- The harness plays the Excel host. It runs under wine in the prefix `target/xll/wine`. The DLL overrides are `WINEDLLOVERRIDES="mscoree,mshtml="`.
+- A lint exception is written as `// NOLINT(<check>): <reason>`.
+- The harness replays every fixture row and checks this document: it names every Excel id, and the example below equals the XLL output.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

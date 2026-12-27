@@ -9,9 +9,7 @@ Nothing is published yet.
 
 ## Build and install
 
-From the repository root, run `tools/gate.sh`.
-The gate builds the wasm file and checks the package.
-It needs the installed Rust target `wasm32-unknown-unknown`, Node and `tsc`.
+The build needs the installed Rust target `wasm32-unknown-unknown`, Node and `tsc`.
 To install the local package, run `npm install ./wasm/js` from this repository.
 The package includes the ES module, TypeScript types, wasm file and both licences.
 
@@ -479,6 +477,11 @@ MIT OR Apache-2.0. See `LICENSE-MIT` and `LICENSE-APACHE`.
 ## Release notes
 
 The [change log](https://github.com/ricemath/ricemath-linalg-small/blob/main/CHANGELOG.md) lists what is new in each version.
+
+## Technical notes
+
+From the repository root, run `tools/gate.sh`.
+The gate builds the wasm file and checks the package.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

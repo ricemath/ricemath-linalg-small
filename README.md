@@ -65,18 +65,14 @@ buffer sizes, errors and a complete build and link example.
 
 The JavaScript and TypeScript package is in `wasm/js/`, as `@ricemath/linalg-small`.
 See [the package guide](wasm/js/README.md) for setup, all six functions and errors.
-The gate builds the wasm file and replays the fixtures under Node.
 
 - [Excel add-in](docs/excel.md)
 
 The Python package is in `python/`, as `pyrmathlinalgsmall`.
 See [the Python guide](python/README.md) for all six functions and errors.
-The gate builds an offline wheel and replays the fixtures from that wheel.
 
 The Java package is in `java/`, as `com.ricemath.linalgsmall`.
 See [the Java guide](java/README.md) for setup, all six functions and errors.
-The gate needs JDK 22 or later (`javac`, `java`, and `javadoc`).
-It compiles with all warnings as errors and replays the fixtures with four threads.
 
 A pure Go port of every function is in `go/` (package `linalgsmall`, standard library only); see [the Go guide](go/README.md).
 
@@ -85,11 +81,9 @@ A pure Go port of every function is in `go/` (package `linalgsmall`, standard li
 
 The Fortran module is in `fortran/`, as `ricemath_linalg_small`.
 See [the Fortran guide](fortran/README.md) for all six functions and errors.
-The gate requires gfortran and fpm. It builds the module and replays the fixtures.
 
 The COBOL binding is in `cobol/` (GnuCOBOL 3 or later, copybooks and `CALL`).
 See [the COBOL guide](cobol/README.md) for all six functions and errors.
-The gate requires `cobc`. It builds the binding and replays the fixtures.
 
 A native Ada 2022 port of every function is in `ada/` (crate `ricemath_linalg_small`); see [docs/ada.md](docs/ada.md).
 
@@ -98,6 +92,19 @@ The Perl dist is in `perl/`, as `Math::RiceMath::LinalgSmall`. See [docs/perl.md
 ## Release notes
 
 The [change log](https://github.com/ricemath/ricemath-linalg-small/blob/main/CHANGELOG.md) lists what is new in each version.
+
+## Technical notes
+
+**JavaScript and TypeScript.** The gate builds the wasm file and replays the fixtures under Node.
+
+**Python.** The gate builds an offline wheel and replays the fixtures from that wheel.
+
+**Java.** The gate needs JDK 22 or later (`javac`, `java`, and `javadoc`).
+It compiles with all warnings as errors and replays the fixtures with four threads.
+
+**Fortran.** The gate requires gfortran and fpm. It builds the module and replays the fixtures.
+
+**COBOL.** The gate requires `cobc`. It builds the binding and replays the fixtures.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

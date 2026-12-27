@@ -53,12 +53,12 @@ void describe("docs/excel.md", () => {
     }
   });
 
-  void it("has its sections, marks owner steps and has no TODO", () => {
+  void it("has its sections, marks the steps to do by hand and has no TODO", () => {
     const headings = ["Functions", "Errors", "Build and sideload", "Lint and tests", "Example"];
     for (const heading of headings) {
       assert.match(DOC, new RegExp(`^#+ ${heading}`, "mu"), heading);
     }
-    assert.match(DOC, /owner steps/u);
+    assert.match(DOC, /Do these steps by hand/u);
     assert.ok(!DOC.includes("TODO"));
   });
 });

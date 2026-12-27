@@ -48,8 +48,6 @@ pkg load ricemath-linalgsmall
 mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_linalg_small_capi.a -output ricemath_linalgsmall_mex
 ```
 
-The gate does not run this step, because it has no MATLAB licence. The owner runs `checkcode` on the files by hand.
-
 ## Quick start
 
 The script `matlab/examples/example.m` has five calls and one error. The error uses the form with two outputs:
@@ -771,7 +769,9 @@ Run `help ricemath.linalgsmall.determinant` for the text of one function. The [f
 
 ## Technical notes
 
-**Lint and tests.** The gate runs these steps for the MATLAB files:
+### Lint and tests
+
+The gate runs these steps for the MATLAB files:
 
 - `miss_hit` (`mh_style`, `mh_lint`, `mh_metric --ci`) on `matlab/`.
 - The C lint of the MEX gateway `matlab/src/mex_core.c`.
