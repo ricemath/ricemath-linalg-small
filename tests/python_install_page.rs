@@ -1,5 +1,5 @@
-// Reads python/README.md and checks the install section: the PyPI install line comes first,
-// the page does not say the package is unpublished, and the source build is kept as a second part.
+//! Reads python/README.md and checks the install section: the PyPI install line comes first,
+//! the page does not say the package is unpublished, and the source build is kept as a second part.
 
 use std::fs;
 use std::path::Path;
