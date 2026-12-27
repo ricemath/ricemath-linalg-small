@@ -9,7 +9,7 @@ No float tolerance or external upstream source applies.
 
 ## Grade: B
 
-Recheck 2: F3 is closed (all 51 tests of `cargo test --offline --test sverif` pass, none ignored; the base commit is 08d089bcdb921650c352f247e4b6713d8a2735a9). The lowest open grade is B (F7, F9). Statements D2.14, D2.16-D2.19, D3.15, D4.5, D5.14 and D5.20 are now yes. Still SKIPPED: D2.11, D3.2 and D3.7 (part), D4.3 and D4.8 (part), D4.9 and D4.11-D4.16 (no named test found), D5.3, D5.6, D5.17 (all-variant mapping). Tools: mpmath 1.3.0 imports with `python3 -I`.
+Recheck 2: F3 is closed (all 51 tests of `cargo test --offline --test sverif` pass, none ignored; the base commit is 08d089bcdb921650c352f247e4b6713d8a2735a9). The lowest open grade is B (F7). Statements D2.14, D2.16-D2.19, D3.15, D4.5, D5.14 and D5.20 are now yes. Still SKIPPED: D2.11, D3.2 and D3.7 (part), D4.3 and D4.8 (part), D4.9 and D4.11-D4.16 (no named test found), D5.3, D5.6, D5.17 (all-variant mapping). Tools: mpmath 1.3.0 imports with `python3 -I`.
 
 ## Findings
 
@@ -23,7 +23,7 @@ Recheck 2: F3 is closed (all 51 tests of `cargo test --offline --test sverif` pa
 | F6 | B | closed | changelog_names_all_24_functions and specs_have_no_ratio_and_error_write_doc_says_unreturned pass. All 18 inverse/spaces functions now have exact-integer/no-float docs. |
 | F7 | B | open | Remaining SKIPPED: D2.11, D4.9, D4.11-D4.16, D5.3, D5.6, D5.17, and the sizes up to 7 in D3.2, D3.7, D4.3, D4.8. Fresh spaces points, powers 0 to 12, i128::MAX and binding fresh agreement are closed. |
 | F8 | B | closed | D6.6: all four helper error docs now name shape Overflow in usize. `helper_dimension_overflows_are_errors` and `helper_error_docs_include_shape_overflow` pass. No arithmetic or signature changed. |
-| F9 | B | open | Local-TMPDIR gate exits 1: current package believes it is in a workspace when it is not; final line FAILED: tests of the unpacked package. The same limitation was recorded before this recheck. |
+| F9 | B | closed | `mkdir -p target/sverif-tmp target/sverif-cache && TMPDIR="$PWD/target/sverif-tmp" XDG_CACHE_HOME="$PWD/target/sverif-cache" bash tools/gate.sh` exits 0; last line `GATE GREEN`. |
 
 `cargo test --offline --test sverif`: 32 passed, 0 failed, 1 ignored after the documentation audit.
 The one ignored test names F3 and asserts both rank and identity; it no longer accepts Overflow.
