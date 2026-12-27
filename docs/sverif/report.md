@@ -33,6 +33,28 @@ The one ignored test names F3 and asserts both rank and identity; it no longer a
 `cargo test --offline --doc`: 25 passed. Wheel tests: 16 passed. Node gate tests: 14 passed.
 Remaining SKIPPED reasons below distinguish untested coverage from unavailable tools.
 
+## Historical baseline output
+
+The following output is from the first check, before the fix rows. Current results are above.
+
+Output of `cargo test --offline --test sverif -- --ignored` (5 tests fail, as the findings say):
+
+```
+test f1_determinant_of_a_diagonal_of_2_pow_40 ... FAILED
+  left: Err(Overflow { function: "determinant" })  right: Ok(1329227995784915872903807060280344576)
+test f1_determinant_of_a_diagonal_at_the_range_end ... FAILED
+  left: Err(Overflow { function: "determinant" })  right: Ok(85070591730234615865843651857942052864)
+test f1_determinant_overflows_before_the_result_does ... FAILED
+  left: Err(Overflow { function: "determinant" })  right: Ok(96118825170317280057137916821)
+test f2_solve_overflows_before_the_result_does ... FAILED
+  left: Err(Overflow { function: "solve" })  right: Ok(1775680613679157504918945417408375243)
+test f3_rank_overflows_for_a_full_rank_5_by_5 ... FAILED
+  left: Err(Overflow { function: "rank" })  right: Ok(5)
+test result: FAILED. 0 passed; 5 failed; 0 ignored; 0 measured; 16 filtered out
+```
+
+Without `--ignored`: 16 passed, 0 failed, 5 ignored.
+
 ## Statements
 
 | id | result | evidence |
