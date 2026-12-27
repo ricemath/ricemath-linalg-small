@@ -19,6 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "oracle"))
 oracle = importlib.import_module("gen_fixtures")  # the module only defines functions
+spaces = importlib.import_module("gen_spaces")
 
 OUT = ROOT / "tests" / "sverif" / "generated" / "fresh_points.tsv"
 I128 = 2**127
@@ -114,6 +115,18 @@ def square_rows(sink: Sink, a: list[int], n: int, rng: Lcg) -> None:
         if all(fits(x) for x in coeffs):
             sink.add(("characteristic_polynomial", n, n, a, [], "", coeffs))
     rect_rows(sink, a, n, n)
+    if n <= 4 and max(abs(x) for x in a) <= 100:
+        inv = spaces.inverse(m)
+        if inv is not None:
+            sink.add(("inverse", n, n, a, [], "", [str(x) for row in inv for x in row]))
+        sink.add(("trace", n, n, a, [], "", sum(m[i][i] for i in range(n))))
+        transposed = [m[j][i] for i in range(n) for j in range(n)]
+        sink.add(("transpose", n, n, a, [], "", transposed))
+        sink.add(("is_symmetric", n, n, a, [], "", int(a == transposed)))
+        positive = a == transposed and all(
+            oracle.leibniz([row[:k] for row in m[:k]]) > 0 for k in range(1, n + 1)
+        )
+        sink.add(("is_positive_definite_exact", n, n, a, [], "", int(positive)))
     b = [rng.randint(-50, 50) for _ in range(n)]
     if d != 0:
         full, _ = oracle.reduce_rows([[*r, x] for r, x in zip(m, b, strict=True)])

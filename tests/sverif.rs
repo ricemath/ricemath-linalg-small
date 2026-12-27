@@ -649,3 +649,87 @@ fn rref_of_the_full_rank_5_by_5_has_no_early_overflow() {
         );
     }
 }
+
+#[test]
+fn inverse_and_matrix_helpers_fresh_points() {
+    use ricemath_linalg_small::inverse::{
+        is_positive_definite_exact, is_symmetric, trace, transpose,
+    };
+    for p in points("inverse") {
+        let mut out = vec![Fraction::ZERO; p.a.len()];
+        assert_eq!(
+            inverse(
+                &p.a,
+                p.rows,
+                &mut vec![Fraction::ZERO; 2 * p.a.len()],
+                &mut out
+            ),
+            Ok(())
+        );
+        assert_eq!(out, p.value.split(',').map(ratio).collect::<Vec<_>>());
+    }
+    for p in points("trace") {
+        assert_eq!(trace(&p.a, p.rows), Ok(p.value.parse().unwrap()));
+    }
+    for p in points("transpose") {
+        let mut out = vec![0; p.a.len()];
+        assert_eq!(transpose(&p.a, p.rows, p.columns, &mut out), Ok(()));
+        assert_eq!(out, common::list::<i64>(p.value));
+    }
+    for p in points("is_symmetric") {
+        assert_eq!(is_symmetric(&p.a, p.rows), Ok(p.value == "1"));
+    }
+    for p in points("is_positive_definite_exact") {
+        assert_eq!(
+            is_positive_definite_exact(&p.a, p.rows, &mut vec![0; p.a.len()]),
+            Ok(p.value == "1")
+        );
+    }
+}
+
+#[test]
+fn determinant_transpose_scale_swap_and_rank_properties() {
+    let mut state = 19;
+    for n in 1..=4 {
+        for _ in 0..12 {
+            let a = matrix(&mut state, n);
+            let mut at = vec![0; a.len()];
+            for i in 0..n {
+                for j in 0..n {
+                    at[i * n + j] = a[j * n + i];
+                }
+            }
+            let mut work = vec![0; a.len()];
+            let d = determinant(&a, n, &mut work).unwrap();
+            assert_eq!(determinant(&at, n, &mut work), Ok(d));
+            let scaled = a.iter().map(|x| 2 * x).collect::<Vec<_>>();
+            assert_eq!(determinant(&scaled, n, &mut work), Ok(d * (1_i128 << n)));
+            let r = rank(&a, n, n, &mut work).unwrap();
+            assert!(r <= n);
+            assert_eq!(rank(&at, n, n, &mut work), Ok(r));
+            if n > 1 {
+                let mut swapped = a.clone();
+                for j in 0..n {
+                    swapped.swap(j, n + j);
+                }
+                assert_eq!(determinant(&swapped, n, &mut work), Ok(-d));
+            }
+        }
+    }
+}
+
+#[test]
+fn multiply_zero_dimensions_and_length_errors() {
+    assert_eq!(multiply(&[], &[], (0, 3, 0), &mut []), Ok(()));
+    let mut out = [7; 6];
+    assert_eq!(multiply(&[], &[], (2, 0, 3), &mut out), Ok(()));
+    assert_eq!(out, [0; 6]);
+    assert!(matches!(
+        multiply(&[1], &[], (0, 3, 0), &mut []),
+        Err(Error::Length { name: "a", .. })
+    ));
+    assert!(matches!(
+        multiply(&[], &[1], (0, 3, 0), &mut []),
+        Err(Error::Length { name: "b", .. })
+    ));
+}
