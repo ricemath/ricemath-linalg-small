@@ -85,6 +85,22 @@ fn fresh_points_header_and_disjoint_from_fixtures() {
     let head = FRESH.lines().next().unwrap();
     assert!(head.starts_with("# generator: tools/sverif/fresh_points.py 2026-"));
     assert!(head.contains(" mpmath ") && head.contains(" upstream "));
+    let fixtures = concat!(
+        include_str!("fixtures/values.tsv"),
+        "\n",
+        include_str!("fixtures/spaces.tsv")
+    );
+    for row in FRESH.lines().skip(2) {
+        let c: Vec<_> = row.split('\t').collect();
+        for fixture in fixtures.lines().filter(|line| !line.starts_with('#')) {
+            let f: Vec<_> = fixture.split('\t').collect();
+            if f.len() >= 2 && c[0] == f[0] {
+                let args: Vec<_> = f[1].split(';').collect();
+                let matrix = args[args.len() - if c[0] == "solve" { 2 } else { 1 }];
+                assert_ne!(c[3], matrix, "{} duplicates a fixture input", c[0]);
+            }
+        }
+    }
     for f in [
         "determinant",
         "adjugate",
