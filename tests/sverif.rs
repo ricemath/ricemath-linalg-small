@@ -557,6 +557,58 @@ fn properties_spaces() {
 }
 
 #[test]
+fn changelog_names_all_24_functions() {
+    let Ok(text) = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/CHANGELOG.md"))
+    else {
+        return; // the unpacked package has no repository files
+    };
+    for name in [
+        "determinant",
+        "solve",
+        "adjugate",
+        "characteristic_polynomial",
+        "rank",
+        "rref",
+        "inverse",
+        "inverse_with_determinant",
+        "matrix_power",
+        "trace",
+        "transpose",
+        "multiply",
+        "identity",
+        "is_symmetric",
+        "is_positive_definite_exact",
+        "nullspace",
+        "nullspace_integer",
+        "column_space",
+        "row_space",
+        "rank_nullity",
+        "solve_general",
+        "least_squares_exact",
+        "residual_exact",
+        "projection_matrix",
+    ] {
+        assert!(text.contains(name), "{name}");
+    }
+}
+
+#[test]
+fn specs_have_no_ratio_and_error_write_doc_says_unreturned() {
+    for f in ["spec/inverse.yaml", "spec/spaces.yaml"] {
+        // The package leaves out spec/: skip the file when it is absent.
+        let Ok(t) = std::fs::read_to_string(format!("{}/{f}", env!("CARGO_MANIFEST_DIR"))) else {
+            continue;
+        };
+        assert!(!t.contains("Ratio"), "{f}");
+    }
+    let Ok(e) = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/src/error.rs"))
+    else {
+        return;
+    };
+    assert!(e.contains("No function of release 0.1 returns this variant"));
+}
+
+#[test]
 fn adjugate_of_a_diagonal_of_2_pow_40_has_no_early_overflow() {
     let a = [1_i64 << 40, 0, 0, 0, 1 << 40, 0, 0, 0, 1 << 40];
     let mut out = [0_i128; 9];

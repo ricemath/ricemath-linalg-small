@@ -12,20 +12,20 @@ functions:
   - residual_exact
   - projection_matrix
 signatures: |
-  pub fn nullspace(a: &[i64], rows: usize, columns: usize, work: &mut [Ratio], out: &mut [Ratio]) -> Result<usize, Error>
-  pub fn nullspace_integer(a: &[i64], rows: usize, columns: usize, work: &mut [Ratio], out: &mut [i128]) -> Result<usize, Error>
-  pub fn column_space(a: &[i64], rows: usize, columns: usize, work: &mut [Ratio], out: &mut [i64]) -> Result<usize, Error>
-  pub fn row_space(a: &[i64], rows: usize, columns: usize, work: &mut [Ratio], out: &mut [Ratio]) -> Result<usize, Error>
+  pub fn nullspace(a: &[i64], rows: usize, columns: usize, work: &mut [Fraction], out: &mut [Fraction]) -> Result<usize, Error>
+  pub fn nullspace_integer(a: &[i64], rows: usize, columns: usize, work: &mut [Fraction], out: &mut [i128]) -> Result<usize, Error>
+  pub fn column_space(a: &[i64], rows: usize, columns: usize, work: &mut [Fraction], out: &mut [i64]) -> Result<usize, Error>
+  pub fn row_space(a: &[i64], rows: usize, columns: usize, work: &mut [Fraction], out: &mut [Fraction]) -> Result<usize, Error>
   pub fn rank_nullity(a: &[i64], rows: usize, columns: usize, work: &mut [i128]) -> Result<(usize, usize), Error>
-  pub fn solve_general(a: &[i64], rows: usize, columns: usize, b: &[i64], work: &mut [Ratio], particular: &mut [Ratio], basis: &mut [Ratio]) -> Result<GeneralSolution, Error>
-  pub fn least_squares_exact(a: &[i64], rows: usize, columns: usize, b: &[i64], gram: &mut [i64], work: &mut [i128], out: &mut [Ratio]) -> Result<(), Error>
-  pub fn residual_exact(a: &[i64], rows: usize, columns: usize, b: &[i64], x: &[Ratio], out: &mut [Ratio]) -> Result<Ratio, Error>
-  pub fn projection_matrix(a: &[i64], rows: usize, columns: usize, gram: &mut [i64], work: &mut [Ratio], out: &mut [Ratio]) -> Result<(), Error>
+  pub fn solve_general(a: &[i64], rows: usize, columns: usize, b: &[i64], work: &mut [Fraction], particular: &mut [Fraction], basis: &mut [Fraction]) -> Result<GeneralSolution, Error>
+  pub fn least_squares_exact(a: &[i64], rows: usize, columns: usize, b: &[i64], gram: &mut [i64], work: &mut [i128], out: &mut [Fraction]) -> Result<(), Error>
+  pub fn residual_exact(a: &[i64], rows: usize, columns: usize, b: &[i64], x: &[Fraction], out: &mut [Fraction]) -> Result<Fraction, Error>
+  pub fn projection_matrix(a: &[i64], rows: usize, columns: usize, gram: &mut [i64], work: &mut [Fraction], out: &mut [Fraction]) -> Result<(), Error>
 
 summary: "Exact null space, column space, row space, general solution and least squares."
 fixture: "tests/fixtures/spaces.tsv function=nullspace_integer, rank_nullity, least_squares"
 formula: "Reduced row echelon form R: one null vector per free column f (1 at f, -R[i][f] at the pivot column of row i); column space is the pivot columns of A; least squares solves A'A x = A'b exactly."
-range_note: "work needs rows*columns Ratio (rows*(columns+1) for solve_general). Error::Length, InvalidInput for an empty matrix, RankDeficient, Overflow. No float and no uncertainty forms."
+range_note: "work needs rows*columns Fraction (rows*(columns+1) for solve_general). Error::Length, InvalidInput for an empty matrix, RankDeficient, Overflow. No float and no uncertainty forms."
 citations:
   - source: "Gauss-Jordan elimination (textbook; derived, not read from a library)"
     locator: "missing"
@@ -40,4 +40,4 @@ validation:
 types:
   - i64 (input matrix)
   - i128 (work, output)
-  - Ratio (exact fraction, work and output)
+  - Fraction (exact fraction, work and output)

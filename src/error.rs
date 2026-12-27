@@ -32,6 +32,9 @@ pub enum Error {
     /// The matrix does not have full column rank, so the result does not exist.
     RankDeficient,
     /// The writer that the caller gave reported an error.
+    ///
+    /// No function of release 0.1 returns this variant. It is kept for the bindings and for later
+    /// functions that write text.
     Write,
 }
 

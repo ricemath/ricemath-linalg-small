@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Docs: CHANGELOG lists the 18 exact matrix functions: `inverse`, `inverse_with_determinant`, `matrix_power`, `trace`, `transpose`, `multiply`, `identity`, `is_symmetric`, `is_positive_definite_exact`, `nullspace`, `nullspace_integer`, `column_space`, `row_space`, `rank_nullity`, `solve_general`, `least_squares_exact`, `residual_exact`, `projection_matrix`. With `determinant`, `solve`, `adjugate`, `characteristic_polynomial`, `rank` and `rref` there are 24 functions. The specs write `Fraction`, and each function doc says exact integer; no float. `Error::Write` is not returned by any function of 0.1.
+
 - Platform tests: the emulator version step reads `tonistiigi/binfmt --version` on both standard output and standard error, and prints the whole text before it fails when no version is found. The emulated jobs copy `vendor/generated/num-core` into the unpacked folder and pass `cross test` the relative patch path. `tests/platform_emulator_workflow.rs` proves the version read with a `docker` stand-in.
 
 - Platform tests: the Alpine job finds the one `.crate` file with star expansion on (`set -f` only wraps the `EXTRA_ARGS` split), and prints the reason before each `exit 1`. The emulated job registers QEMU emulators with `tonistiigi/binfmt` before the tests and checks for binfmt version 8 or later on s390x and powerpc64le. `tests/platform_emulator_workflow.rs` (excluded from the package) proves both.

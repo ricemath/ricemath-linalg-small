@@ -61,6 +61,10 @@ pub(crate) fn mul_ratio(
 /// `out`. [`Error::Singular`] when a pivot is missing. [`Error::Overflow`] when a value does not
 /// fit in `i128`. On error `out` has no meaning.
 ///
+/// # Arithmetic
+///
+/// Exact integer; no float: the result is exact integer or fraction arithmetic (exact integer; no float).
+///
 /// # References
 ///
 /// - Method: `docs/methods/inverse.md#inverse`.
@@ -123,6 +127,10 @@ pub fn inverse(
 /// # Errors
 /// As [`inverse`].
 ///
+/// # Arithmetic
+///
+/// Exact integer; no float: the result is exact integer or fraction arithmetic (exact integer; no float).
+///
 /// # References
 ///
 /// - Method: `docs/methods/inverse.md#inverse_with_determinant`.
@@ -152,6 +160,10 @@ pub fn inverse_with_determinant(
 /// [`Error::InvalidInput`] when `n` is 0. [`Error::Length`] for wrong lengths.
 /// [`Error::Singular`] for a negative power of a singular matrix. [`Error::Overflow`] when a
 /// value does not fit in `i128`.
+///
+/// # Arithmetic
+///
+/// Exact integer; no float: the result is exact integer or fraction arithmetic (exact integer; no float).
 ///
 /// # References
 ///
@@ -220,6 +232,10 @@ pub fn matrix_power(
 /// # Errors
 /// [`Error::Length`] when `a` has not `n * n` items.
 ///
+/// # Arithmetic
+///
+/// Exact integer; no float: the result is exact integer or fraction arithmetic (exact integer; no float).
+///
 /// # References
 ///
 /// - Method: `docs/methods/inverse.md#trace`.
@@ -245,6 +261,10 @@ pub fn trace(a: &[i64], n: usize) -> Result<i128, Error> {
 ///
 /// # Errors
 /// [`Error::Length`] for wrong lengths.
+///
+/// # Arithmetic
+///
+/// Exact integer; no float: the result is exact integer or fraction arithmetic (exact integer; no float).
 ///
 /// # References
 ///
@@ -275,6 +295,10 @@ pub fn transpose(a: &[i64], rows: usize, columns: usize, out: &mut [i64]) -> Res
 ///
 /// # Errors
 /// [`Error::Length`] for wrong lengths, [`Error::Overflow`] when a value does not fit in `i128`.
+///
+/// # Arithmetic
+///
+/// Exact integer; no float: the result is exact integer or fraction arithmetic (exact integer; no float).
 ///
 /// # References
 ///
@@ -325,6 +349,10 @@ pub fn multiply(
 /// # Errors
 /// [`Error::Length`] when `out` has fewer than `n * n` items.
 ///
+/// # Arithmetic
+///
+/// Exact integer; no float: the result is exact integer or fraction arithmetic (exact integer; no float).
+///
 /// # References
 ///
 /// - Method: `docs/methods/inverse.md#identity`.
@@ -351,6 +379,10 @@ pub fn identity(n: usize, out: &mut [i64]) -> Result<(), Error> {
 /// # Errors
 /// [`Error::Length`] when `a` has not `n * n` items.
 ///
+/// # Arithmetic
+///
+/// Exact integer; no float: the result is exact integer or fraction arithmetic (exact integer; no float).
+///
 /// # References
 ///
 /// - Method: `docs/methods/inverse.md#is_symmetric`.
@@ -373,6 +405,10 @@ pub fn is_symmetric(a: &[i64], n: usize) -> Result<bool, Error> {
 /// # Errors
 /// [`Error::InvalidInput`] when `n` is 0. [`Error::Length`] for wrong lengths.
 /// [`Error::Overflow`] when a value does not fit in `i128`.
+///
+/// # Arithmetic
+///
+/// Exact integer; no float: the result is exact integer or fraction arithmetic (exact integer; no float).
 ///
 /// # References
 ///
