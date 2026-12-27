@@ -186,3 +186,50 @@ test('inverse, spaces and least squares functions give the checked values', () =
   assert.equal(api.projectionMatrix([1, 1], 2, 1).length, 4);
   assert.equal(retained(), 0);
 });
+
+test('Node agrees with the exact oracle on every fresh point', async () => {
+  // D5.3: one generated point set per exposed function; values are full-width integers and fractions.
+  const fresh = await readFile(new URL('../../tests/sverif/generated/fresh_points.tsv', import.meta.url), 'utf8');
+  const frac = x => { const [n, d = '1'] = x.split('/'); return { numerator: BigInt(n), denominator: BigInt(d) }; };
+  const seen = new Set();
+  for (const line of fresh.split('\n').slice(2)) {
+    const [fn, r, c, aText, bText, error, value] = line.split('\t');
+    if (!fn) continue;
+    const [rows, columns, a] = [Number(r), Number(c), list(aText)];
+    const calls = {
+      determinant: () => api.determinant(a, rows),
+      adjugate: () => api.adjugate(a, rows),
+      characteristic_polynomial: () => api.characteristicPolynomial(a, rows),
+      rank: () => api.rank(a, rows, columns),
+      rref: () => api.rref(a, rows, columns),
+      solve: () => api.solve(a, rows, list(bText)),
+      inverse: () => api.inverse(a, rows),
+      trace: () => api.trace(a, rows),
+      transpose: () => api.transpose(a, rows, columns),
+      is_symmetric: () => api.isSymmetric(a, rows),
+      is_positive_definite_exact: () => api.isPositiveDefiniteExact(a, rows),
+    };
+    const call = calls[fn];
+    assert.ok(call, `unknown function ${fn}`);
+    seen.add(fn);
+    let result;
+    try { result = call(); } catch (e) {
+      // An early Overflow is the documented limit; a wrong value is never allowed.
+      assert.ok(e instanceof api.LinalgError && e.kind.toLowerCase() === 'overflow' || error && e.kind.toLowerCase() === error, `${fn} ${aText}: ${e}`);
+      continue;
+    }
+    assert.equal(error, '', `${fn} ${aText}: expected ${error}`);
+    if (fn === 'determinant' || fn === 'trace') assert.equal(result, BigInt(value), aText);
+    else if (fn === 'rank') assert.equal(result, Number(value), aText);
+    else if (fn === 'is_symmetric' || fn === 'is_positive_definite_exact') assert.equal(result, value === '1', aText);
+    else if (fn === 'solve') {
+      const expected = list(value);
+      const denominator = expected.pop();
+      assert.deepEqual(result, { numerators: expected, denominator }, aText);
+    } else if (fn === 'rref') assert.deepEqual(result.entries, value === '' ? [] : value.split(',').map(frac), aText);
+    else if (fn === 'inverse') assert.deepEqual(result, value.split(',').map(frac), aText);
+    else assert.deepEqual(result, list(value), aText);
+    assert.equal(retained(), 0, `buffers after ${fn}`);
+  }
+  assert.equal(seen.size, 11);
+});
