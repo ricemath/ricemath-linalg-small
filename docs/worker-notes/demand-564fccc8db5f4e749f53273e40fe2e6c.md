@@ -15,3 +15,4 @@ The gate passed workspace Rust tests, all 25 doctests, warning-free cargo doc, a
 Go lint and race-detector tests passed. The gate is running cross-builds. F7 remains open for its exact test gaps; F8 is closed by strict overflow and documentation regression tests.
 Go cross-builds passed. Ada formatting and lint passed; SPARK proofs are running. The requested audit and documentation changes are complete, pending the remaining gate steps.
 All 23 Ada proof checks and six Ada tests passed. Excel passed 20 tests, lint, types and its build. The gate is running Perl tests, with later binding and unpacked-package checks still pending.
+Perl passed 289 tests. MATLAB/Octave passed its checks and replayed 501 fixture rows with zero differences. The gate has reached the Windows XLL build and harness.
