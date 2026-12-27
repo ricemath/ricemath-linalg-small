@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 NAMES = ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE")
-FOLDERS = (ROOT / "wasm" / "js", ROOT / "python")
+FOLDERS = (ROOT / "go", ROOT / "wasm" / "js", ROOT / "python")
 
 
 def mismatches(wheel: Path) -> list[str]:
