@@ -370,10 +370,7 @@ fn least_op(op: u32, args: &Args<'_>) -> Result<Vec<i128>, Error> {
             // A pair that is not a fraction (zero denominator) fails like an overflow, after the
             // length checks of the function.
             let mut bad = false;
-            let x: Vec<Fraction> = xs
-                .chunks(2)
-                .map(|p| fraction_pair(p, &mut bad))
-                .collect();
+            let x: Vec<Fraction> = xs.chunks(2).map(|p| fraction_pair(p, &mut bad)).collect();
             let mut out = buffer(rows, ZERO)?;
             let norm = spaces::residual_exact(a, rows, columns, rhs, &x, &mut out)?;
             if bad && rows > 0 {
