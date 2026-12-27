@@ -308,6 +308,18 @@ fn spaces_op(op: u32, args: &Args<'_>) -> Result<Vec<i128>, Error> {
     })
 }
 
+fn fraction_pair(pair: &[i64], bad: &mut bool) -> Fraction {
+    if let [numerator, denominator] = pair {
+        Fraction::new(i128::from(*numerator), i128::from(*denominator)).unwrap_or_else(|| {
+            *bad = true;
+            ZERO
+        })
+    } else {
+        *bad = true;
+        ZERO
+    }
+}
+
 /// Operations 20 to 23: general solution, least squares, residual and projection.
 fn least_op(op: u32, args: &Args<'_>) -> Result<Vec<i128>, Error> {
     let Args {
@@ -358,17 +370,7 @@ fn least_op(op: u32, args: &Args<'_>) -> Result<Vec<i128>, Error> {
             // A pair that is not a fraction (zero denominator) fails like an overflow, after the
             // length checks of the function.
             let mut bad = false;
-            let x: Vec<Fraction> = xs
-                .as_chunks::<2>()
-                .0
-                .iter()
-                .map(|p| {
-                    Fraction::new(i128::from(p[0]), i128::from(p[1])).unwrap_or_else(|| {
-                        bad = true;
-                        ZERO
-                    })
-                })
-                .collect();
+            let x: Vec<Fraction> = xs.chunks(2).map(|p| fraction_pair(p, &mut bad)).collect();
             let mut out = buffer(rows, ZERO)?;
             let norm = spaces::residual_exact(a, rows, columns, rhs, &x, &mut out)?;
             if bad && rows > 0 {
