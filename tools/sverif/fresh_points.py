@@ -14,6 +14,7 @@ import importlib
 import itertools
 import math
 import sys
+from collections.abc import Iterable
 from fractions import Fraction
 from pathlib import Path
 
@@ -41,7 +42,7 @@ class Lcg:
         return low + (self.state >> 11) % (high - low + 1)
 
 
-def text(items: list) -> str:
+def text(items: Iterable) -> str:
     """Give a list with commas."""
     return ",".join(str(x) for x in items)
 
@@ -207,9 +208,9 @@ def fresh_spaces(sink: Sink, rng: Lcg) -> None:
             red, piv = spaces.rref(spaces.fr(m))
             cols = [m[i][j] for j in piv for i in range(r)]
             put(sink, "sv_colspace", m, [], ("", text(cols)))
-            rows_ = [fstr(x) for row in red[: len(piv)] for x in row]
+            rows_ = [fstr(x) for x in itertools.chain.from_iterable(red[: len(piv)])]
             put(sink, "sv_rowspace", m, [], ("", text(rows_)))
-            null = [x for v in spaces.nullspace_int(m) for x in v]
+            null = list(itertools.chain.from_iterable(spaces.nullspace_int(m)))
             put(sink, "sv_nullspace", m, [], ("", text(null)))
             b = [rng.randint(-9, 9) for _ in range(r)]
             if size == 6:
@@ -224,7 +225,7 @@ def fresh_spaces(sink: Sink, rng: Lcg) -> None:
                 for i, pc in enumerate(apiv):
                     part[pc] = aug[i][-1]
                 basis = spaces.nullspace_int(m)
-                val = text(fstr(x) for x in part) + "|" + text(x for v in basis for x in v)
+                val = text(fstr(x) for x in part) + "|" + text(itertools.chain.from_iterable(basis))
                 put(sink, "sv_general", m, b, ("", val))
             if r >= c and len(piv) == c:
                 fm = spaces.fr(m)
@@ -241,7 +242,7 @@ def fresh_spaces(sink: Sink, rng: Lcg) -> None:
                 lsq = "|".join([text(map(fstr, x)), text(map(fstr, res)), fstr(norm)])
                 put(sink, "sv_lsq", m, b, ("", lsq))
                 proj = spaces.matmul(spaces.matmul(fm, gram_inv), at)
-                put(sink, "sv_proj", m, [], ("", text(fstr(q) for row in proj for q in row)))
+                put(sink, "sv_proj", m, [], ("", text(fstr(q) for q in itertools.chain.from_iterable(proj))))
             elif r >= c:
                 put(sink, "sv_proj", m, [], ("rank_deficient", ""))
                 put(sink, "sv_lsq", m, b, ("rank_deficient", ""))
@@ -253,17 +254,17 @@ def powers(sink: Sink, rng: Lcg) -> None:
         for k in range(2):
             m = [[rng.randint(-2, 2) for _ in range(n)] for _ in range(n)]
             if k == 1 and n > 1:
-                m[-1] = list(m[0])
+                m[-1] = m[0].copy()
             cur = [[Fraction(int(i == j)) for j in range(n)] for i in range(n)]
             for e in range(13):
-                put(sink, "sv_power", m, [e], ("", text(fstr(q) for row in cur for q in row)))
+                put(sink, "sv_power", m, [e], ("", text(fstr(q) for q in itertools.chain.from_iterable(cur))))
                 cur = spaces.matmul(cur, spaces.fr(m))
             inv = spaces.inverse(m)
             if inv is None:
                 put(sink, "sv_power", m, [-1], ("singular", ""))
             else:
                 sq = spaces.matmul(inv, inv)
-                put(sink, "sv_power", m, [-2], ("", text(fstr(q) for row in sq for q in row)))
+                put(sink, "sv_power", m, [-2], ("", text(fstr(q) for q in itertools.chain.from_iterable(sq))))
 
 
 def i128_edges(sink: Sink) -> None:
