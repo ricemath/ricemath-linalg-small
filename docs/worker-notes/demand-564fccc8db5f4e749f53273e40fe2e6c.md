@@ -11,3 +11,4 @@ Java and Node checks passed. The base-content comparison was blocked by truncate
 The table count check now excludes the header row and confirms 24 rows in each table. C# binding checks passed; package checks are running.
 - 2026-12-27T03:02:35Z launcher: no commit for 62 s; 562 s elapsed. Files changed so far: docs/methods/inverse.md, docs/sverif/report.md, docs/worker-notes/demand-564fccc8db5f4e749f53273e40fe2e6c.md, src/inverse.rs, tests/sverif.rs.
 C# package, Python wheel, R, Fortran and COBOL checks passed. The full gate has reached cargo test. No implementation, fixture or gate configuration change was needed.
+The gate passed workspace Rust tests, all 25 doctests, warning-free cargo doc, and the microcontroller no_std build. The active SVERIF suite passed 32 tests in under one second. Go and package checks remain in progress.
