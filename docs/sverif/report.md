@@ -33,7 +33,7 @@ The one ignored test names F3 and asserts both rank and identity; it no longer a
 `cargo public-api --version` still fails: no such command. Source declarations serve as the inventory.
 `cargo test --offline --test spaces`: 14 passed. C spaces tests: 5 passed.
 `cargo test --offline --doc`: 25 passed. Wheel tests: 16 passed. Node gate tests: 14 passed.
-Remaining SKIPPED reasons below distinguish untested coverage from unavailable tools.
+No statement is SKIPPED after recheck 3.
 
 ## Historical baseline output
 
