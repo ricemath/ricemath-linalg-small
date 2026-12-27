@@ -28,7 +28,11 @@ Range and errors: `n` is positive. `Length`, `InvalidInput` (n is 0), `Singular`
 
 ## inverse_with_determinant
 
-What it calculates: the inverse as `inverse`, and the determinant as `determinant`. The code calls `inverse` first, then `determinant` on the same `a`. The result is the determinant. Errors are those of the two functions; an error of `inverse` comes first, so a determinant of 0 gives `Singular`.
+What it calculates: the inverse as `inverse`, and the determinant as `determinant`.
+The code calls `inverse` first, then `determinant` on the same `a`.
+The result is the determinant. The input range and units are those of `inverse`.
+Errors are those of both functions, in call order. A short `det_work` gives `Length`.
+The determinant can give `Overflow` after the inverse is in `out`.
 
 ## matrix_power
 

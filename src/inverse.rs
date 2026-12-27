@@ -1,6 +1,6 @@
 //! Exact inverse, matrix power, basic matrix helpers and exact definiteness test.
 //!
-//! All results are exact fractions ([`Fraction`]). There are no floating-point forms and no
+//! Numerical results are exact integers or fractions ([`Fraction`]). There are no floating-point forms and no
 //! uncertainty forms: the gain of this crate is the exact result. Each function takes the work
 //! memory from the caller. Units: matrices are stored row by row; entries have no unit.
 //! Dimensions and buffer lengths count items in `usize`. Input entries span `i64::MIN..=i64::MAX`.

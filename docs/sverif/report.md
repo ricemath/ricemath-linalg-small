@@ -25,7 +25,7 @@ The lowest open grade is C (F3). Missing verification remains B (F7).
 | F8 | B | closed | D6.6: all four helper error docs now name shape Overflow in usize. `helper_dimension_overflows_are_errors` and `helper_error_docs_include_shape_overflow` pass. No arithmetic or signature changed. |
 | F9 | B | open | Local-TMPDIR gate exits 1: current package believes it is in a workspace when it is not; final line FAILED: tests of the unpacked package. The same limitation was recorded before this recheck. |
 
-`cargo test --offline --test sverif`: 29 passed, 0 failed, 1 ignored.
+`cargo test --offline --test sverif`: 32 passed, 0 failed, 1 ignored after the documentation audit.
 The one ignored test names F3 and asserts both rank and identity; it no longer accepts Overflow.
 `cargo test --offline --test sverif -- --ignored` reproduces the F3 failure.
 `cargo public-api --version` still fails: no such command. Source declarations serve as the inventory.
@@ -167,7 +167,7 @@ Without `--ignored`: 16 passed, 0 failed, 5 ignored.
 | D7.10 | see last section | gate result below |
 
 
-## Gate
+## Historical recheck gate
 
 The prescribed local-TMPDIR/local-cache command exits 1 at the unpacked package test (F9).
 The last line is `FAILED: tests of the unpacked package`; all preceding workspace tests pass.
