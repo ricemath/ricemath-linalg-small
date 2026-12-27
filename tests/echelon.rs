@@ -227,3 +227,15 @@ fn extreme_values_return_errors_without_panics() {
         Fraction::new(-i128::from(i64::MAX), -i128::from(i64::MIN)).unwrap()
     );
 }
+
+#[test]
+fn unrepresentable_rectangular_rref_returns_overflow() {
+    // The last entry in the first row of the RREF is -m^3.
+    let m = i64::MAX;
+    let a = [1, m, 0, 0, 0, 1, m, 0, 0, 0, 1, m];
+    let mut out = [Fraction::ZERO; 12];
+    assert_eq!(
+        rref(&a, 3, 4, &mut out),
+        Err(Error::Overflow { function: "rref" })
+    );
+}

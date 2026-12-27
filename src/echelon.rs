@@ -174,7 +174,9 @@ fn reduce_row(row: &mut [Fraction], pivot: &[Fraction], c: usize) -> Result<(), 
     let factor = row.get(c).copied().ok_or(RREF)?;
     if !factor.is_zero() {
         for (x, &p) in row.iter_mut().zip(pivot).skip(c + 1) {
-            *x = difference(*x, product(factor, p, false)?)?;
+            *x = product(factor, p, false)
+                .and_then(|value| difference(*x, value))
+                .or_else(|_| crate::wide::fraction_step(*x, factor, p).ok_or(RREF))?;
         }
         *row.get_mut(c).ok_or(RREF)? = Fraction::ZERO;
     }
