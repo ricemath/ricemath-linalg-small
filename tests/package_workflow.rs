@@ -68,3 +68,16 @@ fn emulated_job_uses_the_cross_config() {
         assert!(table.contains("runner = \"native\""), "{target}");
     }
 }
+
+#[test]
+fn gate_isolates_unpacked_package_from_the_workspace() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let gate = std::fs::read_to_string(root.join("tools/gate.sh")).unwrap();
+    // The unpacked crate is its own workspace root, even when TMPDIR is under target/.
+    assert!(gate.contains("[workspace]"));
+    // Isolation still rejects python3, node and git, and the checked number crate is used offline.
+    assert!(gate.contains("for t in python3 node git; do"));
+    assert!(gate.contains("exit 127"));
+    assert!(gate.contains("vendor/generated/num-core"));
+    assert!(gate.contains("cargo test --offline --config \"$PKG_PATCH\""));
+}
