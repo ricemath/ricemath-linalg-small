@@ -33,6 +33,7 @@ def main() -> int:
         assert any(name.endswith("/py.typed") for name in wheel.namelist())
         assert any(name.endswith("/licenses/LICENSE-MIT") for name in wheel.namelist())
         assert any(name.endswith("/licenses/LICENSE-APACHE") for name in wheel.namelist())
+        assert any(name.endswith("/licenses/NOTICE") for name in wheel.namelist())
         assert any(name.endswith((".so", ".dylib", ".dll")) for name in wheel.namelist())
         # Only files made by the local backend are extracted to this temporary directory.
         for name in wheel.namelist():
