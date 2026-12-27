@@ -28,9 +28,19 @@ Steps that the code does:
 1. Return 0 if `rows * columns` is 0. Copy `A` into `out` as fractions with denominator 1.
 2. Set `pivots = 0`. For each column `c`, look in rows `pivots` to the end for the first entry that is not 0. If there is none, go to the next column.
 3. Swap that row to row `pivots`. Multiply the row by the inverse of its entry in column `c`. Now the entry is 1.
-4. For every other row (above and below), subtract its entry in column `c` times the pivot row. Set that entry to 0.
+4. For every other row (above and below), subtract its entry in column `c` times the pivot row. Set that entry to 0. First try the reduced `i128` fraction operations. If they overflow, evaluate the full subtraction with wider integers before reduction.
 5. Add 1 to `pivots`. Stop when `pivots` equals `rows` or the columns end.
 
 Result: each pivot column holds one 1 and zeros, the pivot columns grow from top to bottom, and the rows below the last pivot are 0. Every fraction is reduced, with a positive denominator. The result is the same for any order of valid steps (the reduced form of a matrix is unique); the code uses the order above.
 
 Range and errors: `Length` for a wrong `a` or a short `out`. `Overflow` when a numerator or denominator does not fit in `i128`.
+
+Intermediate range of a row update: for fractions `a`, `b` and `c`, compute
+`a - b * c` with numerator `a.n * b.d * c.d - b.n * c.n * a.d`
+and denominator `a.d * b.d * c.d`. Here `n` and `d` denote the numerator
+and positive denominator. Each product has three factors. Each factor has
+magnitude at most `2^127`. The numerator magnitude is at most `2^382`.
+Three `u128` limbs hold these values without allocation. Reduce the numerator
+and denominator by their greatest common divisor before conversion to `i128`.
+A row entry that still does not fit returns `Overflow`. Stored fractions and
+pivot normalization keep their existing `i128` limits.

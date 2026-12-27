@@ -1,4 +1,4 @@
-//! Exact 256-bit intermediate arithmetic for the fraction-free elimination steps.
+//! Exact wide intermediate arithmetic for integer and rational elimination steps.
 
 /// The 256-bit product of two 128-bit magnitudes as `(high, low)`.
 fn mul_wide(a: u128, b: u128) -> (u128, u128) {
@@ -292,4 +292,38 @@ pub(crate) fn fraction_step(
     };
     let d = i128::try_from(denominator.quotient(common)?).ok()?;
     num_core::Fraction::new(n, d)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::fraction_step;
+    use num_core::Fraction;
+
+    #[test]
+    fn rational_step_cancels_wide_products_with_both_signs() {
+        let max = Fraction::from_int(i128::MAX);
+        let min = Fraction::from_int(i128::MIN);
+        let two = Fraction::from_int(2);
+        let minus_one = Fraction::from_int(-1);
+        assert_eq!(fraction_step(max, max, two), Some(Fraction::from_int(-i128::MAX)));
+        assert_eq!(fraction_step(max, min, minus_one), Some(minus_one));
+        assert_eq!(fraction_step(min, min, Fraction::ONE), Some(Fraction::ZERO));
+        assert_eq!(fraction_step(Fraction::ZERO, min, minus_one), Some(min));
+        assert_eq!(fraction_step(Fraction::ZERO, min, Fraction::ONE), None);
+        assert_eq!(fraction_step(min, Fraction::ONE, Fraction::ONE), None);
+    }
+
+    #[test]
+    fn rational_step_reduces_wide_denominators() {
+        if let (Some(a), Some(b)) = (
+            Fraction::new(1, i128::MAX),
+            Fraction::new(1, i128::MAX - 1),
+        ) {
+            assert_eq!(fraction_step(a, a, Fraction::ONE), Some(Fraction::ZERO));
+            assert_eq!(fraction_step(a, a, b), Fraction::new(1, i128::MAX - 1));
+            assert_eq!(fraction_step(a, b, b), None);
+        } else {
+            panic!("positive denominators must form fractions");
+        }
+    }
 }
