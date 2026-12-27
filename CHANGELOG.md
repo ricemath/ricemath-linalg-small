@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Licences: NOTICE ends with the licence texts of the crates that compiled packages contain. `tools/third_party_notices.py --write` writes them and the gate runs `--check`. NOTICE names libm as MIT only. The Python wheel carries LICENSE-MIT, LICENSE-APACHE and NOTICE in its licence folder, and the npm package and the C archive carry the same three files. `tools/check_notice_copies.py` proves they equal the root files.
+
 - Platform tests: the native, musl and emulated jobs run all tests of the C package (`cargo test --release --locked -p "$C_LIBRARY_PACKAGE"`), so `capi/tests/coverage.rs` runs on each platform. The emulated job runs them under `cross` from the workspace. `tests/c_test_jobs.rs` fails when a file of `capi/tests/` runs in no job and has no `# c-test-exception:` reason in `platform-tests.yml`. This run has no network: the workflow was not started here.
 
 - Docs: CHANGELOG lists the 18 exact matrix functions: `inverse`, `inverse_with_determinant`, `matrix_power`, `trace`, `transpose`, `multiply`, `identity`, `is_symmetric`, `is_positive_definite_exact`, `nullspace`, `nullspace_integer`, `column_space`, `row_space`, `rank_nullity`, `solve_general`, `least_squares_exact`, `residual_exact`, `projection_matrix`. With `determinant`, `solve`, `adjugate`, `characteristic_polynomial`, `rank` and `rref` there are 24 functions. The specs write `Fraction`, and each function doc says exact integer; no float. `Error::Write` is not returned by any function of 0.1.

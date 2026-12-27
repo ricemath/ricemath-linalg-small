@@ -96,13 +96,13 @@ def build_wheel(
         for name in ("__init__.py", "_native.py", "py.typed")
     }
     payload[f"{NAME}/_lib/{library.name}"] = library.read_bytes()
-    for name in ("LICENSE-MIT", "LICENSE-APACHE"):
+    for name in ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE"):
         payload[f"{info}/licenses/{name}"] = (HERE / name).read_bytes()
     payload[f"{info}/METADATA"] = (
         f"Metadata-Version: 2.4\nName: {NAME}\nVersion: {version}\n"
         "Summary: Exact small integer linear algebra through the C library\n"
         "Requires-Python: >=3.10\nLicense-Expression: MIT OR Apache-2.0\n"
-        "License-File: LICENSE-MIT\nLicense-File: LICENSE-APACHE\n"
+        "License-File: LICENSE-MIT\nLicense-File: LICENSE-APACHE\nLicense-File: NOTICE\n"
         "Description-Content-Type: text/markdown\n\n" + (HERE / "README.md").read_text()
     ).encode()
     payload[f"{info}/WHEEL"] = (

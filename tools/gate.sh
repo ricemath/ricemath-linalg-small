@@ -31,6 +31,9 @@ python3 -I tools/check_language_functions.py
 step "bibliography register and generated files"
 python3 -I tools/bibliography.py --check
 
+step "third-party licence texts in NOTICE"
+python3 -I tools/third_party_notices.py --check
+
 step "generated C header"
 python3 -I tools/gen_capi.py --check
 
@@ -190,8 +193,10 @@ env -u RICEMATH_LINALG_SMALL_LIB -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH \
   dotnet target/csharp/bin/RiceMath.LinalgSmall.PackageTests/Release/net10.0/RiceMath.LinalgSmall.PackageTests.dll
 
 step "Python wheel and fixture replay"
+cp LICENSE-MIT LICENSE-APACHE NOTICE python/
 python3 -I python/build_backend.py target/python-wheel
 python3 -I python/tests/check_wheel.py
+python3 -I tools/check_notice_copies.py target/python-wheel/*.whl
 
 step "R package build, fixture replay and examples"
 have R

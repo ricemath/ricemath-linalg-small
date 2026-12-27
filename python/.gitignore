@@ -2,3 +2,6 @@ pyrmathlinalgsmall/_lib/
 *.so
 *.dylib
 *.dll
+python/NOTICE
+python/LICENSE-MIT
+python/LICENSE-APACHE
