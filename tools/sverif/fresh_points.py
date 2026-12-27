@@ -282,6 +282,22 @@ def i128_edges(sink: Sink) -> None:
         put(sink, "sv_det_edge", m, [], (err, "" if err else str(d)))
 
 
+def products(sink: Sink, rng: Lcg) -> None:
+    """Add products of non-square shapes (a is r by k, b is k by c) and identity matrices."""
+    for r, k, c in ((1, 1, 1), (2, 3, 4), (4, 3, 2), (1, 5, 1), (5, 1, 5), (3, 3, 3), (7, 7, 7)):
+        for size in (3, 1000):
+            ma = [[rng.randint(-size, size) for _ in range(k)] for _ in range(r)]
+            mb = [[rng.randint(-size, size) for _ in range(c)] for _ in range(k)]
+            prod = [
+                sum(ma[i][t] * mb[t][j] for t in range(k)) for i in range(r) for j in range(c)
+            ]
+            a, b = list(itertools.chain.from_iterable(ma)), list(itertools.chain.from_iterable(mb))
+            sink.add(("sv_multiply", r, c, a, b, "", prod))
+    for n in range(1, 8):
+        ident = [int(i == j) for i in range(n) for j in range(n)]
+        sink.rows.append("\t".join(["sv_identity", str(n), str(n), "", "", "", text(ident), "-"]))
+
+
 def mpmath_version() -> str:
     """Give the mpmath version, or `none` with a SKIPPED note."""
     try:
@@ -306,6 +322,7 @@ def main() -> None:
     fresh_spaces(sink, rng)
     powers(sink, rng)
     i128_edges(sink)
+    products(sink, rng)
     tool = "tools/sverif/fresh_points.py"
     head = f"# generator: {tool} {DATE} mpmath {mpmath_version()} upstream {upstream}"
     cols = "function\trows\tcolumns\ta\tb\terror\toracle\tupstream"
