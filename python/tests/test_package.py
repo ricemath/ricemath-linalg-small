@@ -189,6 +189,9 @@ class PackageTests(unittest.TestCase):
         seen: set[str] = set()
         for line in lines:
             function, r, c, a_text, b_text, error, value, _upstream = line.split("\t")
+            if function.startswith("sv_"):
+                # The sv_* rows feed the Rust-only oracle tests; Python exposes none of them.
+                continue
             rows_count, columns, a = int(r), int(c), integers(a_text)
             args: dict[str, tuple] = {
                 "rank": (a, rows_count, columns),
