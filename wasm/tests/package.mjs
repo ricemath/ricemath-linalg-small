@@ -194,7 +194,8 @@ test('Node agrees with the exact oracle on every fresh point', async () => {
   const seen = new Set();
   for (const line of fresh.split('\n').slice(2)) {
     const [fn, r, c, aText, bText, error, value] = line.split('\t');
-    if (!fn) continue;
+    // The sv_* rows feed the Rust-only oracle tests (spaces, powers, edges); Node exposes none of them.
+    if (!fn || fn.startsWith('sv_')) continue;
     const [rows, columns, a] = [Number(r), Number(c), list(aText)];
     const calls = {
       determinant: () => api.determinant(a, rows),
