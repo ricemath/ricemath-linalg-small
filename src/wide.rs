@@ -327,5 +327,12 @@ mod tests {
             Fraction::new(2, i128::MAX)
         );
         assert_eq!(fraction_step(a, b, b), None);
+        let almost_one = Fraction::new(i128::MAX - 1, i128::MAX).unwrap_or(Fraction::ZERO);
+        let reciprocal = Fraction::new(i128::MAX, i128::MAX - 1).unwrap_or(Fraction::ZERO);
+        assert!(!almost_one.is_zero() && !reciprocal.is_zero());
+        assert_eq!(
+            fraction_step(a, almost_one, reciprocal),
+            Fraction::new(1 - i128::MAX, i128::MAX)
+        );
     }
 }
