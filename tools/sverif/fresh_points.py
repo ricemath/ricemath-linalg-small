@@ -292,10 +292,10 @@ def products(sink: Sink, rng: Lcg) -> None:
                 sum(ma[i][t] * mb[t][j] for t in range(k)) for i in range(r) for j in range(c)
             ]
             a, b = list(itertools.chain.from_iterable(ma)), list(itertools.chain.from_iterable(mb))
-            sink.add(("multiply", r, c, a, b, "", prod))
+            sink.add(("sv_multiply", r, c, a, b, "", prod))
     for n in range(1, 8):
         ident = [int(i == j) for i in range(n) for j in range(n)]
-        sink.rows.append("\t".join(["identity", str(n), str(n), "", "", "", text(ident), "-"]))
+        sink.rows.append("\t".join(["sv_identity", str(n), str(n), "", "", "", text(ident), "-"]))
 
 
 def mpmath_version() -> str:

@@ -1511,7 +1511,7 @@ fn determinant_exactly_i128_max_and_one_beyond() {
 fn multiply_and_identity_fresh_points() {
     // D2.11: products of non-square shapes and identities equal the generated oracle values.
     use ricemath_linalg_small::inverse::identity;
-    let rows = fresh("multiply");
+    let rows = fresh("sv_multiply");
     assert!(rows.len() >= 14);
     for p in rows {
         let (r, c) = (p.rows, p.columns);
@@ -1520,7 +1520,7 @@ fn multiply_and_identity_fresh_points() {
         assert_eq!(multiply(&p.a, &p.b, (r, k, c), &mut out), Ok(()));
         assert_eq!(out, common::list::<i128>(p.value), "{:?}", p.a);
     }
-    let ids = fresh("identity");
+    let ids = fresh("sv_identity");
     assert_eq!(ids.len(), 7);
     for p in ids {
         let mut out = vec![9_i64; p.rows * p.rows];
