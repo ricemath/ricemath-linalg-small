@@ -1553,7 +1553,12 @@ fn d5_all_five_reachable_variants_map_in_rust_c_and_go() {
     }
     // Write is reserved: no source line of src/ builds it outside error.rs.
     for f in [
-        "determinant", "inverse", "polynomial", "solve", "spaces", "lib",
+        "determinant",
+        "inverse",
+        "polynomial",
+        "solve",
+        "spaces",
+        "lib",
     ] {
         if let Ok(t) = std::fs::read_to_string(format!("{root}/src/{f}.rs")) {
             assert!(!t.contains("Error::Write"), "{f}");
