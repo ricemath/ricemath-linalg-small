@@ -183,6 +183,45 @@ class PackageTests(unittest.TestCase):
                 else:
                     assert actual == [int(value) for value in expected.split(",")]
 
+    def test_fresh_points(self) -> None:
+        """Given one generated fresh point per function, Python equals the exact oracle."""
+        lines = (ROOT / "tests/sverif/generated/fresh_points.tsv").read_text().splitlines()[2:]
+        seen: set[str] = set()
+        for line in lines:
+            function, r, c, a_text, b_text, error, value, _upstream = line.split("\t")
+            rows_count, columns, a = int(r), int(c), integers(a_text)
+            args: dict[str, tuple] = {
+                "rank": (a, rows_count, columns),
+                "rref": (a, rows_count, columns),
+                "transpose": (a, rows_count, columns),
+                "solve": (a, rows_count, integers(b_text)),
+            }
+            call = partial(getattr(api, function), *args.get(function, (a, rows_count)))
+            seen.add(function)
+            with self.subTest(function=function, a=a_text):
+                if error:
+                    caught = rejection(call)
+                    assert caught.kind == ("overflow" if error == "overflow" else "input")
+                    continue
+                try:
+                    actual = call()
+                except api.LinalgError as caught:
+                    # The documented limit: an early overflow is allowed, a wrong value never.
+                    assert caught.kind == "overflow", caught
+                    continue
+                if function in {"determinant", "rank", "trace"}:
+                    exact(actual, int(value))
+                elif function in {"is_symmetric", "is_positive_definite_exact"}:
+                    exact(actual, value == "1")
+                elif function == "solve":
+                    numbers = integers(value)
+                    exact(actual, [Fraction(v, numbers[-1]) for v in numbers[:-1]])
+                elif function in {"rref", "inverse"}:
+                    exact(actual, fractions(value))
+                else:
+                    exact(actual, integers(value))
+        assert len(seen) == 11, seen
+
     def test_spaces_inverse_fixtures(self) -> None:
         """Given inverse rows, replay inverse, determinant and negative powers."""
         for _, arguments, error, expected, _ in space_rows("inverse"):
