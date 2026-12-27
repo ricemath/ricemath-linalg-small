@@ -22,6 +22,7 @@ The lowest open grade is C (F3). Missing verification remains B (F7).
 | F5 | B | closed | C spaces replay: 5 passed, covers all 18 exports. Python wheel: 16 passed, includes all five spaces replay groups. Go pure/cgo and Node replays pass. rm_python_* remains the existing C prefix; no rename is required. |
 | F6 | B | closed | changelog_names_all_24_functions and specs_have_no_ratio_and_error_write_doc_says_unreturned pass. All 18 inverse/spaces functions now have exact-integer/no-float docs. |
 | F7 | B | open | Remaining SKIPPED cells include missing fresh spaces points, full property coverage, binding fresh agreement and complete doc/error audits. Tools are now available; absence of a test is no longer blamed on missing mpmath or an unbuilt wheel. |
+| F9 | B | open | Local-TMPDIR gate exits 1: current package believes it is in a workspace when it is not; final line FAILED: tests of the unpacked package. The same limitation was recorded before this recheck. |
 | F8 | B | open | D6.6: trace, transpose, identity and is_symmetric docs omit shape Overflow. Read src/inverse.rs: checked dimension products return Overflow. No implementation changed here. |
 
 `cargo test --offline --test sverif`: 28 passed, 0 failed, 1 ignored.
@@ -95,7 +96,7 @@ Remaining SKIPPED reasons below distinguish untested coverage from unavailable t
 | D4.7 | yes | `solve_fresh_points` against the oracle |
 | D4.8 | yes | inverse times det = adjugate; inverse of inverse SKIPPED |
 | D4.9 | SKIPPED | Rechecked existing tests/spaces.rs and tests/sverif.rs: this full property still lacks a test (F7). |
-| D4.10 | SKIPPED | Rechecked existing tests/spaces.rs and tests/sverif.rs: this full property still lacks a test (F7). |
+| D4.10 | yes | Workspace gate ran tests/echelon.rs::rectangular_properties_and_idempotence: passed, including rank equality and rational-row scaling before a second RREF. |
 | D4.11 | SKIPPED | Rechecked existing tests/spaces.rs and tests/sverif.rs: this full property still lacks a test (F7). |
 | D4.12 | SKIPPED | Rechecked existing tests/spaces.rs and tests/sverif.rs: this full property still lacks a test (F7). |
 | D4.13 | SKIPPED | Rechecked existing tests/spaces.rs and tests/sverif.rs: this full property still lacks a test (F7). |
@@ -146,6 +147,10 @@ Remaining SKIPPED reasons below distinguish untested coverage from unavailable t
 
 ## Gate
 
-Gate result pending.
+The prescribed local-TMPDIR/local-cache command exits 1 at the unpacked package test (F9).
+The last line is `FAILED: tests of the unpacked package`; all preceding workspace tests pass.
+A second run with TMPDIR unset and the same local cache is pending.
+The recheck changes no implementation path relative to the supplied merge d3de992.
+Against the specified base, protected changes in src/ and spec/ are inherited from that merge; they are not edits made by this row.
 
 SVERIF: C 2026-12-26 78f8d05a4d8969fe9dfff3866abca2f1d58a3ed2

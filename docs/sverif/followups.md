@@ -48,3 +48,14 @@ CRITERIA:
 1. Given usize::MAX dimensions, when tests/sverif.rs calls the four helpers named in F8, then each returns Overflow without a panic and its doc lists that error.
 2. Given all 24 public functions, when the documentation audit and cargo doc tests run, then each has explicit integer units, valid range, source reference and all reachable errors or a precise inherited error link.
 3. Given each error listed by a function range_note, when the test audit runs in tests/sverif.rs, then an identified test proves it with an independent expectation or the report records the exact unresolved gap.
+
+KEY_TAIL: SVERIF-FIX-R2-5-LOCAL-TEMP-GATE
+TITLE: Linalgsmall SVERIF recheck fix: isolate unpacked package from the workspace
+SIZE: m
+DEPENDS_ON: none
+TEXT: Finding F9. The prescribed run-local TMPDIR puts the unpacked crate inside the enclosing Cargo workspace, and the gate exits 1. No ignored test belongs to this row. Preserve the standalone package test and offline dependency patch.
+Files it may change: tools/gate.sh, tests/package_workflow.rs.
+Pass when: `tools/gate.sh` exits 0 and its last line is `GATE GREEN`.
+CRITERIA:
+1. Given TMPDIR under target/sverif-tmp and a local cache, when tools/gate.sh runs, then the unpacked crate tests run and the last line is GATE GREEN.
+2. Given a standalone unpacked crate, when tests/package_workflow.rs checks the gate, then the test isolation still rejects python3, node and git and uses the checked number crate offline.
