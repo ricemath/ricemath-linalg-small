@@ -8,6 +8,7 @@ import unittest
 from collections.abc import Callable
 from fractions import Fraction
 from functools import partial
+from itertools import chain
 from pathlib import Path
 from typing import get_type_hints
 
@@ -190,7 +191,7 @@ class PackageTests(unittest.TestCase):
             with self.subTest(arguments=arguments):
                 calls = [partial(api.inverse, a, n), partial(api.matrix_power, a, n, -1)]
                 if error:
-                    for call in [*calls, partial(api.inverse_with_determinant, a, n)]:
+                    for call in (*calls, partial(api.inverse_with_determinant, a, n)):
                         fixture_error(call, error)
                     continue
                 want = fractions(expected)
@@ -250,7 +251,7 @@ class PackageTests(unittest.TestCase):
                     for j in range(r)
                 ]
                 exact(api.multiply(matrix, transposed), product)
-                exact(api.transpose(a, r, n), [v for row in transposed for v in row])
+                exact(api.transpose(a, r, n), list(chain.from_iterable(transposed)))
 
     def test_spaces_fitting_fixtures(self) -> None:
         """Given fitting rows, check solutions, residuals, projections and errors."""
