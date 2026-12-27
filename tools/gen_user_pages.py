@@ -63,6 +63,10 @@ PAGES = [
     "r/README.md",
     "docs/perl.md",
     "java/README.md",
+    "kotlin/README.md",
+    "php/README.md",
+    "swift/README.md",
+    "vb/README.md",
     "docs/ada.md",
     "fortran/README.md",
     "cobol/README.md",
@@ -101,11 +105,15 @@ def language_line() -> str:
 def under_construction() -> str:
     """Return the text of the under-construction page."""
     out = ["# Under construction", "", "Languages that have no package yet.", ""]
+    waiting = 0
     for name, folder, _, anchor in LANGS:
         if not (ROOT / folder).is_dir():
             _, what, use = WAITING[anchor]
             text = f"Under construction. The package will give {what}. Use {use} for now."
             out += [f'<a id="{anchor}"></a>', "", f"## {name}", "", text, ""]
+            waiting += 1
+    if not waiting:
+        out += ["Each language has its own page.", ""]
     return "\n".join(out)
 
 
