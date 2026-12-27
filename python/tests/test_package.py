@@ -203,13 +203,13 @@ class PackageTests(unittest.TestCase):
                     caught = rejection(call)
                     assert caught.kind == ("overflow" if error == "overflow" else "input")
                     continue
+                actual: object = None
+                kind = ""
                 try:
                     actual = call()
                 except api.LinalgError as caught:
                     # The documented limit: an early overflow is allowed, a wrong value never.
                     kind = caught.kind
-                else:
-                    kind = ""
                 if kind:
                     assert kind == "overflow", kind
                     continue
