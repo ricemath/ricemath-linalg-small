@@ -40,6 +40,8 @@ env:
   C_LIBRARY_PACKAGE: ${{ inputs.c-library-package }}
   WASM_PACKAGE: ${{ inputs.wasm-package }}
   EXTRA_ARGS: ${{ inputs.extra-args }}
+  # C library test files that a platform job does not run: one line each, "# c-test-exception: <file stem>: <reason>".
+  # None now: every job runs all tests of the C package.
 
 jobs:
   native:
@@ -75,6 +77,11 @@ jobs:
         run: |
           read -r -a extra <<< "$EXTRA_ARGS"
           cargo test --release --locked -j 2 --workspace --exclude "$CRATE_NAME" --exclude "$WASM_PACKAGE" --lib --test boundary --test spaces "${extra[@]}"
+      - name: Test the C library package
+        run: |
+          read -r -a extra <<< "$EXTRA_ARGS"
+          # All tests of capi/tests/ run here: no test file is named one by one.
+          cargo test --release --locked -j 2 -p "$C_LIBRARY_PACKAGE" "${extra[@]}"
       - name: Build C library
         run: cargo build --release --locked -j 2 -p "$C_LIBRARY_PACKAGE"
       - name: C smoke on Linux and macOS
@@ -148,6 +155,7 @@ jobs:
               set -- $EXTRA_ARGS
               set +f
               cargo test --release --locked -j 2 --workspace --exclude "$CRATE_NAME" --exclude "$WASM_PACKAGE" --lib --test boundary --test spaces "$@"
+              cargo test --release --locked -j 2 -p "$C_LIBRARY_PACKAGE" "$@"
               cargo build --release --locked -j 2 -p "$C_LIBRARY_PACKAGE"
               library="target/release/lib$(printf "%s" "$C_LIBRARY_PACKAGE" | tr - _).a"
               cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c "$library" -ldl -lpthread -lm -o target/capi-smoke
@@ -203,3 +211,12 @@ jobs:
           mkdir -p "$pkg_dir/vendor/generated"
           cp -r "$GITHUB_WORKSPACE/vendor/generated/num-core" "$pkg_dir/vendor/generated/num-core"
           (cd "$pkg_dir" && CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target/package-test" cross test --release --target "$TARGET" --config 'patch.crates-io.ricemath-core.path="vendor/generated/num-core"' "${extra[@]}")
+      - name: Test the C library package under cross and QEMU
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          read -r -a extra <<< "$EXTRA_ARGS"
+          export CROSS_CONFIG="$GITHUB_WORKSPACE/.github/cross.toml"
+          # The C package is not in the .crate: its tests run from the workspace.
+          cross test --release --target "$TARGET" -p "$C_LIBRARY_PACKAGE" "${extra[@]}"
