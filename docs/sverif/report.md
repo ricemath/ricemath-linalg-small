@@ -171,7 +171,10 @@ Without `--ignored`: 16 passed, 0 failed, 5 ignored.
 
 The prescribed local-TMPDIR/local-cache command exits 1 at the unpacked package test (F9).
 The last line is `FAILED: tests of the unpacked package`; all preceding workspace tests pass.
-A second run with TMPDIR unset and the same local cache is pending.
+`env -u TMPDIR XDG_CACHE_HOME="$PWD/target/sverif-cache" bash tools/gate.sh` exits 0.
+Its last line is `GATE GREEN`. It ran 88 unpacked-package tests and all binding steps.
+The Windows XLL harness reports 187 checks and 0 failures. D7.10 is yes for this invocation;
+the prescribed local-TMPDIR invocation remains a failure (F9).
 The recheck changes no implementation path relative to the supplied merge d3de992.
 Against the specified base, protected changes in src/ and spec/ are inherited from that merge; they are not edits made by this row.
 
