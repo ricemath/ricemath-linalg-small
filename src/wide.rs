@@ -113,3 +113,183 @@ pub(crate) fn step(x: i128, pivot: i128, factor: i128, p: i128, previous: i128) 
         i128::try_from(q).ok()
     }
 }
+
+/// A magnitude for the three-factor products in a rational row update.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct Triple([u128; 3]);
+
+impl Triple {
+    /// A single-limb magnitude.
+    fn new(value: u128) -> Self {
+        Self([value, 0, 0])
+    }
+
+    /// Whether the magnitude is zero.
+    fn is_zero(self) -> bool {
+        self.0 == [0; 3]
+    }
+
+    /// Compare from the most significant limb.
+    fn less(self, other: Self) -> bool {
+        self.0.iter().rev().cmp(other.0.iter().rev()).is_lt()
+    }
+
+    /// Multiply by one factor. The callers use at most three 128-bit factors.
+    fn times(self, factor: u128) -> Self {
+        let mut result = [0; 3];
+        let mut carry = 0;
+        for (to, limb) in result.iter_mut().zip(self.0) {
+            let (high, low) = mul_wide(limb, factor);
+            let (sum, overflow) = low.overflowing_add(carry);
+            *to = sum;
+            carry = high.wrapping_add(u128::from(overflow));
+        }
+        Self(result)
+    }
+
+    /// Add magnitudes whose sum fits in three limbs.
+    fn plus(self, other: Self) -> Self {
+        let mut result = [0; 3];
+        let mut carry = false;
+        for ((to, a), b) in result.iter_mut().zip(self.0).zip(other.0) {
+            let (sum, first) = a.overflowing_add(b);
+            let (sum, second) = sum.overflowing_add(u128::from(carry));
+            *to = sum;
+            carry = first || second;
+        }
+        Self(result)
+    }
+
+    /// Subtract a magnitude no larger than this one.
+    fn minus(self, other: Self) -> Self {
+        let mut result = [0; 3];
+        let mut borrow = false;
+        for ((to, a), b) in result.iter_mut().zip(self.0).zip(other.0) {
+            let (diff, first) = a.overflowing_sub(b);
+            let (diff, second) = diff.overflowing_sub(u128::from(borrow));
+            *to = diff;
+            borrow = first || second;
+        }
+        Self(result)
+    }
+
+    /// Divide by two, discarding the low bit.
+    fn half(self) -> Self {
+        let [low, middle, high] = self.0;
+        Self([
+            (low >> 1) | (middle << 127),
+            (middle >> 1) | (high << 127),
+            high >> 1,
+        ])
+    }
+
+    /// Multiply by two when the result fits in three limbs.
+    fn twice(self) -> Self {
+        let [low, middle, high] = self.0;
+        Self([
+            low << 1,
+            (middle << 1) | (low >> 127),
+            (high << 1) | (middle >> 127),
+        ])
+    }
+
+    /// Whether the magnitude is even.
+    fn even(self) -> bool {
+        let [low, _, _] = self.0;
+        low & 1 == 0
+    }
+
+    /// The greatest common divisor, using shifts and subtraction.
+    fn gcd(mut self, mut other: Self) -> Self {
+        if self.is_zero() {
+            return other;
+        }
+        let mut common = 0;
+        while self.even() && other.even() {
+            self = self.half();
+            other = other.half();
+            common += 1;
+        }
+        while self.even() {
+            self = self.half();
+        }
+        while !other.is_zero() {
+            while other.even() {
+                other = other.half();
+            }
+            if other.less(self) {
+                core::mem::swap(&mut self, &mut other);
+            }
+            other = other.minus(self);
+        }
+        for _ in 0..common {
+            self = self.twice();
+        }
+        self
+    }
+
+    /// Divide exactly, returning only quotients that fit in one limb.
+    fn quotient(self, divisor: Self) -> Option<u128> {
+        if divisor.is_zero() {
+            return None;
+        }
+        let mut rest = Self::new(0);
+        let mut quotient = 0;
+        let mut position = 384_u32;
+        for limb in self.0.iter().rev() {
+            for bit in (0..128).rev() {
+                position -= 1;
+                rest = rest.twice().plus(Self::new((limb >> bit) & 1));
+                if !rest.less(divisor) {
+                    rest = rest.minus(divisor);
+                    if position >= 128 {
+                        return None;
+                    }
+                    quotient |= 1_u128 << position;
+                }
+            }
+        }
+        if rest.is_zero() { Some(quotient) } else { None }
+    }
+}
+
+/// Compute `a - b * c` before narrowing either product to a fraction.
+/// Three signed 128-bit factors and their sum need at most 382 magnitude bits.
+pub(crate) fn fraction_step(
+    a: num_core::Fraction,
+    b: num_core::Fraction,
+    c: num_core::Fraction,
+) -> Option<num_core::Fraction> {
+    let left = Triple::new(a.numer().unsigned_abs())
+        .times(b.denom().unsigned_abs())
+        .times(c.denom().unsigned_abs());
+    let right = Triple::new(b.numer().unsigned_abs())
+        .times(c.numer().unsigned_abs())
+        .times(a.denom().unsigned_abs());
+    let left_negative = a.numer() < 0;
+    let right_negative = (b.numer() < 0) == (c.numer() < 0);
+    let (numerator, negative) = if left_negative == right_negative {
+        (left.plus(right), left_negative)
+    } else if left.less(right) {
+        (right.minus(left), right_negative)
+    } else {
+        (left.minus(right), left_negative)
+    };
+    let denominator = Triple::new(a.denom().unsigned_abs())
+        .times(b.denom().unsigned_abs())
+        .times(c.denom().unsigned_abs());
+    let common = numerator.gcd(denominator);
+    let magnitude = numerator.quotient(common)?;
+    let n = if negative && magnitude == i128::MIN.unsigned_abs() {
+        i128::MIN
+    } else {
+        let value = i128::try_from(magnitude).ok()?;
+        if negative {
+            value.checked_neg()?
+        } else {
+            value
+        }
+    };
+    let d = i128::try_from(denominator.quotient(common)?).ok()?;
+    num_core::Fraction::new(n, d)
+}
