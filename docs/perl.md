@@ -71,6 +71,12 @@ In the examples below, `value` turns a small integer hash reference into a Perl 
 **Example:**
 
 ```perl
+use Math::RiceMath::LinalgSmall qw(determinant);
+sub value {
+    my ($integer) = @_;
+    return $integer->{high} < 0 ? -( ~$integer->{low} + 1 ) : $integer->{low};
+}
+
 print value( determinant( [ 3, 8, 4, 6 ], 2 ) ), "\n";
 ```
 
@@ -100,6 +106,7 @@ Output: `-14`.
 **Example:**
 
 ```perl
+use Math::RiceMath::LinalgSmall qw(rank);
 print rank( [ 1, 0, 0, 1, 1, 1 ], 3, 2 ), "\n";
 ```
 
@@ -129,6 +136,12 @@ Output: `2`.
 **Example:**
 
 ```perl
+use Math::RiceMath::LinalgSmall qw(rref);
+sub value {
+    my ($integer) = @_;
+    return $integer->{high} < 0 ? -( ~$integer->{low} + 1 ) : $integer->{low};
+}
+
 my $r = rref( [ 1, 2, 3, 4 ], 2, 2 );
 print $r->{rank}, ' ', join( ' ', map { value( $_->{numerator} ) . '/' . value( $_->{denominator} ) } @{ $r->{out} } ), "\n";
 ```
@@ -159,6 +172,12 @@ Output: `2 1/1 0/1 0/1 1/1`.
 **Example:**
 
 ```perl
+use Math::RiceMath::LinalgSmall qw(characteristic_polynomial);
+sub value {
+    my ($integer) = @_;
+    return $integer->{high} < 0 ? -( ~$integer->{low} + 1 ) : $integer->{low};
+}
+
 print join( ' ', map { value($_) } @{ characteristic_polynomial( [ 2, 1, 1, 3 ], 2 ) } ), "\n";
 ```
 
@@ -189,6 +208,12 @@ Output: `1 -5 5`.
 **Example:**
 
 ```perl
+use Math::RiceMath::LinalgSmall qw(solve);
+sub value {
+    my ($integer) = @_;
+    return $integer->{high} < 0 ? -( ~$integer->{low} + 1 ) : $integer->{low};
+}
+
 my $s = solve( [ 3, 8, 4, 6 ], 2, [ -14, 3 ] );
 print join( ' ', map { value($_) } @{ $s->{out} } ), ' / ', value( $s->{denominator} ), "\n";
 ```
@@ -219,6 +244,12 @@ Output: `108 -65 / 14`.
 **Example:**
 
 ```perl
+use Math::RiceMath::LinalgSmall qw(adjugate);
+sub value {
+    my ($integer) = @_;
+    return $integer->{high} < 0 ? -( ~$integer->{low} + 1 ) : $integer->{low};
+}
+
 print join( ' ', map { value($_) } @{ adjugate( [ 3, 8, 4, 6 ], 2 ) } ), "\n";
 ```
 
@@ -246,6 +277,7 @@ Output: `6 -8 -4 3`.
 **Example:**
 
 ```perl
+use Math::RiceMath::LinalgSmall qw(inverse);
 print inverse( [ 2, 1, 5, 3 ], 2 )->[0]{numerator}{low}, "\n";
 ```
 
@@ -271,6 +303,7 @@ Output: `3`.
 **Example:**
 
 ```perl
+use Math::RiceMath::LinalgSmall qw(inverse_with_determinant);
 print inverse_with_determinant( [ 2, 0, 0, 2 ], 2 )->{determinant}{low}, "\n";
 ```
 
@@ -297,6 +330,7 @@ Output: `4`.
 **Example:**
 
 ```perl
+use Math::RiceMath::LinalgSmall qw(matrix_power);
 print matrix_power( [ 1, 1, 0, 1 ], 2, 2 )->[1]{numerator}{low}, "\n";
 ```
 
@@ -322,6 +356,7 @@ Output: `2`.
 **Example:**
 
 ```perl
+use Math::RiceMath::LinalgSmall qw(trace);
 print trace( [ 1, 2, 3, 4 ], 2 )->{low}, "\n";
 ```
 
@@ -348,6 +383,7 @@ Output: `5`.
 **Example:**
 
 ```perl
+use Math::RiceMath::LinalgSmall qw(transpose);
 print transpose( [ 1, 2, 3, 4, 5, 6 ], 2, 3 )->[1]{low}, "\n";
 ```
 
@@ -376,6 +412,7 @@ Output: `4`.
 **Example:**
 
 ```perl
+use Math::RiceMath::LinalgSmall qw(multiply);
 print multiply( [ 1, 2 ], 1, 2, [ 3, 4 ], 1 )->[0]{low}, "\n";
 ```
 
@@ -400,6 +437,7 @@ Output: `11`.
 **Example:**
 
 ```perl
+use Math::RiceMath::LinalgSmall qw(identity);
 print identity(2)->[0]{low}, "\n";
 ```
 
@@ -425,6 +463,7 @@ Output: `1`.
 **Example:**
 
 ```perl
+use Math::RiceMath::LinalgSmall qw(is_symmetric);
 print is_symmetric( [ 1, 2, 2, 1 ], 2 ), "\n";
 ```
 
@@ -450,6 +489,7 @@ Output: `1`.
 **Example:**
 
 ```perl
+use Math::RiceMath::LinalgSmall qw(is_positive_definite_exact);
 print is_positive_definite_exact( [ 2, 0, 0, 2 ], 2 ), "\n";
 ```
 
@@ -476,6 +516,7 @@ Output: `1`.
 **Example:**
 
 ```perl
+use Math::RiceMath::LinalgSmall qw(nullspace);
 print nullspace( [ 1, 1 ], 1, 2 )->{nullity}, "\n";
 ```
 
@@ -502,6 +543,7 @@ Output: `1`.
 **Example:**
 
 ```perl
+use Math::RiceMath::LinalgSmall qw(nullspace_integer);
 print nullspace_integer( [ 1, 1 ], 1, 2 )->{out}[0]{high}, "\n";
 ```
 
@@ -528,6 +570,7 @@ Output: `-1`.
 **Example:**
 
 ```perl
+use Math::RiceMath::LinalgSmall qw(column_space);
 print column_space( [ 1, 2, 2, 4 ], 2, 2 )->{rank}, "\n";
 ```
 
@@ -554,6 +597,7 @@ Output: `1`.
 **Example:**
 
 ```perl
+use Math::RiceMath::LinalgSmall qw(row_space);
 print row_space( [ 1, 2, 2, 4 ], 2, 2 )->{rank}, "\n";
 ```
 
@@ -580,6 +624,7 @@ Output: `1`.
 **Example:**
 
 ```perl
+use Math::RiceMath::LinalgSmall qw(rank_nullity);
 print rank_nullity( [ 1, 2, 2, 4 ], 2, 2 )->{nullity}, "\n";
 ```
 
@@ -607,6 +652,7 @@ Output: `1`.
 **Example:**
 
 ```perl
+use Math::RiceMath::LinalgSmall qw(solve_general);
 print solve_general( [2], 1, 1, [3] )->{particular}[0]{numerator}{low}, "\n";
 ```
 
@@ -634,6 +680,7 @@ Output: `3`.
 **Example:**
 
 ```perl
+use Math::RiceMath::LinalgSmall qw(least_squares_exact);
 print least_squares_exact( [ 1, 1 ], 2, 1, [ 1, 3 ] )->[0]{numerator}{low}, "\n";
 ```
 
@@ -662,6 +709,7 @@ Output: `2`.
 **Example:**
 
 ```perl
+use Math::RiceMath::LinalgSmall qw(residual_exact);
 print residual_exact( [1], 1, 1, [3], [ { numerator => 2, denominator => 1 } ] )->{squared_norm}{numerator}{low}, "\n";
 ```
 
@@ -688,6 +736,7 @@ Output: `1`.
 **Example:**
 
 ```perl
+use Math::RiceMath::LinalgSmall qw(projection_matrix);
 print projection_matrix( [ 1, 0 ], 2, 1 )->[0]{numerator}{low}, "\n";
 ```
 
