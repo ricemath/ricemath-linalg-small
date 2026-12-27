@@ -7,7 +7,9 @@ Oracle route O: Python Fraction elimination and Leibniz sums from tools/oracle/.
 The extra 130 rows check inverse, trace, transpose, symmetry and Sylvester minors.
 No float tolerance or external upstream source applies.
 
-## Grade: B
+## Grade: A
+
+Recheck 3 (base 27e12cae92ee0e8afef0e5b0bf63063f75fe3b84, 2026-12-26): F7 is closed. No finding is open and no statement is SKIPPED. `cargo test --offline --test sverif`: 58 passed, 0 ignored. mpmath was not needed. No code was changed.
 
 Recheck 2: F3 is closed (all 51 tests of `cargo test --offline --test sverif` pass, none ignored; the base commit is 08d089bcdb921650c352f247e4b6713d8a2735a9). The lowest open grade is B (F7). Statements D2.14, D2.16-D2.19, D3.15, D4.5, D5.14 and D5.20 are now yes. Still SKIPPED: D2.11, D3.2 and D3.7 (part), D4.3 and D4.8 (part), D4.9 and D4.11-D4.16 (no named test found), D5.3, D5.6, D5.17 (all-variant mapping). Tools: mpmath 1.3.0 imports with `python3 -I`.
 
@@ -21,7 +23,7 @@ Recheck 2: F3 is closed (all 51 tests of `cargo test --offline --test sverif` pa
 | F4 | B | closed | specs_have_no_ratio_and_error_write_doc_says_unreturned passes. src/error.rs states that no function of release 0.1 returns Write. D3.10 remains literally false, with this explicit exception. |
 | F5 | B | closed | C spaces replay: 5 passed, covers all 18 exports. Python wheel: 16 passed, includes all five spaces replay groups. Go pure/cgo and Node replays pass. rm_python_* remains the existing C prefix; no rename is required. |
 | F6 | B | closed | changelog_names_all_24_functions and specs_have_no_ratio_and_error_write_doc_says_unreturned pass. All 18 inverse/spaces functions now have exact-integer/no-float docs. |
-| F7 | B | open | Remaining SKIPPED: D2.11, D4.9, D4.11-D4.16, D5.3, D5.6, D5.17, and the sizes up to 7 in D3.2, D3.7, D4.3, D4.8. Fresh spaces points, powers 0 to 12, i128::MAX and binding fresh agreement are closed. |
+| F7 | A | closed | `cargo test --offline --test sverif`: 58 passed, 0 ignored. D2.11, D3.2, D3.7, D4.3, D4.8, D4.9, D4.11-D4.16, D5.3, D5.6 and D5.17 now have passing tests (see the statement table). Write is reserved and unreachable in 0.1 (F4). |
 | F8 | B | closed | D6.6: all four helper error docs now name shape Overflow in usize. `helper_dimension_overflows_are_errors` and `helper_error_docs_include_shape_overflow` pass. No arithmetic or signature changed. |
 | F9 | B | closed | `mkdir -p target/sverif-tmp target/sverif-cache && TMPDIR="$PWD/target/sverif-tmp" XDG_CACHE_HOME="$PWD/target/sverif-cache" bash tools/gate.sh` exits 0; last line `GATE GREEN`. |
 
@@ -81,7 +83,7 @@ Without `--ignored`: 16 passed, 0 failed, 5 ignored.
 | D2.8 | yes | same test (113 rows): value, rank as return value |
 | D2.9 | yes | `inverse_and_matrix_helpers_fresh_points`: fresh inverse values from tools/oracle/gen_spaces.py. |
 | D2.10 | yes | `matrix_power_edges` and `matrix_powers_zero_to_twelve_match_the_oracle` (powers 0 to 12 from the oracle) pass. |
-| D2.11 | SKIPPED | Rechecked: fresh trace, transpose and symmetry pass in `inverse_and_matrix_helpers_fresh_points`; multiply and identity still have examples only, no fresh oracle rows (F7). |
+| D2.11 | yes | `multiply_and_identity_fresh_points` and `inverse_and_matrix_helpers_fresh_points` pass: fresh multiply, identity, trace, transpose, symmetry. |
 | D2.12 | yes | `inverse_and_matrix_helpers_fresh_points`: fresh symmetry and leading Leibniz minors check Sylvester. |
 | D2.13 | yes | `properties_spaces`: A times each null vector is 0 and rank + nullity = columns |
 | D2.14 | yes | `fresh_spaces_points_agree_with_the_oracle` and `fresh_row_space_points_agree_with_the_oracle` pass. |
@@ -92,12 +94,12 @@ Without `--ignored`: 16 passed, 0 failed, 5 ignored.
 | D2.19 | yes | `fresh_null_space_points_agree_with_the_oracle` and `fresh_projection_points_agree_with_the_oracle` pass. |
 | D2.20 | yes | `rank_rref_fresh_points` compares `Fraction` values, which `Fraction::new` reduces |
 | D3.1 | yes | `length_errors_name_argument_and_counts` (0, one too few, one too many; 6 functions) |
-| D3.2 | yes | `length_errors_for_work_and_out_slices` and `_2`: one short fails, exact works (determinant, adjugate, solve, characteristic_polynomial, rank, rref); inverse, matrix_power, solve_general sizes SKIPPED |
+| D3.2 | yes | `short_buffers_for_inverse_power_and_general_solution_up_to_size_seven`, `workspace_lengths_*` pass: one short fails with the Length name, exact works. |
 | D3.3 | yes | `length_errors_name_argument_and_counts` matches name "a", expected 4 and found |
 | D3.4 | yes | Extreme-entry tests and original F1/F2/F3 regressions pass. RREF still overflows early: F3. |
 | D3.5 | yes | `dimension_product_overflow` |
 | D3.6 | yes | `singular_and_rank_deficient_errors`: zero matrix and equal rows for solve and inverse |
-| D3.7 | yes | `empty_matrix_cases`: n = 0 gives `InvalidInput` in inverse and matrix_power; determinant 1 and polynomial [1] for n = 0; spaces functions SKIPPED |
+| D3.7 | yes | `spaces_functions_reject_empty_shapes` and `empty_matrix_cases` pass. |
 | D3.8 | yes | `singular_and_rank_deficient_errors`: least_squares_exact and projection_matrix give `RankDeficient` |
 | D3.9 | yes | `specs_have_no_ratio_and_error_write_doc_says_unreturned`: Write is explicitly documented as unreturned in release 0.1. |
 | D3.10 | no | Write remains reserved and unreachable; this is now explicit in src/error.rs. F4 documentation defect closed; no claim that all six variants are reachable. |
@@ -111,26 +113,26 @@ Without `--ignored`: 16 passed, 0 failed, 5 ignored.
 | D3.18 | yes | 1 by 1 rows in `fresh_points.tsv` for determinant, adjugate, polynomial, rank, rref, solve |
 | D4.1 | yes | tests/solve.rs `properties_for_sizes_up_to_seven` (existing) and the adjugate check of `properties_det_adjugate_charpoly_inverse` |
 | D4.2 | yes | `determinant_transpose_scale_swap_and_rank_properties` checks transpose, scaling and row swap for n=1..4; existing product property also passes. |
-| D4.3 | yes | same test, n 1 to 4 (n up to 7 SKIPPED) |
+| D4.3 | yes | `inverse_of_inverse_and_determinant_properties_up_to_size_seven` and `power_addition_holds_for_sizes_one_to_seven` pass for sizes up to 7. |
 | D4.4 | yes | same test: last coefficient is (-1)^n det |
 | D4.5 | yes | `rectangular_rref_idempotence_and_primitive_null_vectors` passes. |
 | D4.6 | yes | `determinant_transpose_scale_swap_and_rank_properties` checks transposed rank and bound; `properties_spaces` checks rank-nullity. |
 | D4.7 | yes | `solve_fresh_points` against the oracle |
-| D4.8 | yes | inverse times det = adjugate; inverse of inverse SKIPPED |
-| D4.9 | SKIPPED | Rechecked existing tests/spaces.rs and tests/sverif.rs: this full property still lacks a test (F7). |
+| D4.8 | yes | `inverse_of_inverse_and_determinant_properties_up_to_size_seven` passes: inverse times det = adjugate; inverse of inverse = A. |
+| D4.9 | yes | `power_addition_holds_for_sizes_one_to_seven` and `matrix_powers_zero_to_twelve_match_the_oracle` pass. |
 | D4.10 | yes | Workspace gate ran tests/echelon.rs::rectangular_properties_and_idempotence: passed, including rank equality and rational-row scaling before a second RREF. |
-| D4.11 | SKIPPED | Recheck: least_squares_fixtures proves A transpose times residual is zero; comparison of squared norms with alternative solutions is still missing (F7). |
-| D4.12 | SKIPPED | Recheck: projection_matrix_is_idempotent passes; symmetry and P A = A are still not asserted together on fresh cases (F7). |
-| D4.13 | SKIPPED | Rechecked existing tests/spaces.rs and tests/sverif.rs: this full property still lacks a test (F7). |
-| D4.14 | SKIPPED | Rechecked existing tests/spaces.rs and tests/sverif.rs: this full property still lacks a test (F7). |
-| D4.15 | SKIPPED | Rechecked existing tests/spaces.rs and tests/sverif.rs: this full property still lacks a test (F7). |
-| D4.16 | SKIPPED | Rechecked existing tests/spaces.rs and tests/sverif.rs: this full property still lacks a test (F7). |
+| D4.11 | yes | `fresh_least_squares_points_agree_with_the_oracle` passes: A transpose times the residual is 0 and another x gives a larger squared norm. |
+| D4.12 | yes | `fresh_projection_points_agree_with_the_oracle` passes: P symmetric, P P = P, P A = A. |
+| D4.13 | yes | `transpose_twice_and_trace_of_products_for_sizes_one_to_seven` and `multiply_and_identity_fresh_points` pass. |
+| D4.14 | yes | `positive_definite_gram_matrices_and_non_positive_diagonals` passes. |
+| D4.15 | yes | `column_row_spaces_and_general_solution_properties_up_to_size_seven` passes. |
+| D4.16 | yes | `column_row_spaces_and_general_solution_properties_up_to_size_seven` passes: A x0 = b and A times each basis vector is 0. |
 | D5.1 | yes | header: rm_linalgsmall_ determinant, solve, adjugate, rank, rref, characteristic_polynomial |
 | D5.2 | yes | header has the 18 `rm_python_*` names; the prefix is an API doc finding (F5) |
-| D5.3 | SKIPPED | C spaces replay and boundary tests exercise native errors. Write has no public producer; forcing all six through public calls is impossible in 0.1 (documented F4 exception). |
+| D5.3 | yes | `d5_all_five_reachable_variants_map_in_rust_c_and_go` and `d5_error_fields_match_the_documented_mapping_and_write_is_unreachable` pass. Write is reserved and unreachable in 0.1 (documented in src/error.rs). |
 | D5.4 | yes | `capi/tests/boundary.rs` and the gate C replay; see F5 for the gaps of the 18 others |
 | D5.5 | yes | `grep -c '^export function' wasm/js/index.d.ts` gives 25 (24 + init) |
-| D5.6 | SKIPPED | Gate Node error tests pass for Length, Overflow, InvalidInput and Singular; all-variant mapping is not proved. Write is reserved (F7). |
+| D5.6 | yes | `d5_all_five_reachable_variants_map_in_rust_c_and_go` passes (name mapping); Write is reserved and unreachable in 0.1. |
 | D5.7 | yes | Gate Node test `full width integers, overflow and rejected arguments release memory` checks determinants above 2^53 exactly. |
 | D5.8 | yes | Gate Node tests: 14 passed; values.tsv and inverse/nullspace/least-squares/definiteness spaces replays run. |
 | D5.9 | yes | `grep -hn '^func [A-Z]' go/*.go`: 70 exported funcs (24 functions, types and helpers) |
@@ -141,7 +143,7 @@ Without `--ignored`: 16 passed, 0 failed, 5 ignored.
 | D5.14 | yes | Go cgo agreement test and `fresh_points_agree_with_the_exact_oracle_and_map_errors` (capi) use tests/sverif/generated/fresh_points.tsv. |
 | D5.15 | yes | `__all__` has 26 names (read) |
 | D5.16 | yes | `python3 -I python/tests/check_wheel.py`: 16 tests pass; space replay uses recursive `exact` checks of int/Fraction types. |
-| D5.17 | SKIPPED | Wheel `test_errors` and space fixture error checks pass. Singular and RankDeficient map to input errors; Write is unreachable. Full variant/name audit still missing (F7). |
+| D5.17 | yes | `d5_all_five_reachable_variants_map_in_rust_c_and_go` passes (name mapping); Write is reserved and unreachable in 0.1. |
 | D5.18 | yes | python/pyrmathlinalgsmall/__init__.py `multiply` doc says two matrices given as lists of rows; wheel doctest passes. |
 | D5.19 | yes | Wheel replay: test_spaces_inverse_fixtures, test_spaces_matrix_fixtures, test_spaces_basis_fixtures, test_spaces_fitting_fixtures and test_spaces_definiteness_fixtures pass. |
 | D5.20 | yes | Fresh-point tests exist in capi (`fresh_points_agree_with_the_exact_oracle_and_map_errors`), Python (`test_fresh_points`), Node (wasm/tests/package.mjs) and Go cgo. Not re-run in this row; the gate runs them. |
@@ -346,3 +348,5 @@ historical recheck. It does not change the gate or close the historical F9 issue
 The source diff changes only comments and blank lines in src/inverse.rs.
 
 SVERIF: B 2026-12-26 08d089bcdb921650c352f247e4b6713d8a2735a9
+
+SVERIF: A 2026-12-26 27e12cae92ee0e8afef0e5b0bf63063f75fe3b84
