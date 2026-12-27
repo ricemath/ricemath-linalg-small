@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Platform tests: the native, musl and emulated jobs run all tests of the C package (`cargo test --release --locked -p "$C_LIBRARY_PACKAGE"`), so `capi/tests/coverage.rs` runs on each platform. The emulated job runs them under `cross` from the workspace. `tests/c_test_jobs.rs` fails when a file of `capi/tests/` runs in no job and has no `# c-test-exception:` reason in `platform-tests.yml`. This run has no network: the workflow was not started here.
+
 - Docs: CHANGELOG lists the 18 exact matrix functions: `inverse`, `inverse_with_determinant`, `matrix_power`, `trace`, `transpose`, `multiply`, `identity`, `is_symmetric`, `is_positive_definite_exact`, `nullspace`, `nullspace_integer`, `column_space`, `row_space`, `rank_nullity`, `solve_general`, `least_squares_exact`, `residual_exact`, `projection_matrix`. With `determinant`, `solve`, `adjugate`, `characteristic_polynomial`, `rank` and `rref` there are 24 functions. The specs write `Fraction`, and each function doc says exact integer; no float. `Error::Write` is not returned by any function of 0.1.
 
 - Platform tests: the emulator version step reads `tonistiigi/binfmt --version` on both standard output and standard error, and prints the whole text before it fails when no version is found. The emulated jobs copy `vendor/generated/num-core` into the unpacked folder and pass `cross test` the relative patch path. `tests/platform_emulator_workflow.rs` proves the version read with a `docker` stand-in.
