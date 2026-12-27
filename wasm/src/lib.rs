@@ -360,19 +360,17 @@ fn least_op(op: u32, args: &Args<'_>) -> Result<Vec<i128>, Error> {
             let mut bad = false;
             let x: Vec<Fraction> = xs
                 .chunks_exact(2)
-                .map(|p| {
-                    match p {
-                        [numerator, denominator] => {
-                            Fraction::new(i128::from(*numerator), i128::from(*denominator))
-                                .unwrap_or_else(|| {
-                                    bad = true;
-                                    ZERO
-                                })
-                        }
-                        _ => {
-                            bad = true;
-                            ZERO
-                        }
+                .map(|p| match p {
+                    [numerator, denominator] => {
+                        Fraction::new(i128::from(*numerator), i128::from(*denominator))
+                            .unwrap_or_else(|| {
+                                bad = true;
+                                ZERO
+                            })
+                    }
+                    _ => {
+                        bad = true;
+                        ZERO
                     }
                 })
                 .collect();

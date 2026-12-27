@@ -40,6 +40,18 @@ cargo fmt --all --check
 step "cargo clippy -D warnings"
 cargo clippy --offline --locked $J --workspace --all-targets -- -D warnings
 
+step "minimum Rust version check"
+MSRV=$(sed -n 's/^rust-version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+if command -v rustup >/dev/null 2>&1 && rustup run "$MSRV" rustc --version >/dev/null 2>&1; then
+  RUSTUP_TOOLCHAIN="$MSRV" CARGO_TARGET_DIR=target/msrv \
+    cargo check --offline --locked --release --workspace --lib
+elif [ "${CI:-}" = true ]; then
+  echo "ERROR: Rust $MSRV toolchain is not installed"
+  exit 1
+else
+  echo "SKIPPED: Rust $MSRV toolchain is not installed"
+fi
+
 have() { command -v "$1" >/dev/null 2>&1 || { echo "SKIPPED: $1 is not installed"; return 1; }; }
 step "lint standard v1"
 python3 -I tools/lint/check_lints.py
