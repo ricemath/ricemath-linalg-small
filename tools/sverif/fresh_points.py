@@ -14,6 +14,7 @@ import importlib
 import itertools
 import math
 import sys
+from fractions import Fraction
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -180,6 +181,94 @@ def range_ends(sink: Sink) -> None:
     sink.add(("determinant", 2, 2, [2**63 - 1, 0, 0, -(2**63)], [], "", -((2**63 - 1) * 2**63)))
 
 
+def fstr(x: Fraction) -> str:
+    """Give an integer or a reduced fraction as text."""
+    return str(x.numerator) if x.denominator == 1 else f"{x.numerator}/{x.denominator}"
+
+
+def put(sink: Sink, fn: str, m: list[list[int]], b: list[int], err: str, val: str) -> None:
+    """Add a spaces row; the key is the matrix and the right side."""
+    key = (fn, text([*itertools.chain.from_iterable(m), "|", *b]))
+    if key in sink.seen:
+        return
+    sink.seen.add(key)
+    a = list(itertools.chain.from_iterable(m))
+    sink.rows.append("\t".join([fn, str(len(m)), str(len(m[0])), text(a), text(b), err, val, "-"]))
+
+
+def fresh_spaces(sink: Sink, rng: Lcg) -> None:
+    """Add column space, row space, null space, general solution, least squares, projection."""
+    for r, c in ((2, 2), (3, 3), (2, 4), (4, 2), (3, 5), (5, 3), (4, 4), (1, 3), (3, 1), (5, 5)):
+        for size in (2, 6):
+            m = [[rng.randint(-size, size) for _ in range(c)] for _ in range(r)]
+            if size == 2 and r >= 2 and c >= 2:
+                m[-1] = [x + y for x, y in zip(m[0], m[1 if r > 2 else 0], strict=True)]
+            red, piv = spaces.rref(spaces.fr(m))
+            cols = [m[i][j] for j in piv for i in range(r)]
+            put(sink, "sv_colspace", m, [], "", text(cols))
+            rows_ = [fstr(x) for row in red[: len(piv)] for x in row]
+            put(sink, "sv_rowspace", m, [], "", text(rows_))
+            put(sink, "sv_nullspace", m, [], "", text(x for v in spaces.nullspace_int(m) for x in v))
+            b = [rng.randint(-9, 9) for _ in range(r)]
+            if size == 6:
+                x0 = [rng.randint(-3, 3) for _ in range(c)]
+                b = [sum(m[i][j] * x0[j] for j in range(c)) for i in range(r)]
+            aug, apiv = spaces.rref([[*map(Fraction, row), Fraction(bi)] for row, bi in zip(m, b, strict=True)])
+            if c in apiv:
+                put(sink, "sv_general", m, b, "inconsistent", "")
+            else:
+                part = [Fraction(0)] * c
+                for i, pc in enumerate(apiv):
+                    part[pc] = aug[i][-1]
+                basis = spaces.nullspace_int(m)
+                val = text(fstr(x) for x in part) + "|" + text(x for v in basis for x in v)
+                put(sink, "sv_general", m, b, "", val)
+            if r >= c and len(piv) == c:
+                fm = spaces.fr(m)
+                at = [[fm[i][j] for i in range(r)] for j in range(c)]
+                gram_inv = spaces.inverse([[int(x) for x in row] for row in spaces.matmul(at, fm)])
+                if gram_inv is None:
+                    continue
+                atb = [sum((at[j][i] * b[i] for i in range(r)), Fraction(0)) for j in range(c)]
+                x = [sum((gram_inv[i][j] * atb[j] for j in range(c)), Fraction(0)) for i in range(c)]
+                res = [Fraction(b[i]) - sum((fm[i][j] * x[j] for j in range(c)), Fraction(0)) for i in range(r)]
+                norm = sum((q * q for q in res), Fraction(0))
+                put(sink, "sv_lsq", m, b, "", "|".join([text(map(fstr, x)), text(map(fstr, res)), fstr(norm)]))
+                proj = spaces.matmul(spaces.matmul(fm, gram_inv), at)
+                put(sink, "sv_proj", m, [], "", text(fstr(q) for row in proj for q in row))
+            elif r >= c:
+                put(sink, "sv_proj", m, [], "rank_deficient", "")
+                put(sink, "sv_lsq", m, b, "rank_deficient", "")
+
+
+def powers(sink: Sink, rng: Lcg) -> None:
+    """Add powers 0 to 12 of small matrices (the power is in column b), and singular edge cases."""
+    for n in range(1, 5):
+        for k in range(2):
+            m = [[rng.randint(-2, 2) for _ in range(n)] for _ in range(n)]
+            if k == 1 and n > 1:
+                m[-1] = list(m[0])
+            cur = [[Fraction(int(i == j)) for j in range(n)] for i in range(n)]
+            for e in range(13):
+                put(sink, "sv_power", m, [e], "", text(fstr(q) for row in cur for q in row))
+                cur = spaces.matmul(cur, spaces.fr(m))
+            inv = spaces.inverse(m)
+            if inv is None:
+                put(sink, "sv_power", m, [-1], "singular", "")
+            else:
+                put(sink, "sv_power", m, [-2], "", text(fstr(q) for row in spaces.matmul(inv, inv) for q in row))
+
+
+def i128_edges(sink: Sink) -> None:
+    """Add a determinant that is exactly i128::MAX, and one that is out of range."""
+    a, b, c = 2**63 - 1, 6, 3074457345618258603
+    for x, y, z, err in ((a, b, c, ""), (2**62, 2**62, 8, "overflow")):
+        m = [[x, 1, 0], [0, y, 1], [1, 0, z]]
+        d = oracle.leibniz(m)
+        assert (d == 2**127 - 1) if not err else not fits(d), d
+        put(sink, "sv_det_edge", m, [], err, "" if err else str(d))
+
+
 def mpmath_version() -> str:
     """Give the mpmath version, or `none` with a SKIPPED note."""
     try:
@@ -201,6 +290,9 @@ def main() -> None:
     regime_change(sink, rng)
     rectangular(sink, rng)
     range_ends(sink)
+    fresh_spaces(sink, rng)
+    powers(sink, rng)
+    i128_edges(sink)
     tool = "tools/sverif/fresh_points.py"
     head = f"# generator: {tool} {DATE} mpmath {mpmath_version()} upstream {upstream}"
     cols = "function\trows\tcolumns\ta\tb\terror\toracle\tupstream"
