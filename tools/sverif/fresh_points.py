@@ -186,13 +186,14 @@ def fstr(x: Fraction) -> str:
     return str(x.numerator) if x.denominator == 1 else f"{x.numerator}/{x.denominator}"
 
 
-def put(sink: Sink, fn: str, m: list[list[int]], b: list[int], err: str, val: str) -> None:
+def put(sink: Sink, fn: str, m: list[list[int]], b: list[int], tail: tuple[str, str]) -> None:
     """Add a spaces row; the key is the matrix and the right side."""
     key = (fn, text([*itertools.chain.from_iterable(m), "|", *b]))
     if key in sink.seen:
         return
     sink.seen.add(key)
     a = list(itertools.chain.from_iterable(m))
+    err, val = tail
     sink.rows.append("\t".join([fn, str(len(m)), str(len(m[0])), text(a), text(b), err, val, "-"]))
 
 
@@ -205,24 +206,26 @@ def fresh_spaces(sink: Sink, rng: Lcg) -> None:
                 m[-1] = [x + y for x, y in zip(m[0], m[1 if r > 2 else 0], strict=True)]
             red, piv = spaces.rref(spaces.fr(m))
             cols = [m[i][j] for j in piv for i in range(r)]
-            put(sink, "sv_colspace", m, [], "", text(cols))
+            put(sink, "sv_colspace", m, [], ("", text(cols)))
             rows_ = [fstr(x) for row in red[: len(piv)] for x in row]
-            put(sink, "sv_rowspace", m, [], "", text(rows_))
-            put(sink, "sv_nullspace", m, [], "", text(x for v in spaces.nullspace_int(m) for x in v))
+            put(sink, "sv_rowspace", m, [], ("", text(rows_)))
+            null = [x for v in spaces.nullspace_int(m) for x in v]
+            put(sink, "sv_nullspace", m, [], ("", text(null)))
             b = [rng.randint(-9, 9) for _ in range(r)]
             if size == 6:
                 x0 = [rng.randint(-3, 3) for _ in range(c)]
                 b = [sum(m[i][j] * x0[j] for j in range(c)) for i in range(r)]
-            aug, apiv = spaces.rref([[*map(Fraction, row), Fraction(bi)] for row, bi in zip(m, b, strict=True)])
+            rows_b = zip(m, b, strict=True)
+            aug, apiv = spaces.rref([[*map(Fraction, row), Fraction(bi)] for row, bi in rows_b])
             if c in apiv:
-                put(sink, "sv_general", m, b, "inconsistent", "")
+                put(sink, "sv_general", m, b, ("inconsistent", ""))
             else:
                 part = [Fraction(0)] * c
                 for i, pc in enumerate(apiv):
                     part[pc] = aug[i][-1]
                 basis = spaces.nullspace_int(m)
                 val = text(fstr(x) for x in part) + "|" + text(x for v in basis for x in v)
-                put(sink, "sv_general", m, b, "", val)
+                put(sink, "sv_general", m, b, ("", val))
             if r >= c and len(piv) == c:
                 fm = spaces.fr(m)
                 at = [[fm[i][j] for i in range(r)] for j in range(c)]
@@ -230,15 +233,18 @@ def fresh_spaces(sink: Sink, rng: Lcg) -> None:
                 if gram_inv is None:
                     continue
                 atb = [sum((at[j][i] * b[i] for i in range(r)), Fraction(0)) for j in range(c)]
-                x = [sum((gram_inv[i][j] * atb[j] for j in range(c)), Fraction(0)) for i in range(c)]
-                res = [Fraction(b[i]) - sum((fm[i][j] * x[j] for j in range(c)), Fraction(0)) for i in range(r)]
+                dot = [zip(gi, atb, strict=True) for gi in gram_inv]
+                x = [sum((g * t for g, t in pairs), Fraction(0)) for pairs in dot]
+                ax = [sum((fm[i][j] * x[j] for j in range(c)), Fraction(0)) for i in range(r)]
+                res = [Fraction(b[i]) - ax[i] for i in range(r)]
                 norm = sum((q * q for q in res), Fraction(0))
-                put(sink, "sv_lsq", m, b, "", "|".join([text(map(fstr, x)), text(map(fstr, res)), fstr(norm)]))
+                lsq = "|".join([text(map(fstr, x)), text(map(fstr, res)), fstr(norm)])
+                put(sink, "sv_lsq", m, b, ("", lsq))
                 proj = spaces.matmul(spaces.matmul(fm, gram_inv), at)
-                put(sink, "sv_proj", m, [], "", text(fstr(q) for row in proj for q in row))
+                put(sink, "sv_proj", m, [], ("", text(fstr(q) for row in proj for q in row)))
             elif r >= c:
-                put(sink, "sv_proj", m, [], "rank_deficient", "")
-                put(sink, "sv_lsq", m, b, "rank_deficient", "")
+                put(sink, "sv_proj", m, [], ("rank_deficient", ""))
+                put(sink, "sv_lsq", m, b, ("rank_deficient", ""))
 
 
 def powers(sink: Sink, rng: Lcg) -> None:
@@ -250,13 +256,14 @@ def powers(sink: Sink, rng: Lcg) -> None:
                 m[-1] = list(m[0])
             cur = [[Fraction(int(i == j)) for j in range(n)] for i in range(n)]
             for e in range(13):
-                put(sink, "sv_power", m, [e], "", text(fstr(q) for row in cur for q in row))
+                put(sink, "sv_power", m, [e], ("", text(fstr(q) for row in cur for q in row)))
                 cur = spaces.matmul(cur, spaces.fr(m))
             inv = spaces.inverse(m)
             if inv is None:
-                put(sink, "sv_power", m, [-1], "singular", "")
+                put(sink, "sv_power", m, [-1], ("singular", ""))
             else:
-                put(sink, "sv_power", m, [-2], "", text(fstr(q) for row in spaces.matmul(inv, inv) for q in row))
+                sq = spaces.matmul(inv, inv)
+                put(sink, "sv_power", m, [-2], ("", text(fstr(q) for row in sq for q in row)))
 
 
 def i128_edges(sink: Sink) -> None:
@@ -266,7 +273,7 @@ def i128_edges(sink: Sink) -> None:
         m = [[x, 1, 0], [0, y, 1], [1, 0, z]]
         d = oracle.leibniz(m)
         assert (d == 2**127 - 1) if not err else not fits(d), d
-        put(sink, "sv_det_edge", m, [], err, "" if err else str(d))
+        put(sink, "sv_det_edge", m, [], (err, "" if err else str(d)))
 
 
 def mpmath_version() -> str:
