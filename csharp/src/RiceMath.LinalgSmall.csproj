@@ -4,7 +4,7 @@
     <RootNamespace>RiceMath.LinalgSmall</RootNamespace>
     <PackageId>RiceMath.LinalgSmall</PackageId>
     <Version>0.1.0</Version>
-    <Authors>RiceMath</Authors>
+    <Authors>Kevin J. Rice</Authors>
     <Description>Exact linear algebra for small integer matrices, over the C library.</Description>
     <PackageProjectUrl>https://ricemath.com</PackageProjectUrl>
     <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
@@ -16,8 +16,8 @@
   <ItemGroup>
     <None Include="../README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
-  <!-- The C library files come from NATIVE_DIR, a folder with one runtimes/RID/native subfolder per platform. -->
+  <!-- NativeDir holds <rid>/native/<file> for each platform; each file is packed as runtimes/<rid>/native/<file>. -->
   <ItemGroup Condition="'$(NativeDir)' != ''">
-    <Content Include="$(NativeDir)/runtimes/**/*" Pack="true" PackagePath="runtimes" CopyToOutputDirectory="Never" />
+    <Content Include="$(NativeDir)/**/native/*" Pack="true" PackagePath="runtimes/%(RecursiveDir)" CopyToOutputDirectory="Never" />
   </ItemGroup>
 </Project>

@@ -27,15 +27,16 @@ dotnet add reference target/csharp/bin/RiceMath.LinalgSmall/Release/net10.0/Rice
 Run `dotnet add reference` in the folder of your own project. Then set the environment variable
 `RICEMATH_LINALG_SMALL_LIB` to the full path of the C library that `cargo build` made. It is in `target/release/`.
 
-When the package is on NuGet, this command installs it:
+After the package is uploaded to NuGet by the publish repository, this command installs it:
 
 ```sh
 dotnet add package RiceMath.LinalgSmall
 ```
 
 The package will carry the C library under `runtimes/<rid>/native/` for these
-platforms: linux-x64, linux-arm64, osx-x64, osx-arm64, win-x64 and win-arm64.
-The package has no package dependency.
+platforms: linux-x64, linux-arm64, osx-x64, osx-arm64 and win-x64.
+The loader finds that file with no setting. The package has no package dependency.
+The package is built and tested by `bash csharp/pack.sh`; this library does not upload it.
 
 The assembly needs a native library built for your operating system and architecture.
 On Linux its name is `libricemath_linalg_small_capi.so`.
