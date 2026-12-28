@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Gate of the PHP package: generator check, build, syntax check, tests and the page example.
 set -euo pipefail
-cd "$(dirname "${BASH_SOURCE[0]}")/.."
+cd "${BASH_SOURCE[0]%/*}/.."
 
 command -v php >/dev/null 2>&1 || { echo "SKIPPED: PHP: php is not installed, nothing was tested"; exit 0; }
 php -r 'exit(PHP_VERSION_ID >= 80200 ? 0 : 1);' || { echo "ERROR: PHP 8.2 or later is required, found $(php -r 'echo PHP_VERSION;')"; exit 1; }

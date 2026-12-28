@@ -10,7 +10,7 @@ check($page !== false, 'cannot read the page');
 check(!str_contains($page, '<!-- package: in preparation -->'), 'the page still says: in preparation');
 check(str_contains($page, '<!-- user-page -->') && str_contains($page, '**Languages:**'), 'page frame');
 check(str_contains($page, "\n## Errors") && str_contains($page, "\n## Release notes"), 'page sections');
-preg_match_all('/```php\n(.*?)```/s', $page, $examples);
+preg_match_all('/```php\n(<\?php.*?)```/s', $page, $examples);
 preg_match_all('/```text\n(.*?)```/s', $page, $outputs);
 check(count($examples[1]) >= 2 && count($outputs[1]) >= 2, 'the page needs a complete example and an error example');
 
