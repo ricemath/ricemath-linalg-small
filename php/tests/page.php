@@ -15,7 +15,7 @@ preg_match_all('/```text\n(.*?)```/s', $page, $outputs);
 check(count($examples[1]) >= 2 && count($outputs[1]) >= 2, 'the page needs a complete example and an error example');
 
 $directory = ROOT . '/target/php/page';
-@mkdir($directory . '/vendor', 0777, true);
+is_dir($directory . '/vendor') || mkdir($directory . '/vendor', 0777, true);
 file_put_contents($directory . '/vendor/autoload.php', "<?php require " . var_export(realpath(dirname(__DIR__) . '/src/autoload.php'), true) . ";\n");
 foreach ([0 => 'example', 1 => 'error'] as $index => $name) {
     $file = "$directory/$name.php";

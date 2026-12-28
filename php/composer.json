@@ -1,0 +1,15 @@
+{
+    "name": "ricemath/linalg-small",
+    "description": "Exact linear algebra for small integer matrices, over the C library with FFI.",
+    "type": "library",
+    "license": "MIT OR Apache-2.0",
+    "require": {
+        "php": ">=8.2",
+        "ext-ffi": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "RiceMath\\LinalgSmall\\": "src/"
+        }
+    }
+}
