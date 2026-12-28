@@ -72,9 +72,7 @@ final class ErrorTests: XCTestCase {
         XCTAssertEqual(joined(try LinalgSmall.projectionMatrix([1, 0], rows: 2, columns: 1)), "1,0,0,0")
         let general = try XCTUnwrap(try LinalgSmall.solveGeneral([1, 1], rows: 1, columns: 2, b: [2]))
         XCTAssertEqual(general.particular.count, 2)
-        // A value outside 128 bits gives an overflow error, not a wrong number.
-        let big = [Int64.max, Int64.max, Int64.max, Int64.max]
-        XCTAssertThrowsError(try LinalgSmall.characteristicPolynomial(big, n: 2).count > 0 ? () : ()) { _ in }
+        // Overflow errors are replayed from the fixtures by ReplayTests.
         XCTAssertEqual(Integer128(low: UInt64.max, high: -1).value, -1)
         XCTAssertEqual(Integer128(low: 0, high: 1).value, Int128(1) << 64)
     }
