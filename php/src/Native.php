@@ -95,7 +95,7 @@ final class Native
     public static function matrix(\FFI\CData $data, int $length, int $rows, int $columns): Holder
     {
         $matrix = self::ffi()->new('rm_linalgsmall_matrix');
-        $matrix->data = $data;
+        $matrix->data = self::ffi()->cast('void *', \FFI::addr($data));
         $matrix->len = $length;
         $matrix->rows = $rows;
         $matrix->columns = $columns;
@@ -106,7 +106,7 @@ final class Native
     public static function pair(string $type, \FFI\CData $data, int $length): Holder
     {
         $pair = self::ffi()->new($type);
-        $pair->data = $data;
+        $pair->data = self::ffi()->cast('void *', \FFI::addr($data));
         $pair->len = $length;
         return new Holder($pair, $data);
     }
