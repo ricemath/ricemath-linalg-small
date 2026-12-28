@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>RiceMath.LinalgSmall.Vb.Tests</AssemblyName>
+    <RootNamespace>RiceMath.LinalgSmall.Vb.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../csharp/src/RiceMath.LinalgSmall.csproj" />
+  </ItemGroup>
+</Project>
