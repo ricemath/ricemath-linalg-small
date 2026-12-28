@@ -13,7 +13,13 @@ fn nuget_workflow_uploads_the_artifact_and_has_no_publish_step_or_key() {
     assert!(text.contains("workflow_dispatch:"));
     assert!(text.contains("name: nuget-package\n"));
     assert!(text.contains("bash csharp/pack.sh target/csharp/native"));
-    for forbidden in ["nuget push", "secrets.", "environment:", "NUGET_API_KEY", "id-token"] {
+    for forbidden in [
+        "nuget push",
+        "secrets.",
+        "environment:",
+        "NUGET_API_KEY",
+        "id-token",
+    ] {
         assert!(!text.contains(forbidden), "{forbidden}");
     }
     let mut uses = 0;
@@ -25,7 +31,13 @@ fn nuget_workflow_uploads_the_artifact_and_has_no_publish_step_or_key() {
         assert!(pin.len() == 40 && pin.bytes().all(|byte| byte.is_ascii_hexdigit()));
     }
     assert!(uses > 0);
-    for rid in ["linux-x64", "linux-arm64", "osx-x64", "osx-arm64", "win-x64"] {
+    for rid in [
+        "linux-x64",
+        "linux-arm64",
+        "osx-x64",
+        "osx-arm64",
+        "win-x64",
+    ] {
         assert!(text.contains(&format!("rid: {rid}\n")));
     }
 }
