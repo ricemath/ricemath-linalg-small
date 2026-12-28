@@ -4,13 +4,25 @@
 
 Exact linear algebra for small integer matrices. This package calls the C library
 with `ctypes`. A wheel contains the native library. Python 3.10 or later is required.
-There are no runtime dependencies. Nothing is published.
+There are no runtime dependencies.
 
 ## Install
 
+Install the release from PyPI:
+
+```sh
+pip install pyrmathlinalgsmall
+```
+
+The release on PyPI can have fewer functions than this page.
+
+### Build from the source
+
+Run these commands from the root of a fresh clone of the repository.
 Build a wheel from the full repository on Linux or macOS.
 Cargo and its targets must be available.
 The build uses no network and needs no Python build packages.
+The build step itself compiles the C library from the root, so no file must be copied by hand.
 
 ```sh
 python3 python/build_backend.py target/python-wheel
