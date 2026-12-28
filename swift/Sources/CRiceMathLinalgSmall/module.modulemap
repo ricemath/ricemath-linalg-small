@@ -1,0 +1,5 @@
+module CRiceMathLinalgSmall {
+    header "../../../capi/include/ricemath_linalg_small.h"
+    link "ricemath_linalg_small_capi"
+    export *
+}
