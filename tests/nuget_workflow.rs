@@ -5,50 +5,40 @@ fn read(path: &str) -> String {
 }
 
 #[test]
-fn nuget_actions_are_pinned_and_publish_is_tag_only() {
-    // Given nuget.yml, when read, then only a v* tag publishes, each action has a full
-    // commit id, and no uses line names a workflow of another repository.
+fn nuget_workflow_uploads_the_artifact_and_has_no_publish_step_or_key() {
+    // Given nuget.yml, when read, then it uploads nuget-package, publishes nothing, holds no key,
+    // and every action has a full commit id.
     let text = read(".github/workflows/nuget.yml");
     assert!(text.contains("tags: ['v*']"));
     assert!(text.contains("workflow_dispatch:"));
-    assert!(
-        text.contains("if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')")
-    );
-    assert_eq!(text.matches("startsWith(github.ref").count(), 1);
-    assert!(text.contains("environment: nuget\n"));
+    assert!(text.contains("name: nuget-package\n"));
+    assert!(text.contains("bash csharp/pack.sh target/csharp/native"));
+    for forbidden in ["nuget push", "secrets.", "environment:", "NUGET_API_KEY", "id-token"] {
+        assert!(!text.contains(forbidden), "{forbidden}");
+    }
     let mut uses = 0;
     for line in text.lines().filter(|line| line.contains("uses:")) {
         uses += 1;
         let (action, suffix) = line.split_once('@').unwrap();
         let pin = suffix.split_whitespace().next().unwrap();
         assert!(!action.contains("ricemath/"));
-        assert!(!action.contains(".github/workflows"));
         assert!(pin.len() == 40 && pin.bytes().all(|byte| byte.is_ascii_hexdigit()));
     }
     assert!(uses > 0);
-    for runner in [
-        "ubuntu-24.04",
-        "ubuntu-24.04-arm",
-        "macos-15-intel",
-        "macos-15",
-        "windows-2025",
-        "windows-11-arm",
-    ] {
-        assert!(text.contains(&format!("os: {runner}\n")));
-    }
-    for rid in [
-        "linux-x64",
-        "linux-arm64",
-        "osx-x64",
-        "osx-arm64",
-        "win-x64",
-        "win-arm64",
-    ] {
+    for rid in ["linux-x64", "linux-arm64", "osx-x64", "osx-arm64", "win-x64"] {
         assert!(text.contains(&format!("rid: {rid}\n")));
     }
-    assert!(text.contains("Missing NuGet secret"));
-    assert!(text.contains("Version already on NuGet"));
-    assert!(text.contains("-u RICEMATH_LINALG_SMALL_LIB"));
+}
+
+#[test]
+fn pack_script_packs_checks_and_replays_from_a_local_folder() {
+    // Given csharp/pack.sh, when read, then it packs, checks the package and replays the fixtures.
+    let script = read("csharp/pack.sh");
+    assert!(script.contains("dotnet pack csharp/src"));
+    assert!(script.contains("dotnet restore \"$out/pkgtest\" --source \"$out/pkg\""));
+    assert!(script.contains("PackageReplay.dll"));
+    let gate = read("tools/gate.sh");
+    assert!(gate.contains("bash csharp/pack.sh\n"));
 }
 
 #[test]
@@ -73,7 +63,6 @@ fn nuget_package_metadata_has_licence_readme_repository_and_cargo_version() {
         .and_then(|rest| rest.strip_suffix('"'))
         .unwrap();
     assert!(project.contains(&format!("<Version>{version}</Version>")));
-    let gate = read("tools/gate.sh");
-    assert!(gate.contains("dotnet pack csharp/src/RiceMath.LinalgSmall.csproj"));
-    assert!(gate.contains("field(\"version\") == version"));
+    let script = read("csharp/pack.sh");
+    assert!(script.contains("need(f\"<version>{version}</version>\" in spec"));
 }
