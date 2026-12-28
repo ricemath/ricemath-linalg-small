@@ -31,7 +31,8 @@ def main() -> int:
     if "--check" in sys.argv:
         current = TARGET.read_text(encoding="utf-8") if TARGET.is_file() else ""
         if current != wanted:
-            sys.stderr.write("php/src/declarations.h is not current: run python3 tools/gen_php.py\n")
+            text = "php/src/declarations.h is not current: run python3 tools/gen_php.py\n"
+            sys.stderr.write(text)
             return 1
         return 0
     TARGET.write_text(wanted, encoding="utf-8")
