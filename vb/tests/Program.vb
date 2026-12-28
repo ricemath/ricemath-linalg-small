@@ -52,7 +52,8 @@ Module Program
             Try
                 Select Case name
                     Case "determinant"
-                        Check(fields(2).Length = 0 AndAlso CType(LinalgSmall.Determinant(a, rows), BigInteger) = BigInteger.Parse(fields(3)), line)
+                        Dim d As BigInteger = LinalgSmall.Determinant(a, rows)
+                        Check(fields(2).Length = 0 AndAlso d = BigInteger.Parse(fields(3)), line)
                     Case "solve"
                         Dim s As Solution = LinalgSmall.Solve(a, rows, Longs(args(2)))
                         Dim expected As BigInteger() = Integers(fields(3))
@@ -60,9 +61,11 @@ Module Program
                         Check(Values(s.Numerators).SequenceEqual(expected.Take(expected.Length - 1)), line)
                         Check(CType(s.Denominator, BigInteger) = expected(expected.Length - 1), line)
                     Case "adjugate"
-                        Check(fields(2).Length = 0 AndAlso Values(LinalgSmall.Adjugate(a, rows)).SequenceEqual(Integers(fields(3))), line)
+                        Dim adj As BigInteger() = Values(LinalgSmall.Adjugate(a, rows))
+                        Check(fields(2).Length = 0 AndAlso adj.SequenceEqual(Integers(fields(3))), line)
                     Case "rank"
-                        Check(fields(2).Length = 0 AndAlso LinalgSmall.Rank(a, rows, columns) = Long.Parse(fields(3)), line)
+                        Dim rk As Long = LinalgSmall.Rank(a, rows, columns)
+                        Check(fields(2).Length = 0 AndAlso rk = Long.Parse(fields(3)), line)
                     Case "rref"
                         Dim r As RowReduction = LinalgSmall.Rref(a, rows, columns)
                         Dim expected As String() = If(fields(3).Length = 0, New String() {}, fields(3).Split(","c))
@@ -74,7 +77,8 @@ Module Program
                         Next
                         Check(r.Rank = LinalgSmall.Rank(a, rows, columns), line)
                     Case "characteristic_polynomial"
-                        Check(fields(2).Length = 0 AndAlso Values(LinalgSmall.CharacteristicPolynomial(a, rows)).SequenceEqual(Integers(fields(3))), line)
+                        Dim cp As BigInteger() = Values(LinalgSmall.CharacteristicPolynomial(a, rows))
+                        Check(fields(2).Length = 0 AndAlso cp.SequenceEqual(Integers(fields(3))), line)
                     Case Else
                         Throw New InvalidOperationException("Unknown fixture " & name)
                 End Select
