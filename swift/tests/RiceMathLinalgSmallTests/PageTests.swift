@@ -3,7 +3,8 @@ import XCTest
 
 final class PageTests: XCTestCase {
     private func block(_ text: String, _ language: String) -> String? {
-        guard let start = text.range(of: "```\(language)\n") else { return nil }
+        guard let section = text.range(of: "\n## Example") else { return nil }
+        guard let start = text.range(of: "```\(language)\n", range: section.upperBound..<text.endIndex) else { return nil }
         guard let end = text.range(of: "```", range: start.upperBound..<text.endIndex) else { return nil }
         return String(text[start.upperBound..<end.lowerBound])
     }
