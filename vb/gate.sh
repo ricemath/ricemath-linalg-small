@@ -28,6 +28,7 @@ if not code or not out:
 Path(sys.argv[2], "Program.vb").write_text(code.group(1), encoding="utf-8")
 Path(sys.argv[2], "expected.txt").write_text(out.group(1), encoding="utf-8")
 PY
+diff -u "$OUT/page/Program.vb" vb/example/Program.vb || { echo "ERROR: vb/example/Program.vb differs from the page"; exit 1; }
 RICEMATH_LINALG_SMALL_LIB="$NATIVE" dotnet "$OUT/bin/Example/Release/net10.0/Example.dll" > "$OUT/page/actual.txt"
 diff -u "$OUT/page/expected.txt" "$OUT/page/actual.txt" || { echo "ERROR: the output of the page example differs"; exit 1; }
 echo "Visual Basic: tests and page example passed"
