@@ -437,6 +437,7 @@ Output: `11`.
 **Example:**
 
 ```perl
+use Math::RiceMath::LinalgSmall qw(identity);
 print identity(2)->[0]{low}, "\n";
 ```
 
