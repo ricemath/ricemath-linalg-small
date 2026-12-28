@@ -28,7 +28,8 @@ final class LinalgSmall
         $result = $ffi->new('rm_linalgsmall_integer[1]');
         $detail = $ffi->new('rm_linalgsmall_detail[1]');
         $work = self::work(count($a));
-        $status = $ffi->rm_linalgsmall_determinant(self::matrix($a, $n, $n), $work[0], $result, $detail);
+        $m = self::matrix($a, $n, $n);
+        $status = $ffi->rm_linalgsmall_determinant($m->struct, $work->struct, $result, $detail);
         self::check($status, $detail);
         return Native::integer($result[0]);
     }
@@ -48,9 +49,10 @@ final class LinalgSmall
         $out = self::integersOut($n);
         $input = Native::pair('rm_linalgsmall_input', Native::int64Array($b, 'b'), count($b));
         $work = self::work(count($a) + 2 * $n);
-        $status = $ffi->rm_linalgsmall_solve(self::matrix($a, $n, $n), $input, $work[0], $out[0], $result, $detail);
+        $m = self::matrix($a, $n, $n);
+        $status = $ffi->rm_linalgsmall_solve($m->struct, $input->struct, $work->struct, $out->struct, $result, $detail);
         self::check($status, $detail);
-        return new Solution(self::integers($out[1], $n), Native::integer($result[0]));
+        return new Solution(self::integers($out->backing, $n), Native::integer($result[0]));
     }
 
     /**
@@ -66,9 +68,10 @@ final class LinalgSmall
         $detail = $ffi->new('rm_linalgsmall_detail[1]');
         $out = self::integersOut(count($a));
         $work = self::work(2 * count($a));
-        $status = $ffi->rm_linalgsmall_adjugate(self::matrix($a, $n, $n), $work[0], $out[0], $detail);
+        $m = self::matrix($a, $n, $n);
+        $status = $ffi->rm_linalgsmall_adjugate($m->struct, $work->struct, $out->struct, $detail);
         self::check($status, $detail);
-        return self::integers($out[1], count($a));
+        return self::integers($out->backing, count($a));
     }
 
     /**
@@ -83,7 +86,8 @@ final class LinalgSmall
         $result = $ffi->new('size_t[1]');
         $detail = $ffi->new('rm_linalgsmall_detail[1]');
         $work = self::work(count($a));
-        $status = $ffi->rm_linalgsmall_rank(self::matrix($a, $rows, $columns), $work[0], $result, $detail);
+        $m = self::matrix($a, $rows, $columns);
+        $status = $ffi->rm_linalgsmall_rank($m->struct, $work->struct, $result, $detail);
         self::check($status, $detail);
         return (int) $result[0];
     }
@@ -101,15 +105,16 @@ final class LinalgSmall
         $detail = $ffi->new('rm_linalgsmall_detail[1]');
         $out = self::rationalsOut(count($a));
         $work = self::work(2 * count($a));
+        $m = self::matrix($a, $rows, $columns);
         $status = $ffi->rm_linalgsmall_rref(
-            self::matrix($a, $rows, $columns),
-            $work[0],
-            $out[0],
+            $m->struct,
+            $work->struct,
+            $out->struct,
             $result,
             $detail,
         );
         self::check($status, $detail);
-        return new RowReduction(self::rationals($out[1], count($a)), (int) $result[0]);
+        return new RowReduction(self::rationals($out->backing, count($a)), (int) $result[0]);
     }
 
     /**
@@ -125,14 +130,15 @@ final class LinalgSmall
         $detail = $ffi->new('rm_linalgsmall_detail[1]');
         $out = self::integersOut($n + 1);
         $work = self::work(2 * count($a) + $n + 1);
+        $m = self::matrix($a, $n, $n);
         $status = $ffi->rm_linalgsmall_characteristic_polynomial(
-            self::matrix($a, $n, $n),
-            $work[0],
-            $out[0],
+            $m->struct,
+            $work->struct,
+            $out->struct,
             $detail,
         );
         self::check($status, $detail);
-        return self::integers($out[1], $n + 1);
+        return self::integers($out->backing, $n + 1);
     }
 
     /**
@@ -355,22 +361,96 @@ final class LinalgSmall
         }
     }
 
-    /** @param array<int, mixed> $a */
-    private static function matrix(array $a, int $rows, int $columns): \FFI\CData
+    /** Make the C matrix value of a flat array. */
+    private static function matrix(array $a, int $rows, int $columns): Holder
     {
         return Native::matrix(Native::int64Array($a, 'a'), count($a), $rows, $columns);
     }
 
     /** Make a work buffer of 16 bytes for each unit, and 15 more bytes for the alignment. */
-    private static function work(int $units): \FFI\CData
+    private static function work(int $units): Holder
     {
         $size = 16 * $units + 15;
-        $bytes = Native::ffi()->new('uint8_t[' . $size . ']');
-        $buffer = Native::ffi()->new('rm_linalgsmall_buffer[1]');
-        $buffer[0]->data = $bytes;
-        $buffer[0]->len = $size;
-        // The buffer value keeps the bytes alive: store them in a property of a holder.
-        return new WorkHolder($buffer, $bytes) instanceof WorkHolder ? $buffer : $buffer;
+        return Native::pair('rm_linalgsmall_buffer', Native::ffi()->new('uint8_t[' . $size . ']'), $size);
+    }
+
+    private static function integersOut(int $count): Holder
+    {
+        $items = Native::ffi()->new('rm_linalgsmall_integer[' . max(1, $count) . ']');
+        return Native::pair('rm_linalgsmall_integers', $items, $count);
+    }
+
+    private static function rationalsOut(int $count): Holder
+    {
+        $items = Native::ffi()->new('rm_linalgsmall_rational[' . max(1, $count) . ']');
+        return Native::pair('rm_linalgsmall_rationals', $items, $count);
+    }
+
+    /** @return list<Integer128> */
+    private static function integers(\FFI\CData $items, int $count): array
+    {
+        $list = [];
+        for ($i = 0; $i < $count; ++$i) {
+            $list[] = Native::integer($items[$i]);
+        }
+        return $list;
+    }
+
+    /** @return list<Rational> */
+    private static function rationals(\FFI\CData $items, int $count): array
+    {
+        $list = [];
+        for ($i = 0; $i < $count; ++$i) {
+            $list[] = new Rational(Native::integer($items[$i]->numerator), Native::integer($items[$i]->denominator));
+        }
+        return $list;
+    }
+
+    /** @return list<Integer128> */
+    private static function wholes(Counted $result): array
+    {
+        return array_map(static fn (Rational $r): Integer128 => $r->numerator, $result->values);
+    }
+
+    /**
+     * Call one of the 18 exact matrix functions: rm_python_<name>.
+     *
+     * @param array<int, mixed> $a
+     * @param array<int, mixed>|null $b
+     * @param list<Rational>|null $x
+     */
+    private static function space(
+        string $name,
+        array $a,
+        int $rows,
+        int $columns,
+        int $capacity,
+        ?array $b = null,
+        ?array $x = null,
+        int $param = 0,
+    ): Counted {
+        self::shape($a, $rows, $columns);
+        if ($capacity < 0 || $capacity > self::MAX_OUTPUT) {
+            throw new LinalgException(ErrorKind::Overflow, 'out', 'size overflow');
+        }
+        $ffi = Native::ffi();
+        $m = self::matrix($a, $rows, $columns);
+        $second = $b ?? [];
+        $input = Native::pair('rm_linalgsmall_input', Native::int64Array($second, 'b'), count($second));
+        $given = $x ?? [];
+        $xs = self::rationalsOut(count($given));
+        foreach ($given as $i => $value) {
+            $xs->backing[$i]->numerator->low = $value->numerator->low;
+            $xs->backing[$i]->numerator->high = $value->numerator->high;
+            $xs->backing[$i]->denominator->low = $value->denominator->low;
+            $xs->backing[$i]->denominator->high = $value->denominator->high;
+        }
+        $out = self::rationalsOut($capacity);
+        $counts = $ffi->new('size_t[2]');
+        $detail = $ffi->new('rm_linalgsmall_detail[1]');
+        $status = $ffi->{'rm_python_' . $name}($m->struct, $input->struct, $xs->struct, $param, $out->struct, $counts, $detail);
+        self::check($status, $detail);
+        return new Counted(self::rationals($out->backing, (int) $counts[1]), (int) $counts[0]);
     }
 
     private static function check(int $status, \FFI\CData $detail): void

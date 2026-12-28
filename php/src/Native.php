@@ -92,23 +92,23 @@ final class Native
     }
 
     /** Make the C value of a matrix. */
-    public static function matrix(\FFI\CData $data, int $length, int $rows, int $columns): \FFI\CData
+    public static function matrix(\FFI\CData $data, int $length, int $rows, int $columns): Holder
     {
         $matrix = self::ffi()->new('rm_linalgsmall_matrix');
         $matrix->data = $data;
         $matrix->len = $length;
         $matrix->rows = $rows;
         $matrix->columns = $columns;
-        return $matrix;
+        return new Holder($matrix, $data);
     }
 
     /** Make a C value that holds a pointer and a length: input, buffer, integers or rationals. */
-    public static function pair(string $type, \FFI\CData $data, int $length): \FFI\CData
+    public static function pair(string $type, \FFI\CData $data, int $length): Holder
     {
         $pair = self::ffi()->new($type);
         $pair->data = $data;
         $pair->len = $length;
-        return $pair;
+        return new Holder($pair, $data);
     }
 
     /** Make an error from the C error detail. */
