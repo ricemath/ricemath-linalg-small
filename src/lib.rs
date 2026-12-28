@@ -15,6 +15,14 @@
 //! - [`spaces`]: null space, column and row space, general solution and exact least squares.
 //!
 //! `PLAN.md` lists the functions that follow.
+//!
+//! For a system without the standard library, add this line to `Cargo.toml`:
+//!
+//! ```toml
+//! ricemath-linalg-small = { version = "0.1.0", default-features = false }
+//! ```
+//!
+//! The `std` feature enables standard-library support; the crate uses it by default.
 #![no_std]
 #![forbid(unsafe_code)]
 

@@ -21,6 +21,14 @@ The [functions page](docs/pages/functions.md) explains each function in plain wo
 cargo add ricemath-linalg-small
 ```
 
+For a system without the standard library, add this line to `Cargo.toml`:
+
+```toml
+ricemath-linalg-small = { version = "0.1.0", default-features = false }
+```
+
+The `std` feature enables standard-library support; the crate uses it by default.
+
 ## Quick start
 
 ```rust

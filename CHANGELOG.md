@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Docs: README and crate documentation show how to disable default features for `no_std`. A path-dependent crate with `default-features = false` built for `thumbv7em-none-eabihf`.
+
 - Docs: pages for Kotlin, PHP, Swift and Visual Basic say that each package is in preparation, and the Languages line links to them. `tools/gate.sh` runs the `gate.sh` of each of the four folders when it exists.
 
 - C library: the shared library now names itself by its install name, so a program finds it in its installed folder and not in the build folder. The C archives are checked for this name and run from a new folder.
