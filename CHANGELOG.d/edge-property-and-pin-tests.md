@@ -1,0 +1,1 @@
+- Tests: tests/plain_api.rs pins each plain call; tests/edge_inputs.rs sweeps edge sizes and numbers; tests/properties.rs has laws with a fixed seed; tests/api_names.rs checks the lists; docs/validation-gaps.tsv gives the reason for each function that is not in the validation report. No fault was found: no behaviour change.
