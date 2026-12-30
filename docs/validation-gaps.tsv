@@ -1,0 +1,13 @@
+# function	reason
+inverse_with_determinant	checked by hand values and the pins in tests/plain_api.rs; no reference rows
+matrix_power	checked by hand values and the pins in tests/plain_api.rs; no reference rows
+trace	exact whole numbers: compared bit for bit in tests/plain_api.rs
+transpose	exact whole numbers: compared bit for bit in tests/plain_api.rs
+multiply	exact whole numbers: compared bit for bit in tests/plain_api.rs
+identity	exact whole numbers: compared bit for bit in tests/plain_api.rs
+is_symmetric	gives a bool: compared in tests/plain_api.rs
+nullspace	checked by a property (A times each vector is 0) in tests/properties.rs
+column_space	checked by hand values and rank; no reference rows
+row_space	checked by hand values and rank; no reference rows
+solve_general	checked by hand values only; no reference rows
+projection_matrix	checked by the property P times P equals P in tests/properties.rs
