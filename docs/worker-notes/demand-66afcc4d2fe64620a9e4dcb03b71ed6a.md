@@ -8,3 +8,4 @@ Why: repo has no GitHub gate workflow; the shared image provides tools.
 - 2026-12-30T03:37:15Z launcher: no commit for 60 s; 393 s elapsed. Files changed so far: .github/workflows/ci.yml, .github/workflows/gate-setup.sh, CHANGELOG.md, docs/worker-notes/demand-66afcc4d2fe64620a9e4dcb03b71ed6a.md.
 - 2026-12-30T03:38:16Z launcher: no commit for 60 s; 454 s elapsed. Files changed so far: .github/workflows/ci.yml, .github/workflows/gate-setup.sh, CHANGELOG.md, docs/worker-notes/demand-66afcc4d2fe64620a9e4dcb03b71ed6a.md.
 - 2026-12-30T03:39:16Z launcher: no commit for 60 s; 514 s elapsed. Files changed so far: .github/workflows/ci.yml, .github/workflows/gate-setup.sh, CHANGELOG.md, docs/worker-notes/demand-66afcc4d2fe64620a9e4dcb03b71ed6a.md.
+- 2026-12-30T03:40:17Z launcher: no commit for 60 s; 575 s elapsed. Files changed so far: .github/workflows/ci.yml, .github/workflows/gate-setup.sh, CHANGELOG.md, docs/worker-notes/demand-66afcc4d2fe64620a9e4dcb03b71ed6a.md.
