@@ -1,5 +1,4 @@
 package Math::RiceMath::LinalgSmall;
-
 use strict;
 use warnings;
 use Exporter 'import';
