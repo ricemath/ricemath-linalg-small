@@ -1,0 +1,1 @@
+- Workflows: cpan.yml installs cpanm and sets PERL5LIB and PATH; maven.yml uses actions/setup-java (temurin 25) in each job with Java; release.yml, npm.yml, wheels.yml and nuget.yml were read and showed no fault; tests/release_workflow_programs.rs checks these rules and skips when .github/ is absent.
