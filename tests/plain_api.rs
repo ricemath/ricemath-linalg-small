@@ -12,7 +12,10 @@ use ricemath_linalg_small::spaces::{
     rank_nullity, residual_exact, row_space, solve_general,
 };
 use ricemath_linalg_small::{
-    Fraction, determinant::determinant, polynomial::characteristic_polynomial, rank, rref,
+    Fraction,
+    determinant::determinant,
+    polynomial::characteristic_polynomial,
+    rank, rref,
     solve::{adjugate, solve},
 };
 use std::collections::BTreeMap;

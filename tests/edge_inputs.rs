@@ -13,7 +13,10 @@ use ricemath_linalg_small::spaces::{
     rank_nullity, residual_exact, row_space, solve_general,
 };
 use ricemath_linalg_small::{
-    Fraction, determinant::determinant, polynomial::characteristic_polynomial, rank, rref,
+    Fraction,
+    determinant::determinant,
+    polynomial::characteristic_polynomial,
+    rank, rref,
     solve::{adjugate, solve},
 };
 use std::panic::catch_unwind;
@@ -140,6 +143,15 @@ fn empty_lists_and_wrong_lengths_give_errors() {
     assert!(is_symmetric(&[], 2).is_err());
     assert!(nullspace(&[], 2, 2, &mut [], &mut []).is_err());
     assert!(
-        solve_general(&[1, 0, 0, 1], 2, 2, &[1], &mut [Z; 8], &mut [Z; 2], &mut [Z; 4]).is_err()
+        solve_general(
+            &[1, 0, 0, 1],
+            2,
+            2,
+            &[1],
+            &mut [Z; 8],
+            &mut [Z; 2],
+            &mut [Z; 4]
+        )
+        .is_err()
     );
 }
