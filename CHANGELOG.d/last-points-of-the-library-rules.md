@@ -1,0 +1,1 @@
+- Add the page docs/pages/examples.md with three examples from daily work, run by the gate; add keywords and the dual licence to .zenodo.json and CITATION.cff.
