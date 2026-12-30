@@ -13,8 +13,8 @@ import (
 	"sync"
 	"testing"
 
-	linalgsmall "ricemath.com/linalg-small"
-	"ricemath.com/linalg-small/internal/fixture"
+	linalgsmall "ricemath.com/linalgsmall"
+	"ricemath.com/linalgsmall/internal/fixture"
 )
 
 // fixtureFile is the shared table, as in the replay helper of package linalgsmall.

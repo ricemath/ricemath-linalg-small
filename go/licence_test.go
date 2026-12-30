@@ -22,7 +22,7 @@ func TestGoDirectoryHoldsTheLicenceFiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasPrefix(string(mod), "module ricemath.com/linalg-small\n") {
+	if !strings.HasPrefix(string(mod), "module ricemath.com/linalgsmall\n") {
 		t.Error("go.mod has the wrong module path")
 	}
 }
