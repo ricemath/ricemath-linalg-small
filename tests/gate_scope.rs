@@ -1,6 +1,6 @@
-// Runs the self-test of tools/gate_scope.py, which checks the review gate rules against tools/gate.sh.
-// The crate package has no tools/ folder, so the test passes with a message when python3 or the
-// script is not there.
+//! Runs the self-test of tools/gate_scope.py, which checks the review gate rules against
+//! tools/gate.sh. The crate package has no tools/ folder, so the test passes with a message when
+//! python3 or the script is not there.
 
 use std::path::Path;
 use std::process::Command;
