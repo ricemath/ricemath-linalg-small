@@ -17,7 +17,7 @@ MINIMUM = 3
 
 def expected(text: str) -> dict[str, str]:
     """Map each example name to the output that the page shows."""
-    return {name: body for name, body in BLOCK.findall(text)}
+    return dict(BLOCK.findall(text))
 
 
 def problems(text: str, outputs: dict[str, str], source_names: set[str]) -> list[str]:
