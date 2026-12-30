@@ -582,7 +582,15 @@ fn properties_spaces() {
 
 #[test]
 fn changelog_names_all_24_functions() {
-    let Ok(text) = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/CHANGELOG.md"))
+    // The change log is a joined file: its text comes from `tools/parts.py` at run time.
+    let shown = std::process::Command::new("python3")
+        .args(["-I", "tools/parts.py", "--show", "CHANGELOG.md"])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output();
+    let Some(text) = shown
+        .ok()
+        .filter(|out| out.status.success())
+        .map(|out| String::from_utf8_lossy(&out.stdout).into_owned())
     else {
         return; // the unpacked package has no repository files
     };

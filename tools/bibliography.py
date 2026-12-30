@@ -17,9 +17,9 @@ KINDS = {"published", "textbook", "derived", "definition", "algorithm", "constan
 READS = {"direct": 2, "via": 1, "none": 0}
 ROLES = {"formula", "algorithm", "constants", "range", "see-also"}
 WORK_KINDS = {"paper", "book", "standard", "report", "dataset", "web", "code"}
+MADE = ("docs/bibliography/works.bib", "docs/pages/bibliography.md")
 ENTRY_KEYS = {"kind", "method", "refs", "note", "of"}
 REF_KEYS = {"work", "locator", "read", "via", "role"}
-README_LINE = re.compile(r"^Sources: .*$", re.MULTILINE)
 
 
 def public_functions(root: Path) -> tuple[set[str], set[str]]:
@@ -371,20 +371,6 @@ def generated(root: Path) -> dict[Path, str]:
         for name in data["functions"]:
             text = sources_line(root, name, data, text)
         files[page] = text
-    readme = root / "README.md"
-    if readme.is_file():
-        names, _ = public_functions(root)
-        done = sum(1 for n in data["functions"] if is_complete(root, n, data))
-        line = (
-            f"Sources: {done} of {len(names)} public functions have a complete source entry; "
-            "see [the bibliography](docs/pages/bibliography.md)."
-        )
-        text = readme.read_text()
-        if README_LINE.search(text):
-            text = README_LINE.sub(lambda _: line, text, count=1)
-        else:
-            text = text.replace("\n## Limits", f"\n{line}\n\n## Limits", 1)
-        files[readme] = text
     return files
 
 
@@ -401,7 +387,10 @@ def main(argv: list[str]) -> int:
     errors = problems(root)
     if not errors:
         for path, text in generated(root).items():
-            if not path.is_file() or path.read_text() != text:
+            if path.relative_to(root).as_posix() in MADE:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text)
+            elif not path.is_file() or path.read_text() != text:
                 errors.append(f"{path.relative_to(root)}: differs from --write; run --write")
     for e in errors:
         print(f"bibliography: {e}")

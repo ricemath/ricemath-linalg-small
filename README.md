@@ -58,7 +58,7 @@ See [the functions page](docs/pages/functions.md) for each function in plain wor
 - `inverse::inverse`, `inverse_with_determinant`, `matrix_power`, `trace`, `transpose`, `multiply`, `identity`, `is_symmetric`, `is_positive_definite_exact`
 - `spaces::nullspace`, `nullspace_integer`, `column_space`, `row_space`, `rank_nullity`, `solve_general`, `least_squares_exact`, `residual_exact`, `projection_matrix`
 
-Sources: 19 of 24 public functions have a complete source entry; see [the bibliography](docs/pages/bibliography.md).
+The [bibliography](docs/pages/bibliography.md) names the source of each function.
 
 ## Limits
 
