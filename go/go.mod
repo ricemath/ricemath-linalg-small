@@ -1,3 +1,3 @@
-module ricemath.com/linalg-small
+module ricemath.com/linalgsmall
 
 go 1.24

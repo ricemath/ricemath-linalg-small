@@ -3,7 +3,7 @@ package linalgsmall_test
 import (
 	"fmt"
 
-	linalgsmall "ricemath.com/linalg-small"
+	linalgsmall "ricemath.com/linalgsmall"
 )
 
 func ExampleInverse() {

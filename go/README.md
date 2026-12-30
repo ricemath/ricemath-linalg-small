@@ -10,12 +10,12 @@ The Go package `linalgsmall` is a pure Go port. It uses the standard library onl
 
 ## Use
 
-- Module path: `ricemath.com/linalg-small`. Package: `linalgsmall`.
+- Module path: `ricemath.com/linalgsmall`. Package: `linalgsmall`.
 - Go 1.24 or newer. Standard library only.
 - The module is not published. Use it from a clone. Add a `replace` line to your `go.mod`:
 
 ```text
-replace ricemath.com/linalg-small => ../ricemath-linalg-small/go
+replace ricemath.com/linalgsmall => ../ricemath-linalg-small/go
 ```
 
 ## API
@@ -83,7 +83,7 @@ Output (checked by `ExampleInverse`):
 
 ## cgo package
 
-The optional package `linalgsmallcgo` calls the Rust code through the C library. Import path: `ricemath.com/linalg-small/cgo`.
+The optional package `linalgsmallcgo` calls the Rust code through the C library. Import path: `ricemath.com/linalgsmall/cgo`.
 
 Build the static library first, from the repository root:
 
