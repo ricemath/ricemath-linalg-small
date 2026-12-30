@@ -90,13 +90,11 @@ jobs:
           pattern: native-*
           path: java/src/main/resources/native
           merge-multiple: true
-      - name: Install a Java 22 or newer JDK
-        run: |
-          url="https://api.adoptium.net/v3/binary/latest/25/ga/linux/x64/jdk/hotspot/normal/eclipse"
-          mkdir -p "$RUNNER_TEMP/jdk"
-          curl -fsSL "$url" | tar -xz -C "$RUNNER_TEMP/jdk" --strip-components=1
-          echo "JAVA_HOME=$RUNNER_TEMP/jdk" >> "$GITHUB_ENV"
-          echo "$RUNNER_TEMP/jdk/bin" >> "$GITHUB_PATH"
+      - name: Install Java 25
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
       - name: Check the jar holds all six platforms and the Cargo.toml version
         run: |
           for p in linux-x86_64 linux-aarch64 macos-x86_64 macos-aarch64 windows-x86_64 windows-aarch64; do
@@ -145,20 +143,11 @@ jobs:
         with:
           name: maven-jars
           path: jars
-      - name: Install a Java 22 or newer JDK
-        run: |
-          url="https://api.adoptium.net/v3/binary/latest/25/ga/${{ matrix.jdk }}/jdk/hotspot/normal/eclipse"
-          mkdir -p "$RUNNER_TEMP/jdk"
-          curl -fsSL -o "$RUNNER_TEMP/jdk.pkg" "$url"
-          if [[ "$RUNNER_OS" == Windows ]]; then
-            unzip -q "$RUNNER_TEMP/jdk.pkg" -d "$RUNNER_TEMP/jdk-x"
-          else
-            mkdir -p "$RUNNER_TEMP/jdk-x"
-            tar -xzf "$RUNNER_TEMP/jdk.pkg" -C "$RUNNER_TEMP/jdk-x"
-          fi
-          home=$(echo "$RUNNER_TEMP"/jdk-x/*)
-          if [[ "$RUNNER_OS" == macOS ]]; then home="$home/Contents/Home"; fi
-          echo "$home/bin" >> "$GITHUB_PATH"
+      - name: Install Java 25
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
       - name: Replay the Java tests from the jar with no library property or path
         run: |
           jar_file=$(ls jars/ricemath-linalg-small-*.jar | grep -v -e sources -e javadoc | head -1)
@@ -203,14 +192,12 @@ jobs:
           pattern: native-*
           path: java/src/main/resources/native
           merge-multiple: true
-      - name: Install a Java 22 or newer JDK
+      - name: Install Java 25
         if: env.SKIP_PUBLISH != '1'
-        run: |
-          url="https://api.adoptium.net/v3/binary/latest/25/ga/linux/x64/jdk/hotspot/normal/eclipse"
-          mkdir -p "$RUNNER_TEMP/jdk"
-          curl -fsSL "$url" | tar -xz -C "$RUNNER_TEMP/jdk" --strip-components=1
-          echo "JAVA_HOME=$RUNNER_TEMP/jdk" >> "$GITHUB_ENV"
-          echo "$RUNNER_TEMP/jdk/bin" >> "$GITHUB_PATH"
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
       - name: Sign and upload to Maven Central
         if: env.SKIP_PUBLISH != '1'
         run: |

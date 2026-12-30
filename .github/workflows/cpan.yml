@@ -20,6 +20,11 @@ jobs:
           persist-credentials: false
       - name: Build the C library
         run: cargo build --locked --release -p ricemath-linalg-small-capi
+      - name: Install cpanm
+        run: |
+          sudo apt-get update && sudo apt-get install -y cpanminus
+          echo "PERL5LIB=$HOME/perl5/lib/perl5" >> "$GITHUB_ENV"
+          echo "$HOME/perl5/bin" >> "$GITHUB_PATH"
       - name: Install Perl test dependencies
         run: cpanm --notest FFI::Platypus Test2::V0
       - name: Build the CPAN distribution
@@ -77,6 +82,12 @@ jobs:
             exit 1
           fi
           echo "skip=false" >> "$GITHUB_OUTPUT"
+      - name: Install cpanm
+        if: steps.metacpan.outputs.skip != 'true'
+        run: |
+          sudo apt-get update && sudo apt-get install -y cpanminus
+          echo "PERL5LIB=$HOME/perl5/lib/perl5" >> "$GITHUB_ENV"
+          echo "$HOME/perl5/bin" >> "$GITHUB_PATH"
       - name: Install CPAN uploader
         if: steps.metacpan.outputs.skip != 'true'
         run: cpanm --notest CPAN::Uploader
