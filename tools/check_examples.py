@@ -40,7 +40,7 @@ def self_test() -> None:
     names = {"e0", "e1", "e2"}
     good = {f"e{i}": f"x{i}\n" for i in range(3)}
     assert not problems(page, good, names)
-    assert problems(page, {**good, "e1": "y\n"}, names)
+    assert problems(page, good | {"e1": "y\n"}, names)
     assert problems(page, good, {"e0", "e1"})
     assert problems("", {}, set())
 
