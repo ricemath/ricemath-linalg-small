@@ -65,5 +65,3 @@
 - Replay the fixtures and test status codes, empty shapes and the Fortran example in the gate.
 - Add the `c-release.yml` workflow: prebuilt C archives for Linux, macOS and Windows (x86_64 and aarch64).
 - C# binding in `csharp/` (RiceMath.LinalgSmall) with replay tests and a user page.
-
-- Review gate: with SKYBUILD_REVIEW_BASE set, tools/gate.sh runs only the steps of the languages that the change touches (tools/gate_scope.py); the merge gate runs every step.
