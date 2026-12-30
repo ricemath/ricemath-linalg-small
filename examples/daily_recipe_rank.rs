@@ -16,7 +16,10 @@ fn main() -> Result<(), String> {
     let mut out = std::io::stdout();
     writeln!(out, "independent ingredients: {independent} of 3").map_err(|e| e.to_string())?;
     for row in reduced.chunks(4) {
-        let text: Vec<String> = row.iter().map(|f| format!("{}/{}", f.numer(), f.denom())).collect();
+        let text: Vec<String> = row
+            .iter()
+            .map(|f| format!("{}/{}", f.numer(), f.denom()))
+            .collect();
         writeln!(out, "reduced row: {}", text.join(" ")).map_err(|e| e.to_string())?;
     }
     Ok(())
