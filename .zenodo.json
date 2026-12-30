@@ -1,0 +1,12 @@
+{
+  "title": "ricemath-linalg-small",
+  "version": "0.1.0",
+  "upload_type": "software",
+  "license": "MIT",
+  "description": "Exact linear algebra for small integer matrices: determinant, adjugate, characteristic polynomial, rank, reduced row echelon form and the solution of a linear system over one common denominator. no_std, no allocation, no rounding.",
+  "creators": [
+    {
+      "name": "Rice, Kevin J."
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+- Basics: tools/check_basics.py, tools/make_sbom.py and tools/c_pkg_config.py are new; the gate runs them; release and C release workflows make a parts list and a build proof.

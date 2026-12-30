@@ -87,6 +87,22 @@ elif have gcc; then
   if have clang-tidy; then clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet $C_FILES -- -std=c99 $C_INC; fi
   if have cppcheck; then cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet $C_INC $C_FILES; fi
 fi
+step "basics: small rules, parts list and pkg-config file"
+python3 -I tools/check_basics.py --self-test
+python3 -I tools/check_basics.py
+if have pkg-config && have gcc; then
+  cargo build --offline --locked $J --release -p ricemath-linalg-small-capi
+  BASICS_TMP=$(mktemp -d)
+  python3 -I tools/make_sbom.py ricemath-linalg-small-capi "$BASICS_TMP/capi.cdx.json"
+  mkdir -p "$BASICS_TMP/pkg/include" "$BASICS_TMP/pkg/lib"
+  cp capi/include/*.h "$BASICS_TMP/pkg/include/"
+  cp target/release/libricemath_linalg_small_capi.so "$BASICS_TMP/pkg/lib/"
+  python3 -I tools/c_pkg_config.py "$BASICS_TMP/pkg" ricemath_linalg_small_capi
+  # shellcheck disable=SC2046
+  PKG_CONFIG_PATH="$BASICS_TMP/pkg/lib/pkgconfig" gcc -std=c99 capi/tests/smoke.c $(PKG_CONFIG_PATH="$BASICS_TMP/pkg/lib/pkgconfig" pkg-config --cflags --libs ricemath_linalg_small_capi) -o "$BASICS_TMP/smoke"
+  LD_LIBRARY_PATH="$BASICS_TMP/pkg/lib" "$BASICS_TMP/smoke" > /dev/null
+  unlink "$BASICS_TMP/smoke"
+fi
 step "wasm package build, types and Node fixtures"
 (
 # Test the fresh build, then restore the packaged bytes on success or failure.
