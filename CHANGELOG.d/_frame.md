@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+<!-- parts -->
 - CI: the GitHub check runs in the shared tool image (`.github/workflows/ci.yml` runs `tools/gate.sh` in the gate image).
 
 - Docs: README and crate documentation show how to disable default features for `no_std`. A path-dependent crate with `default-features = false` built for `thumbv7em-none-eabihf`.

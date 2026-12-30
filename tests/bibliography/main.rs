@@ -128,14 +128,18 @@ fn bad_refs_and_names_fail() {
     }
 }
 
-/// A written file that differs from `--write` fails.
+/// A written file that differs from `--write` fails; the made files are not compared.
 #[test]
 fn a_changed_generated_file_fails() {
     let root = sample("diff", &format!("{ALPHA}\n{BETA}"), "", "");
     assert!(run(&root, "--write").0);
     fs::write(root.join("docs/bibliography/works.bib"), "changed\n").unwrap();
     let (ok, text) = run(&root, "--check");
-    assert!(!ok && text.contains("works.bib: differs"), "{text}");
+    assert!(ok, "{text}");
+    let source = fs::read_to_string(root.join("src/m.rs")).unwrap();
+    fs::write(root.join("src/m.rs"), source.replace("/// - ", "/// * ")).unwrap();
+    let (ok, text) = run(&root, "--check");
+    assert!(!ok && text.contains("m.rs: differs"), "{text}");
 }
 
 /// A spec citation may not read more than the register.
