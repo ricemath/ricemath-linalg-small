@@ -7,3 +7,9 @@ authors:
   - family-names: "Rice"
     given-names: "Kevin J."
 abstract: "Exact linear algebra for small integer matrices: determinant, adjugate, characteristic polynomial, rank, reduced row echelon form and the solution of a linear system over one common denominator. no_std, no allocation, no rounding."
+keywords:
+  - "linear algebra"
+  - "exact arithmetic"
+  - "integer matrices"
+  - "determinant"
+  - "no_std"

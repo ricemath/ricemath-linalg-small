@@ -31,6 +31,14 @@ python3 -I tools/check_core_snapshot.py
 step "fixtures match tests/fixtures/MANIFEST (standard-library check)"
 python3 -I tools/check_fixtures.py
 
+step "examples page: each example runs and its output equals the page"
+python3 -I tools/check_examples.py --self-test
+mkdir -p target/examples-out
+for ex in daily_circuit_currents daily_system_stability daily_recipe_rank; do
+  cargo run --offline --locked $J --quiet --example "$ex" > "target/examples-out/$ex.txt"
+done
+python3 -I tools/check_examples.py target/examples-out
+
 step "language pages name every function"
 python3 -I tools/check_pages.py --self-test
 python3 -I tools/check_pages.py
