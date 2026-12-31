@@ -72,13 +72,14 @@ class NumberFormsTests(unittest.TestCase):
         for value in (True, 1.0, Fraction(1, 2), Fraction(1), float(1 << 128)):
             with self.subTest(value=value):
                 # The cast lets this test pass invalid values to the runtime checks.
-                assert rejection(partial(api.determinant, [cast(int, value)], n=1)).kind == "input"
+                caught = rejection(partial(api.determinant, [cast("int", value)], n=1))
+                assert caught.kind == "input"
         assert rejection(partial(api.determinant, [1], n=True)).kind == "input"
         assert isinstance(
             rejection(partial(api.determinant, [1 << 128], n=1)), api.LinalgOverflowError
         )
         try:
-            api.determinant([cast(int, Fraction(1, 0))], n=1)
+            api.determinant([cast("int", Fraction(1, 0))], n=1)
         except ZeroDivisionError:
             pass
         else:
