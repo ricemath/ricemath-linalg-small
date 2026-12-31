@@ -271,7 +271,7 @@ There is no float form and no callback in the header.
 
 ## Release notes
 
-No release yet.
+Version 0.1.0. This page describes the Visual Basic layer and its functions.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
