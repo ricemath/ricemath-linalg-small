@@ -29,18 +29,24 @@ fn shared_library() -> Option<PathBuf> {
         .components()
         .any(|part| part.as_os_str() == "release");
     let profile = if release { "release" } else { "debug" };
-    let triple = format!("{}-{}-{}", std::env::consts::ARCH, std::env::consts::OS, std::env::consts::FAMILY);
-    let candidates = [
+    let target_root = target_dir.clone();
+    let mut candidates = vec![
         target_dir.join(profile).join(format!("{LIB}.so")),
-        target_dir.join(&triple).join(profile).join(format!("{LIB}.so")),
-        Path::new("target").join(profile).join(format!("{LIB}.so")),
-        Path::new("target").join(&triple).join(profile).join(format!("{LIB}.so")),
+        target_dir.join(profile).join("deps").join(format!("{LIB}.so")),
+        target_dir.join("target").join(profile).join(format!("{LIB}.so")),
         Path::new("release").join(format!("{LIB}.so")),
     ];
-    if let Some(lib) = candidates.into_iter().find(|candidate| candidate.is_file()) {
+    if let Ok(entries) = std::fs::read_dir(&target_root) {
+        candidates.extend(entries.flatten().filter(|entry| entry.path().is_dir()).map(|entry| {
+            entry.path().join(profile).join(format!("{LIB}.so"))
+        }));
+    }
+    if let Some(lib) = candidates.iter().find(|candidate| candidate.is_file()).cloned() {
         return Some(lib);
     }
-    if cfg!(target_env = "musl") || std::env::consts::ARCH != std::env::consts::ARCH {
+    let host_arch = option_env!("HOST").and_then(|host| host.split('-').next());
+    let cross_target = host_arch.is_some_and(|host| host != std::env::consts::ARCH);
+    if cfg!(target_env = "musl") || cross_target {
         eprintln!("shared library unavailable for this target; SONAME checks skipped");
         return None;
     }
