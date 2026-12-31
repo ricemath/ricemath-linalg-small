@@ -299,12 +299,12 @@ def products(sink: Sink, rng: Lcg) -> None:
 
 
 def mpmath_version() -> str:
-    """Give the mpmath version, or `none` with a SKIPPED note."""
+    """Give the mpmath version; a missing module stops the run."""
     try:
         mpmath = importlib.import_module("mpmath")
     except ImportError:
-        print("SKIPPED: mpmath missing", file=sys.stderr)
-        return "none"
+        print("MISSING TOOL: mpmath", file=sys.stderr)
+        sys.exit(1)
     return str(mpmath.__version__)
 
 

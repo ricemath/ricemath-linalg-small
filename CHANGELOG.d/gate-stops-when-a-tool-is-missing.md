@@ -1,0 +1,1 @@
+- The gate stops with `MISSING TOOL: name` and exit code 1 when a tool, a Rust target or a Perl, Python or R module is missing. One check at the start of `tools/gate.sh` names all missing tools.
