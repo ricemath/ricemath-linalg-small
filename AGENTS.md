@@ -34,7 +34,7 @@ Read `PLAN.md` first.
 2. Each public function has a doc comment with its rule, its errors and a tested example.
 3. No `unsafe`, no panic, no allocation in `src/`.
    `capi/` uses `unsafe` only at the C boundary. Each use has a `// SAFETY:` comment.
-4. `tools/gate.sh` must end with `GATE GREEN`. It needs no network.
+4. `tools/gate.sh` must end with `GATE GREEN`. It needs no network. A missing tool, Rust target or module stops it with `MISSING TOOL: name` and exit code 1; it never prints SKIPPED.
 5. Do not publish, push or tag. Each language is a directory of this repository.
 6. Write documents in short, simple sentences (ASD-STE100).
 7. The Go module `go/` ports the public API with the Go standard library only (no `require`, no `go.sum`); Go rows edit only `go/` (the document row also `docs/go.md` and `README.md`), may add up to 30 new files, keep the Go steps of `tools/gate.sh` green, write a lint exception only as `//nolint:<linter> // reason`, and write `T(x*y) + z` where a product feeds a sum.
