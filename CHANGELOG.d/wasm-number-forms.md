@@ -1,0 +1,1 @@
+- JavaScript package: Number types page section and number-forms coverage test; no F32 or Ratio form exists because no function has such a parameter.
