@@ -8,8 +8,7 @@ A whole number that is larger than 2^53 comes back as digit text.
 
 ## Install
 
-Nothing is published. The XLL is not available yet.
-To try the add-in, follow the steps in "Build and sideload".
+To install the add-in, follow the steps in "Build and sideload".
 
 ## Quick start
 
@@ -312,7 +311,7 @@ The results are exact. No rounding happens in the library.
 
 ## Release notes
 
-Version 0.1.0: first version. Nothing is published.
+Version 0.1.0: first version.
 
 ## Help
 

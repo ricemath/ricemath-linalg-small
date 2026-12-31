@@ -5,11 +5,12 @@
 Exact linear algebra for small integer matrices, for browsers and Node.
 The Rust code computes with signed 128-bit integers. It reports overflow.
 It does not round results. This package has no runtime dependency.
-Nothing is published yet.
 
 ## Build and install
 
-The build needs the installed Rust target `wasm32-unknown-unknown`, Node and `tsc`.
+Install the release with `npm install @ricemath/linalg-small@0.1.0`.
+
+If the registry does not have this version, build it from the source. The build needs the installed Rust target `wasm32-unknown-unknown`, Node and `tsc`.
 To install the local package, run `npm install ./wasm/js` from this repository.
 The package includes the ES module, TypeScript types, wasm file and both licences.
 

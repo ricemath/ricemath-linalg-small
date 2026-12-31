@@ -8,7 +8,9 @@ You can find the determinant of a square matrix, solve a system of linear equati
 
 ## Install
 
-The module is not on CPAN. You use it from this repository.
+Install the release with `cpanm Math::RiceMath::LinalgSmall`.
+
+If the registry does not have this version, build it from the source:
 
 1. Install the Perl module `FFI::Platypus` (version 2.00 or later). Tests also use `Test2::V0`.
 2. Build the C library: `cargo build --release -p ricemath-linalg-small-capi`.

@@ -6,7 +6,7 @@ The XLL is an Excel add-in for 64-bit Excel for Windows. It does exact arithmeti
 
 ## Install
 
-Do these steps by hand on your computer. The add-in is never code-signed. It is not published. Build it from the repository (see Build).
+Do these steps by hand on your computer. The add-in is never code-signed. Build it from the repository (see Build).
 
 1. Copy `ricemath_linalgsmall.xll` to a trusted folder.
 2. Right-click the file. Choose Properties. Tick **Unblock** and press OK. Do this before you add the file.

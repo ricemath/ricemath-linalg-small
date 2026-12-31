@@ -8,7 +8,9 @@ You can find the determinant of a square matrix, solve a system of linear equati
 
 ## Install
 
-The crate is not in the Alire index yet. Use a copy of this repository.
+Install with `alr with ricemath_linalg_small`.
+
+If the registry does not have this version, build it from the source:
 
 Option 1: use Alire with a local path. Make a copy of this repository. In your own crate, run this command. Replace `<path of the copy>` with the folder of the copy:
 
