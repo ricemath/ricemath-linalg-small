@@ -1,0 +1,1 @@
+- Tools: `tools/gen_number_forms.py` writes the `_f32` and `_ratio` forms of each public function, and its lists in `docs/number-forms/`. The gate runs `--check` in `tools/gate.d/12-number-forms.sh`. No list or form is written yet.
