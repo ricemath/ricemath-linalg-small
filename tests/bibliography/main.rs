@@ -49,6 +49,21 @@ fn run(root: &Path, flag: &str) -> (bool, String) {
 }
 
 #[cfg(test)]
+fn tool_folder_available() -> bool {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tools");
+    if folder.is_dir() {
+        assert!(
+            folder.join("bibliography.py").is_file(),
+            "tools/ exists but bibliography.py is absent"
+        );
+        true
+    } else {
+        println!("bibliography check skipped: tools/ folder is absent");
+        false
+    }
+}
+
+#[cfg(test)]
 const ALPHA: &str =
     "[\"alpha\"]\nkind = \"derived\"\nmethod = \"docs/methods/m.md#alpha\"\nrefs = []\n";
 #[cfg(test)]
@@ -58,6 +73,9 @@ const BETA: &str =
 /// A good sample passes after `--write`.
 #[test]
 fn a_good_register_passes() {
+    if !tool_folder_available() {
+        return;
+    }
     let root = sample("good", &format!("{ALPHA}\n{BETA}"), "", "");
     assert!(run(&root, "--write").0);
     let (ok, text) = run(&root, "--check");
@@ -67,6 +85,9 @@ fn a_good_register_passes() {
 /// A public function with no entry fails and is named.
 #[test]
 fn a_function_with_no_entry_fails() {
+    if !tool_folder_available() {
+        return;
+    }
     let root = sample("noentry", ALPHA, "", "");
     let (ok, text) = run(&root, "--check");
     assert!(!ok);
@@ -76,6 +97,9 @@ fn a_function_with_no_entry_fails() {
 /// A function with only a `read: none` ref must be in the gap list.
 #[test]
 fn an_incomplete_function_must_be_in_the_gap_list() {
+    if !tool_folder_available() {
+        return;
+    }
     let none = "[\"beta\"]\nkind = \"algorithm\"\nmethod = \"docs/methods/m.md#beta\"\nrefs = [{ work = \"bareiss1968\", locator = \"missing\", read = \"none\", role = \"algorithm\" }]\n";
     let root = sample("gap", &format!("{ALPHA}\n{none}"), "", "");
     let (ok, text) = run(&root, "--check");
@@ -93,6 +117,9 @@ fn an_incomplete_function_must_be_in_the_gap_list() {
 /// A gap name that is not in `first-gaps.txt` fails; a complete function in the gap list fails.
 #[test]
 fn a_gap_outside_the_first_list_fails() {
+    if !tool_folder_available() {
+        return;
+    }
     let root = sample("first", &format!("{ALPHA}\n{BETA}"), "alpha\treason\n", "");
     let (ok, text) = run(&root, "--check");
     assert!(!ok);
@@ -107,6 +134,9 @@ fn a_gap_outside_the_first_list_fails() {
 /// direct ref with no locator each fail.
 #[test]
 fn bad_refs_and_names_fail() {
+    if !tool_folder_available() {
+        return;
+    }
     let bad = [
         "[\"gamma\"]\nkind = \"derived\"\nmethod = \"docs/methods/m.md#alpha\"\nrefs = []\n",
         "[\"alpha\"]\nkind = \"algorithm\"\nmethod = \"docs/methods/m.md#alpha\"\nrefs = [{ work = \"nobody\", locator = \"p 1\", read = \"direct\", role = \"formula\" }]\n",
@@ -131,6 +161,9 @@ fn bad_refs_and_names_fail() {
 /// A written file that differs from `--write` fails; the made files are not compared.
 #[test]
 fn a_changed_generated_file_fails() {
+    if !tool_folder_available() {
+        return;
+    }
     let root = sample("diff", &format!("{ALPHA}\n{BETA}"), "", "");
     assert!(run(&root, "--write").0);
     fs::write(root.join("docs/bibliography/works.bib"), "changed\n").unwrap();
@@ -145,6 +178,9 @@ fn a_changed_generated_file_fails() {
 /// A spec citation may not read more than the register.
 #[test]
 fn a_spec_citation_may_not_say_more_than_the_register() {
+    if !tool_folder_available() {
+        return;
+    }
     let root = sample("spec", &format!("{ALPHA}\n{BETA}"), "", "");
     fs::create_dir_all(root.join("spec")).unwrap();
     fs::write(

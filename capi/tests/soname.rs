@@ -2,6 +2,7 @@
 //! records only the short name, so it does not look for the build folder when it starts.
 #![cfg(target_os = "linux")]
 
+use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -18,9 +19,8 @@ fn readelf_dynamic(file: &Path) -> String {
         )
 }
 
-// The cdylib lies in <target>/<profile>/. `cargo test` builds no cdylib, so the test builds it
-// into that folder when it is missing.
-fn shared_library() -> PathBuf {
+// Cargo places libraries in either target/profile or target/triple/profile.
+fn shared_library() -> Option<PathBuf> {
     let target_dir = std::env::var_os("CARGO_TARGET_DIR").map_or_else(
         || Path::new(env!("CARGO_MANIFEST_DIR")).join("../target"),
         PathBuf::from,
@@ -29,9 +29,53 @@ fn shared_library() -> PathBuf {
         .unwrap_or_default()
         .components()
         .any(|part| part.as_os_str() == "release");
-    let profile_dir = target_dir.join(if release { "release" } else { "debug" });
-    let lib = profile_dir.join(format!("{LIB}.so"));
-    if !lib.is_file() {
+    let profile = if release { "release" } else { "debug" };
+    let target_triple = std::env::var("TARGET").ok();
+    let target_triple = target_triple.or_else(|| std::env::var("CARGO_BUILD_TARGET").ok());
+    let mut roots = vec![target_dir.clone()];
+    let default_target = Path::new(env!("CARGO_MANIFEST_DIR")).join("../target");
+    if !roots.contains(&default_target) {
+        roots.push(default_target);
+    }
+    if !roots.contains(&PathBuf::from("target")) {
+        roots.push(PathBuf::from("target"));
+    }
+    let mut candidates = Vec::new();
+    for root in roots {
+        candidates.push(root.join(profile).join(format!("{LIB}.so")));
+        if let Some(target) = &target_triple {
+            candidates.push(root.join(target).join(profile).join(format!("{LIB}.so")));
+        }
+        if let Ok(entries) = std::fs::read_dir(&root) {
+            candidates.extend(
+                entries
+                    .flatten()
+                    .filter(|entry| entry.path().is_dir())
+                    .map(|entry| entry.path().join(profile).join(format!("{LIB}.so"))),
+            );
+        }
+    }
+    candidates.push(Path::new("release").join(format!("{LIB}.so")));
+    if let Some(lib) = candidates
+        .iter()
+        .find(|candidate| candidate.is_file())
+        .cloned()
+    {
+        return Some(lib);
+    }
+    let cross_target = std::env::var_os("LINALGSMALL_EMULATED").is_some()
+        || std::env::var("HOST")
+            .ok()
+            .zip(std::env::var("TARGET").ok())
+            .is_some_and(|(host, target)| host != target);
+    if cfg!(target_env = "musl") || cross_target {
+        let _ = writeln!(
+            std::io::stdout(),
+            "shared library unavailable for this target; SONAME checks skipped"
+        );
+        return None;
+    }
+    {
         let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_string());
         let mut build = Command::new(cargo);
         build.args([
@@ -47,12 +91,18 @@ fn shared_library() -> PathBuf {
         // Cargo releases the build lock before it runs test binaries, so this nested build can run.
         let _ = build.status();
     }
-    lib
+    candidates.into_iter().find(|candidate| candidate.is_file())
 }
 
 #[test]
 fn shared_library_has_short_soname() {
-    let lib = shared_library();
+    let Some(lib) = shared_library() else {
+        assert!(
+            cfg!(target_env = "musl") || std::env::var_os("LINALGSMALL_EMULATED").is_some(),
+            "missing shared library {LIB}.so after build"
+        );
+        return;
+    };
     assert!(lib.is_file(), "missing shared library {}", lib.display());
     let dynamic = readelf_dynamic(&lib);
     assert!(
@@ -63,7 +113,13 @@ fn shared_library_has_short_soname() {
 
 #[test]
 fn program_linked_by_full_path_needs_only_short_name() {
-    let lib = shared_library();
+    let Some(lib) = shared_library() else {
+        assert!(
+            cfg!(target_env = "musl") || std::env::var_os("LINALGSMALL_EMULATED").is_some(),
+            "missing shared library {LIB}.so after build"
+        );
+        return;
+    };
     assert!(lib.is_file(), "missing shared library {}", lib.display());
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
     let dir = std::env::temp_dir().join(format!("capi-soname-{}", std::process::id()));
