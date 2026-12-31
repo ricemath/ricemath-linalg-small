@@ -456,6 +456,23 @@ static int32_t read_space_cells(const XLOPER12 *a, const XLOPER12 *b, const XLOP
     return code;
 }
 
+static int32_t space_dimensions(double rows, double columns, double scalar,
+                                 size_t *row_count, size_t *column_count)
+{
+    if (!(dimension(rows, row_count) && dimension(columns, column_count))) {
+        return xlerrNum;
+    }
+    return (fabs(scalar) < XLL_MAX_INT && scalar == floor(scalar)) ? -1 : xlerrNum;
+}
+
+static int64_t space_parameter(const XLOPER12 *b, int64_t param, int is_multiply)
+{
+    if (is_multiply) {
+        return range_columns(b);
+    }
+    return (b != NULL) ? 0 : param;
+}
+
 /* a, b and x can be NULL. The scalar is the power or the size. */
 static XLOPER12 *shape_space(space_fn function, const XLOPER12 *a, double rows, double columns,
                              const XLOPER12 *b, const XLOPER12 *x, double scalar, int is_multiply)
@@ -473,11 +490,8 @@ static XLOPER12 *shape_space(space_fn function, const XLOPER12 *a, double rows, 
     int32_t code = -1;
     XLOPER12 *answer = NULL;
     code = read_space_cells(a, NULL, NULL, &entries, &right, &trial);
-    if (code < 0 && !(dimension(rows, &row_count) && dimension(columns, &column_count))) {
-        code = xlerrNum;
-    }
-    if (code < 0 && !(fabs(scalar) < XLL_MAX_INT && scalar == floor(scalar))) {
-        code = xlerrNum;
+    if (code < 0) {
+        code = space_dimensions(rows, columns, scalar, &row_count, &column_count);
     }
     if (code < 0) {
         code = read_space_cells(NULL, b, x, &entries, &right, &trial);
@@ -511,11 +525,7 @@ static XLOPER12 *shape_space(space_fn function, const XLOPER12 *a, double rows, 
         }
         const rm_linalgsmall_rationals known = {given, parts};
         const rm_linalgsmall_rationals out = {items, room};
-        if (is_multiply) {
-            param = range_columns(b);
-        } else if (b != NULL) {
-            param = 0;
-        }
+        param = space_parameter(b, param, is_multiply);
         const int32_t status = function(matrix, input, known, param, out, counts, &detail);
         answer = (status != 0) ? fail_status(status) : emit_fractions(counts[0], items, counts[1]);
     }
