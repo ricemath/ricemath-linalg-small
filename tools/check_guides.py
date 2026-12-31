@@ -18,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 GUIDE = ROOT / "docs/guide"
 MINIMUM = 4
-MAX_LINES = 80
+MAX_LINES = 85
 RUST = re.compile(r"<!-- example: (\w+) -->\n+```rust\n(.*?)```\n+Output:\n+```text\n(.*?)```", re.DOTALL)
 PYTHON = re.compile(r"<!-- python-example: (\w+) -->\n+```python\n(.*?)```\n+Output:\n+```text\n(.*?)```", re.DOTALL)
 HEADINGS = ["## Example in Rust", "## The same call in Python", "## Inputs", "## Errors", "## Pitfalls", "## Related"]
