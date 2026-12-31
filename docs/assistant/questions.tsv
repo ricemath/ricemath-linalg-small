@@ -1,0 +1,32 @@
+how big is the volume scale factor of a 3 by 3 table of numbers	determinant
+does my square matrix have an inverse, what is its det	determinant
+which polynomial has the eigenvalues of my matrix as roots	characteristic_polynomial
+find the eigenvalue polynomial coefficients of a small matrix	characteristic_polynomial
+work out three simultaneous equations with exact fractions	solve
+find the unknowns of a linear system without rounding	solve
+what is the classical adjoint of a matrix	adjugate
+cofactor transpose of a singular matrix	adjugate
+how many independent rows does my table have	rank
+count linearly independent equations	rank
+bring a matrix to reduced echelon form	rref
+do gauss jordan elimination with exact fractions	rref
+invert a square matrix exactly	inverse
+give me the matrix inverse and its determinant together	inverse_with_determinant
+raise a matrix to the tenth power	matrix_power
+sum of the diagonal of a matrix	trace
+swap rows and columns of a matrix	transpose
+what is the exact product of two matrices	multiply
+make a unit matrix of size four	identity
+is the matrix equal to its transpose	is_symmetric
+is my symmetric matrix positive definite	is_positive_definite_exact
+find all vectors that the matrix sends to zero	nullspace
+integer kernel basis with whole numbers	nullspace_integer
+which columns span the image of my matrix	column_space
+basis of the span of the rows	row_space
+rank and nullity of a matrix	rank_nullity
+all solutions of an underdetermined system	solve_general
+does my system have free variables	solve_general
+best fit line through points with exact arithmetic	least_squares_exact
+sum of squared errors of a candidate fit	residual_exact
+orthogonal projector onto the column span	projection_matrix
+hat matrix for a regression	projection_matrix

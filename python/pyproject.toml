@@ -12,3 +12,6 @@ requires-python = ">=3.10"
 license = "MIT OR Apache-2.0"
 license-files = ["LICENSE-MIT", "LICENSE-APACHE", "NOTICE"]
 dependencies = []
+
+[tool.setuptools.package-data]
+pyrmathlinalgsmall = ["assistant.json", "py.typed"]

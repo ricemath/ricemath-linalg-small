@@ -1,0 +1,1 @@
+- Assistant data: `docs/assistant/functions.json` describes each public Python function (summary, other names, units, example, source), `docs/assistant/questions.tsv` holds test questions, and `tools/check_assistant.py` checks both. The package carries a copy, `assistant.json`. The gate runs the check in `tools/gate.d/65-assistant.sh`.

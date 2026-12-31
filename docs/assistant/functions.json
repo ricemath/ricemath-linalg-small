@@ -1,0 +1,1402 @@
+{
+ "library": "ricemath-linalg-small",
+ "groups": [
+  {
+   "id": "polynomial",
+   "title": "Determinant and characteristic polynomial"
+  },
+  {
+   "id": "systems",
+   "title": "Solving systems of equations"
+  },
+  {
+   "id": "rank",
+   "title": "Rank and echelon form"
+  },
+  {
+   "id": "matrix",
+   "title": "Inverse, power and basic matrix operations"
+  },
+  {
+   "id": "spaces",
+   "title": "Null space, column space and row space"
+  },
+  {
+   "id": "fit",
+   "title": "Exact least squares and projection"
+  }
+ ],
+ "functions": [
+  {
+   "function": "adjugate",
+   "summary": "Adjugate (classical adjoint) of a square matrix, even when it has no inverse",
+   "other_names": [
+    "adjoint",
+    "classical adjoint",
+    "cofactor transpose",
+    "adjugate matrix"
+   ],
+   "group": "systems",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "1",
+     "meaning": "the matrix, row by row"
+    },
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "the number of rows and of columns"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "adjugate",
+     "unit": "1",
+     "meaning": "the adjugate, row by row"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "a": [
+      3,
+      8,
+      4,
+      6
+     ],
+     "n": 2
+    },
+    "result": [
+     6,
+     -8,
+     -4,
+     3
+    ]
+   },
+   "source": "definition"
+  },
+  {
+   "function": "characteristic_polynomial",
+   "summary": "Coefficients of the polynomial whose roots are the eigenvalues of a square matrix",
+   "other_names": [
+    "charpoly",
+    "eigenvalue polynomial",
+    "charpoly coefficients",
+    "det(xI-A)"
+   ],
+   "group": "polynomial",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "1",
+     "meaning": "the matrix, row by row"
+    },
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "the number of rows and of columns"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "coefficients",
+     "unit": "1",
+     "meaning": "the coefficients, highest power first"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "a": [
+      3,
+      8,
+      4,
+      6
+     ],
+     "n": 2
+    },
+    "result": [
+     1,
+     -9,
+     -14
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "column_space",
+   "summary": "Independent columns of a matrix that span its column space",
+   "other_names": [
+    "image",
+    "range",
+    "span of columns",
+    "pivot columns"
+   ],
+   "group": "spaces",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "1",
+     "meaning": "the matrix, row by row"
+    },
+    {
+     "name": "rows",
+     "unit": "1",
+     "meaning": "the number of rows"
+    },
+    {
+     "name": "columns",
+     "unit": "1",
+     "meaning": "the number of columns"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "basis",
+     "unit": "1",
+     "meaning": "the pivot columns of the matrix, as vectors"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "a": [
+      1,
+      2,
+      3,
+      2,
+      4,
+      6
+     ],
+     "rows": 2,
+     "columns": 3
+    },
+    "result": [
+     [
+      1,
+      2
+     ]
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "determinant",
+   "summary": "Determinant of a square matrix: the factor by which it scales area or volume",
+   "other_names": [
+    "det",
+    "MDETERM",
+    "matrix determinant",
+    "volume scale factor"
+   ],
+   "group": "polynomial",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "1",
+     "meaning": "the matrix, row by row"
+    },
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "the number of rows and of columns"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "determinant",
+     "unit": "1",
+     "meaning": "the determinant"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "a": [
+      3,
+      8,
+      4,
+      6
+     ],
+     "n": 2
+    },
+    "result": -14
+   },
+   "source": "bareiss1968"
+  },
+  {
+   "function": "identity",
+   "summary": "Identity matrix of a given size, with 1 on the diagonal and 0 elsewhere",
+   "other_names": [
+    "unit matrix",
+    "MUNIT",
+    "eye",
+    "identity matrix"
+   ],
+   "group": "matrix",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "the number of rows and of columns"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "identity",
+     "unit": "1",
+     "meaning": "the identity matrix, row by row"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "n": 3
+    },
+    "result": [
+     1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     1
+    ]
+   },
+   "source": "definition"
+  },
+  {
+   "function": "inverse",
+   "summary": "Exact inverse of a square matrix, as fractions",
+   "other_names": [
+    "matrix inverse",
+    "MINVERSE",
+    "invert matrix",
+    "reciprocal matrix",
+    "inv"
+   ],
+   "group": "matrix",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "1",
+     "meaning": "the matrix, row by row"
+    },
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "the number of rows and of columns"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "inverse",
+     "unit": "1",
+     "meaning": "the inverse, row by row, as fractions"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "a": [
+      2,
+      1,
+      5,
+      3
+     ],
+     "n": 2
+    },
+    "result": [
+     "3",
+     "-1",
+     "-5",
+     "2"
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "inverse_with_determinant",
+   "summary": "Exact inverse of a square matrix together with its determinant",
+   "other_names": [
+    "inverse and det",
+    "invert with determinant",
+    "matrix inverse and determinant"
+   ],
+   "group": "matrix",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "1",
+     "meaning": "the matrix, row by row"
+    },
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "the number of rows and of columns"
+    },
+    {
+     "name": "det_work",
+     "unit": "1",
+     "meaning": "a work list that is ignored; leave it out"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "inverse",
+     "unit": "1",
+     "meaning": "the inverse, row by row, as fractions"
+    },
+    {
+     "name": "determinant",
+     "unit": "1",
+     "meaning": "the determinant"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "a": [
+      2,
+      1,
+      5,
+      3
+     ],
+     "n": 2
+    },
+    "result": [
+     [
+      "3",
+      "-1",
+      "-5",
+      "2"
+     ],
+     1
+    ]
+   },
+   "source": "definition"
+  },
+  {
+   "function": "is_positive_definite_exact",
+   "summary": "Whether a symmetric matrix is positive definite, decided exactly",
+   "other_names": [
+    "positive definite test",
+    "spd check",
+    "positive definiteness",
+    "all eigenvalues positive"
+   ],
+   "group": "matrix",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "1",
+     "meaning": "the matrix, row by row"
+    },
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "the number of rows and of columns"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "answer",
+     "unit": "1",
+     "meaning": "true when the matrix is symmetric positive definite"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "a": [
+      2,
+      -1,
+      -1,
+      2
+     ],
+     "n": 2
+    },
+    "result": true
+   },
+   "source": "definition"
+  },
+  {
+   "function": "is_symmetric",
+   "summary": "Whether a square matrix equals its transpose",
+   "other_names": [
+    "symmetric test",
+    "symmetry check",
+    "symmetric matrix",
+    "equals its transpose"
+   ],
+   "group": "matrix",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "1",
+     "meaning": "the matrix, row by row"
+    },
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "the number of rows and of columns"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "answer",
+     "unit": "1",
+     "meaning": "true when the matrix is symmetric"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "a": [
+      1,
+      2,
+      2,
+      1
+     ],
+     "n": 2
+    },
+    "result": true
+   },
+   "source": "definition"
+  },
+  {
+   "function": "least_squares_exact",
+   "summary": "Exact best-fit solution of an overdetermined linear system, as fractions",
+   "other_names": [
+    "least squares",
+    "best fit",
+    "linear regression",
+    "normal equations",
+    "curve fit"
+   ],
+   "group": "fit",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "1",
+     "meaning": "the matrix, row by row"
+    },
+    {
+     "name": "rows",
+     "unit": "1",
+     "meaning": "the number of rows"
+    },
+    {
+     "name": "columns",
+     "unit": "1",
+     "meaning": "the number of columns"
+    },
+    {
+     "name": "b",
+     "unit": "1",
+     "meaning": "the right sides, one for each equation"
+    },
+    {
+     "name": "gram",
+     "unit": "1",
+     "meaning": "a work list that is ignored; leave it out"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "x",
+     "unit": "1",
+     "meaning": "the best-fit unknowns, as fractions"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "a": [
+      1,
+      0,
+      1,
+      1,
+      1,
+      2
+     ],
+     "rows": 3,
+     "columns": 2,
+     "b": [
+      1,
+      2,
+      4
+     ]
+    },
+    "result": [
+     "5/6",
+     "3/2"
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "matrix_power",
+   "summary": "Power of a square matrix, exact; a negative power uses the inverse",
+   "other_names": [
+    "matrix exponent",
+    "raise matrix to a power",
+    "power of a matrix"
+   ],
+   "group": "matrix",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "1",
+     "meaning": "the matrix, row by row"
+    },
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "the number of rows and of columns"
+    },
+    {
+     "name": "power",
+     "unit": "1",
+     "meaning": "the exponent, a whole number, negative allowed"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "power",
+     "unit": "1",
+     "meaning": "the matrix power, row by row, as fractions"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "a": [
+      1,
+      1,
+      1,
+      0
+     ],
+     "n": 2,
+     "power": 10
+    },
+    "result": [
+     "89",
+     "55",
+     "55",
+     "34"
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "multiply",
+   "summary": "Product of two matrices, exact",
+   "other_names": [
+    "matrix product",
+    "MMULT",
+    "matrix multiplication",
+    "dot product of matrices"
+   ],
+   "group": "matrix",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "1",
+     "meaning": "the left matrix, a list of rows"
+    },
+    {
+     "name": "b",
+     "unit": "1",
+     "meaning": "the right matrix, a list of rows"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "product",
+     "unit": "1",
+     "meaning": "the product, row by row"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "a": [
+      [
+       1,
+       2
+      ],
+      [
+       3,
+       4
+      ]
+     ],
+     "b": [
+      [
+       5
+      ],
+      [
+       6
+      ]
+     ]
+    },
+    "result": [
+     17,
+     39
+    ]
+   },
+   "source": "definition"
+  },
+  {
+   "function": "nullspace",
+   "summary": "Basis of all vectors that a matrix sends to zero, as fractions",
+   "other_names": [
+    "kernel",
+    "null space",
+    "homogeneous solutions",
+    "solutions of Ax=0"
+   ],
+   "group": "spaces",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "1",
+     "meaning": "the matrix, row by row"
+    },
+    {
+     "name": "rows",
+     "unit": "1",
+     "meaning": "the number of rows"
+    },
+    {
+     "name": "columns",
+     "unit": "1",
+     "meaning": "the number of columns"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "basis",
+     "unit": "1",
+     "meaning": "one vector for each free column, as fractions"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "a": [
+      1,
+      2,
+      3,
+      2,
+      4,
+      6
+     ],
+     "rows": 2,
+     "columns": 3
+    },
+    "result": [
+     [
+      "-2",
+      "1",
+      "0"
+     ],
+     [
+      "-3",
+      "0",
+      "1"
+     ]
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "nullspace_integer",
+   "summary": "Basis of the kernel of a matrix with whole-number vectors in lowest terms",
+   "other_names": [
+    "integer kernel",
+    "integer null space",
+    "whole number kernel",
+    "kernel basis integers"
+   ],
+   "group": "spaces",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "1",
+     "meaning": "the matrix, row by row"
+    },
+    {
+     "name": "rows",
+     "unit": "1",
+     "meaning": "the number of rows"
+    },
+    {
+     "name": "columns",
+     "unit": "1",
+     "meaning": "the number of columns"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "basis",
+     "unit": "1",
+     "meaning": "one whole-number vector for each free column"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "a": [
+      2,
+      4,
+      1,
+      2
+     ],
+     "rows": 2,
+     "columns": 2
+    },
+    "result": [
+     [
+      -2,
+      1
+     ]
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "projection_matrix",
+   "summary": "Matrix that projects any vector onto the column space of a matrix, exact",
+   "other_names": [
+    "orthogonal projection",
+    "projector",
+    "hat matrix",
+    "projection onto columns"
+   ],
+   "group": "fit",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "1",
+     "meaning": "the matrix, row by row"
+    },
+    {
+     "name": "rows",
+     "unit": "1",
+     "meaning": "the number of rows"
+    },
+    {
+     "name": "columns",
+     "unit": "1",
+     "meaning": "the number of columns"
+    },
+    {
+     "name": "gram",
+     "unit": "1",
+     "meaning": "a work list that is ignored; leave it out"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "projection",
+     "unit": "1",
+     "meaning": "the rows by rows projection matrix, as fractions"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "a": [
+      1,
+      1
+     ],
+     "rows": 2,
+     "columns": 1
+    },
+    "result": [
+     "1/2",
+     "1/2",
+     "1/2",
+     "1/2"
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "rank",
+   "summary": "Number of independent rows of a matrix",
+   "other_names": [
+    "matrix rank",
+    "independent rows",
+    "linear independence count"
+   ],
+   "group": "rank",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "1",
+     "meaning": "the matrix, row by row"
+    },
+    {
+     "name": "rows",
+     "unit": "1",
+     "meaning": "the number of rows"
+    },
+    {
+     "name": "columns",
+     "unit": "1",
+     "meaning": "the number of columns"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "rank",
+     "unit": "1",
+     "meaning": "the rank, a whole number"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "a": [
+      0,
+      2,
+      4,
+      0,
+      3,
+      6
+     ],
+     "rows": 2,
+     "columns": 3
+    },
+    "result": 1
+   },
+   "source": "bareiss1968"
+  },
+  {
+   "function": "rank_nullity",
+   "summary": "Rank of a matrix and the dimension of its kernel, as a pair",
+   "other_names": [
+    "nullity",
+    "rank and nullity",
+    "dimension of kernel",
+    "rank-nullity theorem"
+   ],
+   "group": "rank",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "1",
+     "meaning": "the matrix, row by row"
+    },
+    {
+     "name": "rows",
+     "unit": "1",
+     "meaning": "the number of rows"
+    },
+    {
+     "name": "columns",
+     "unit": "1",
+     "meaning": "the number of columns"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "rank",
+     "unit": "1",
+     "meaning": "the rank"
+    },
+    {
+     "name": "nullity",
+     "unit": "1",
+     "meaning": "the dimension of the null space"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "a": [
+      1,
+      2,
+      3,
+      2,
+      4,
+      6
+     ],
+     "rows": 2,
+     "columns": 3
+    },
+    "result": [
+     1,
+     2
+    ]
+   },
+   "source": "definition"
+  },
+  {
+   "function": "residual_exact",
+   "summary": "Exact error vector b - a*x of a candidate solution and its squared length",
+   "other_names": [
+    "residual",
+    "error of fit",
+    "sum of squared errors",
+    "squared residual norm",
+    "SSE"
+   ],
+   "group": "fit",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "1",
+     "meaning": "the matrix, row by row"
+    },
+    {
+     "name": "rows",
+     "unit": "1",
+     "meaning": "the number of rows"
+    },
+    {
+     "name": "columns",
+     "unit": "1",
+     "meaning": "the number of columns"
+    },
+    {
+     "name": "b",
+     "unit": "1",
+     "meaning": "the right sides, one for each equation"
+    },
+    {
+     "name": "x",
+     "unit": "1",
+     "meaning": "the candidate unknowns, fractions written as text such as 5/6"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "residual",
+     "unit": "1",
+     "meaning": "the vector b minus a times x, as fractions"
+    },
+    {
+     "name": "squared_norm",
+     "unit": "1",
+     "meaning": "the sum of squares of the residual"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "a": [
+      1,
+      0,
+      1,
+      1,
+      1,
+      2
+     ],
+     "rows": 3,
+     "columns": 2,
+     "b": [
+      1,
+      2,
+      4
+     ],
+     "x": [
+      "5/6",
+      "3/2"
+     ]
+    },
+    "result": [
+     [
+      "1/6",
+      "-1/3",
+      "1/6"
+     ],
+     "1/6"
+    ]
+   },
+   "source": "definition"
+  },
+  {
+   "function": "row_space",
+   "summary": "Independent rows of a matrix after reduction, spanning its row space",
+   "other_names": [
+    "row space",
+    "span of rows",
+    "row basis",
+    "rows of echelon form"
+   ],
+   "group": "spaces",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "1",
+     "meaning": "the matrix, row by row"
+    },
+    {
+     "name": "rows",
+     "unit": "1",
+     "meaning": "the number of rows"
+    },
+    {
+     "name": "columns",
+     "unit": "1",
+     "meaning": "the number of columns"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "basis",
+     "unit": "1",
+     "meaning": "the nonzero rows of the reduced form, as fractions"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "a": [
+      2,
+      4,
+      6,
+      1,
+      2,
+      3
+     ],
+     "rows": 2,
+     "columns": 3
+    },
+    "result": [
+     [
+      "1",
+      "2",
+      "3"
+     ]
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "rref",
+   "summary": "Reduced row echelon form of a matrix, with exact fractions",
+   "other_names": [
+    "row reduce",
+    "echelon form",
+    "Gauss-Jordan",
+    "rref",
+    "gaussian elimination"
+   ],
+   "group": "rank",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "1",
+     "meaning": "the matrix, row by row"
+    },
+    {
+     "name": "rows",
+     "unit": "1",
+     "meaning": "the number of rows"
+    },
+    {
+     "name": "columns",
+     "unit": "1",
+     "meaning": "the number of columns"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "echelon",
+     "unit": "1",
+     "meaning": "the reduced form, row by row, as fractions"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "a": [
+      2,
+      3
+     ],
+     "rows": 1,
+     "columns": 2
+    },
+    "result": [
+     "1",
+     "3/2"
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "solve",
+   "summary": "Exact solution of a system of linear equations A x = b, as fractions",
+   "other_names": [
+    "linear system",
+    "solve equations",
+    "simultaneous equations",
+    "gauss elimination"
+   ],
+   "group": "systems",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "1",
+     "meaning": "the matrix, row by row"
+    },
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "the number of rows and of columns"
+    },
+    {
+     "name": "b",
+     "unit": "1",
+     "meaning": "the right sides, one for each equation"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "x",
+     "unit": "1",
+     "meaning": "the unknowns, as fractions"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "a": [
+      2,
+      1,
+      1,
+      3
+     ],
+     "n": 2,
+     "b": [
+      3,
+      5
+     ]
+    },
+    "result": [
+     "4/5",
+     "7/5"
+    ]
+   },
+   "source": "bareiss1968"
+  },
+  {
+   "function": "solve_general",
+   "summary": "All solutions of a system of equations, also when it has none or many",
+   "other_names": [
+    "underdetermined system",
+    "general solution",
+    "consistent system test",
+    "free variables",
+    "parametric solution"
+   ],
+   "group": "systems",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "1",
+     "meaning": "the matrix, row by row"
+    },
+    {
+     "name": "rows",
+     "unit": "1",
+     "meaning": "the number of rows"
+    },
+    {
+     "name": "columns",
+     "unit": "1",
+     "meaning": "the number of columns"
+    },
+    {
+     "name": "b",
+     "unit": "1",
+     "meaning": "the right sides, one for each equation"
+    },
+    {
+     "name": "particular",
+     "unit": "1",
+     "meaning": "a work list that is ignored; leave it out"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "solution",
+     "unit": "1",
+     "meaning": "one particular solution and a basis of the null space, or none when the system has no solution"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "a": [
+      1,
+      2,
+      3,
+      2,
+      4,
+      6
+     ],
+     "rows": 2,
+     "columns": 3,
+     "b": [
+      6,
+      12
+     ]
+    },
+    "result": [
+     [
+      "6",
+      "0",
+      "0"
+     ],
+     [
+      [
+       "-2",
+       "1",
+       "0"
+      ],
+      [
+       "-3",
+       "0",
+       "1"
+      ]
+     ]
+    ]
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "trace",
+   "summary": "Sum of the diagonal entries of a square matrix",
+   "other_names": [
+    "matrix trace",
+    "diagonal sum",
+    "sum of diagonal"
+   ],
+   "group": "matrix",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "1",
+     "meaning": "the matrix, row by row"
+    },
+    {
+     "name": "n",
+     "unit": "1",
+     "meaning": "the number of rows and of columns"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "trace",
+     "unit": "1",
+     "meaning": "the sum of the diagonal"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "a": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "n": 2
+    },
+    "result": 5
+   },
+   "source": "definition"
+  },
+  {
+   "function": "transpose",
+   "summary": "Transpose of a matrix: rows become columns",
+   "other_names": [
+    "matrix transpose",
+    "TRANSPOSE",
+    "swap rows and columns",
+    "flip matrix"
+   ],
+   "group": "matrix",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "1",
+     "meaning": "the matrix, row by row"
+    },
+    {
+     "name": "rows",
+     "unit": "1",
+     "meaning": "the number of rows"
+    },
+    {
+     "name": "columns",
+     "unit": "1",
+     "meaning": "the number of columns"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "transpose",
+     "unit": "1",
+     "meaning": "the transposed matrix, row by row"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "a": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "rows": 2,
+     "columns": 3
+    },
+    "result": [
+     1,
+     4,
+     2,
+     5,
+     3,
+     6
+    ]
+   },
+   "source": "definition"
+  }
+ ]
+}
