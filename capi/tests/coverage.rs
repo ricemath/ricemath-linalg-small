@@ -72,7 +72,7 @@ fn the_generator_rejects_missing_forms_and_invalid_exclusions() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .unwrap();
-    let script = r#"
+    let script = r"
 import runpy
 from pathlib import Path
 module = runpy.run_path('tools/gen_capi.py')
@@ -100,7 +100,7 @@ for broken in [header.replace('rm_linalgsmall_determinant(', 'missing('),
         pass
     else:
         raise AssertionError('invalid header accepted')
-"#;
+";
     let output = std::process::Command::new("python3")
         .current_dir(root)
         .args(["-I", "-c", script])
