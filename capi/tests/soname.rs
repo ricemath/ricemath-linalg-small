@@ -41,13 +41,20 @@ fn shared_library() -> Option<PathBuf> {
     for root in roots {
         candidates.push(root.join(profile).join(format!("{LIB}.so")));
         if let Ok(entries) = std::fs::read_dir(&root) {
-            candidates.extend(entries.flatten().filter(|entry| entry.path().is_dir()).map(|entry| {
-                entry.path().join(profile).join(format!("{LIB}.so"))
-            }));
+            candidates.extend(
+                entries
+                    .flatten()
+                    .filter(|entry| entry.path().is_dir())
+                    .map(|entry| entry.path().join(profile).join(format!("{LIB}.so"))),
+            );
         }
     }
     candidates.push(Path::new("release").join(format!("{LIB}.so")));
-    if let Some(lib) = candidates.iter().find(|candidate| candidate.is_file()).cloned() {
+    if let Some(lib) = candidates
+        .iter()
+        .find(|candidate| candidate.is_file())
+        .cloned()
+    {
         return Some(lib);
     }
     let cross_target = std::env::var_os("LINALGSMALL_EMULATED").is_some();
