@@ -30,8 +30,8 @@ def run(code: str, work: Path, include: str, libdir: str, number: int) -> str:
     source.write_text(code, encoding="utf-8")
     cc = ["cc", "-std=c99", "-Wall", "-Wextra", "-Werror", "-pedantic", f"-I{include}", str(source)]
     static = f"{libdir}/lib{LIBRARY}.a"
-    subprocess.run([*cc, static, "-ldl", "-lpthread", "-lm", "-o", str(binary)], check=True)  # noqa: S603
-    return subprocess.run([str(binary)], capture_output=True, text=True, check=True).stdout  # noqa: S603
+    subprocess.run([*cc, static, "-ldl", "-lpthread", "-lm", "-o", str(binary)], check=True)
+    return subprocess.run([str(binary)], capture_output=True, text=True, check=True).stdout
 
 
 def main() -> None:
