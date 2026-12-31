@@ -44,6 +44,26 @@ No wasm pointer or work buffer is part of the JavaScript API.
 Each call frees its temporary buffers on success and on error.
 The wasm memory can keep pages for reuse. It cannot shrink.
 
+## Number types
+
+Each function here works on whole numbers (safe integers or `bigint`). The list `docs/number-forms.tsv`
+has no function with a `f32` form or a ratio form for this package. No function takes a floating-point
+or a ratio parameter, so there is nothing to round and nothing to convert.
+The functions with no such form are all functions of this page, for example `determinant`,
+`solve`, `rank`, `rref`, `inverse`, `nullspace` and `leastSquaresExact`.
+The reason is the same for each: no floating-point parameter, and the exact integer domain.
+A name with the ending `F32` or `Ratio` is therefore not exported.
+
+```js
+console.log(typeof determinantF32, typeof determinantRatio);
+```
+
+Output:
+
+```text
+undefined undefined
+```
+
 ## Functions
 
 All examples below run after `init`.
