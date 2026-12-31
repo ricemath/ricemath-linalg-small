@@ -1,0 +1,10 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+nullspace	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
+nullspace_integer	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
+column_space	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
+row_space	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
+rank_nullity	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
+solve_general	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
+least_squares_exact	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
+residual_exact	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
+projection_matrix	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries

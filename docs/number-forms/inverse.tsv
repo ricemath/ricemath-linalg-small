@@ -1,0 +1,10 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+inverse	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
+inverse_with_determinant	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
+matrix_power	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
+trace	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
+transpose	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
+multiply	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
+identity	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native usize dimensions
+is_symmetric	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
+is_positive_definite_exact	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
