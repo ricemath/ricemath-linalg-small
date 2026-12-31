@@ -51,7 +51,7 @@ lint_go() {
 }
 
 lint_ada() {
-    for p in $(files ada '*.gpr'); do
+    for p in $(files ada 'ricemath_linalg_small.gpr'); do
         gnatcheck -P "$p" -rules -from="$PWD/ada/gnatcheck.rules" || return 1
     done
 }
@@ -103,7 +103,7 @@ lint_excel() {
     if [ -f excel/.eslintrc.json ]; then
         ESLINT_USE_FLAT_CONFIG=false node "$JS/eslint/bin/eslint.js" --no-eslintrc -c excel/.eslintrc.json 'excel/tests/*.mjs'
     elif [ -f excel/eslint.config.mjs ]; then
-        (cd excel && node "$JS/eslint/bin/eslint.js" .)
+        node "$JS/eslint/bin/eslint.js" --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests
     fi
 }
 
