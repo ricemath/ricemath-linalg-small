@@ -59,7 +59,7 @@ fn shared_library() -> Option<PathBuf> {
     }
     let cross_target = std::env::var_os("LINALGSMALL_EMULATED").is_some();
     if cfg!(target_env = "musl") || cross_target {
-        println!("shared library unavailable for this target; SONAME checks skipped");
+        let _ = writeln!(std::io::stdout(), "shared library unavailable for this target; SONAME checks skipped");
         return None;
     }
     {
@@ -84,7 +84,10 @@ fn shared_library() -> Option<PathBuf> {
 #[test]
 fn shared_library_has_short_soname() {
     let Some(lib) = shared_library() else {
-        assert!(cfg!(target_env = "musl") || std::env::var_os("LINALGSMALL_EMULATED").is_some(), "missing shared library {LIB}.so after build");
+        assert!(
+            cfg!(target_env = "musl") || std::env::var_os("LINALGSMALL_EMULATED").is_some(),
+            "missing shared library {LIB}.so after build"
+        );
         return;
     };
     assert!(lib.is_file(), "missing shared library {}", lib.display());
@@ -98,7 +101,10 @@ fn shared_library_has_short_soname() {
 #[test]
 fn program_linked_by_full_path_needs_only_short_name() {
     let Some(lib) = shared_library() else {
-        assert!(cfg!(target_env = "musl") || std::env::var_os("LINALGSMALL_EMULATED").is_some(), "missing shared library {LIB}.so after build");
+        assert!(
+            cfg!(target_env = "musl") || std::env::var_os("LINALGSMALL_EMULATED").is_some(),
+            "missing shared library {LIB}.so after build"
+        );
         return;
     };
     assert!(lib.is_file(), "missing shared library {}", lib.display());
