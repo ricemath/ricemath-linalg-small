@@ -4,16 +4,8 @@
 //! standard output. All results of this crate are exact, so each record has the type `exact`:
 //! one difference ends the program with an error, and `worst` is 0.
 
-#![expect(
-    clippy::indexing_slicing,
-    clippy::unwrap_used,
-    clippy::print_stdout,
-    clippy::print_stderr,
-    reason = "a command-line tool that reads the fixtures; the reader in tests/common is shared"
-)]
-
-#[path = "../tests/common/mod.rs"]
-mod common;
+#[path = "validation_report/fixtures.rs"]
+mod fixtures;
 
 use core::fmt::Write as _;
 use ricemath_linalg_small::Error;
@@ -25,6 +17,7 @@ use ricemath_linalg_small::solve::{adjugate, solve};
 use ricemath_linalg_small::spaces::{
     least_squares_exact, nullspace_integer, rank_nullity, residual_exact,
 };
+use std::io::{self, Write as _};
 use std::process::ExitCode;
 
 /// The counts of one fixture function.
@@ -58,30 +51,11 @@ fn same<T: PartialEq + core::fmt::Debug>(got: &T, want: &T, what: &str) -> Resul
     }
 }
 
-/// One row of `tests/fixtures/spaces.tsv`.
-struct SpaceRow {
-    /// The arguments.
-    args: Vec<&'static str>,
-    /// Empty, or the kind of the error.
-    error: &'static str,
-    /// The expected value.
-    value: &'static str,
-}
-
-/// The rows of one function of `tests/fixtures/spaces.tsv`.
-fn space_rows(function: &str) -> Vec<SpaceRow> {
-    let text = include_str!("../tests/fixtures/spaces.tsv");
-    text.lines()
-        .skip(2)
-        .filter_map(|line| {
-            let c: Vec<&str> = line.split('\t').collect();
-            (c[0] == function).then(|| SpaceRow {
-                args: c[1].split(';').collect(),
-                error: c[2],
-                value: c[3],
-            })
-        })
-        .collect()
+/// Read one fixture argument or result field.
+fn item<T>(items: &[T], index: usize) -> Result<&T, String> {
+    items
+        .get(index)
+        .ok_or_else(|| format!("missing fixture field {index}"))
 }
 
 /// The fixture function that holds the rows of a report name.
@@ -94,14 +68,14 @@ fn fixture_name(name: &str) -> &str {
 }
 
 /// Replay one row of `spaces.tsv`.
-fn check_space_row(name: &str, r: &SpaceRow) -> Result<(), String> {
+fn check_space_row(name: &str, r: &fixtures::Row) -> Result<(), String> {
     let z = ratio("0")?;
     let tag = format!("{name} {:?}", r.args);
     let ratios = |t: &str| t.split(',').map(ratio).collect::<Result<Vec<_>, _>>();
     match name {
         "inverse" => {
-            let n: usize = num(r.args[0])?;
-            let a: Vec<i64> = common::list(r.args[1]);
+            let n: usize = num(item(&r.args, 0)?)?;
+            let a: Vec<i64> = fixtures::list(item(&r.args, 1)?)?;
             let mut out = vec![z; n * n];
             let got = inverse(&a, n, &mut vec![z; 2 * n * n], &mut out);
             if r.error == "Singular" {
@@ -112,25 +86,31 @@ fn check_space_row(name: &str, r: &SpaceRow) -> Result<(), String> {
             }
         }
         "rank_nullity" => {
-            let (m, c): (usize, usize) = (num(r.args[0])?, num(r.args[1])?);
-            let a: Vec<i64> = common::list(r.args[2]);
+            let (m, c): (usize, usize) = (num(item(&r.args, 0)?)?, num(item(&r.args, 1)?)?);
+            let a: Vec<i64> = fixtures::list(item(&r.args, 2)?)?;
             let got = rank_nullity(&a, m, c, &mut vec![0; m * c]);
-            let want: Vec<usize> = common::list(r.value);
-            same(&got, &Ok((want[0], want[1])), &tag)?;
+            let want: Vec<usize> = fixtures::list(r.value)?;
+            same(&got, &Ok((*item(&want, 0)?, *item(&want, 1)?)), &tag)?;
         }
         "nullspace_integer" => {
-            let (m, c): (usize, usize) = (num(r.args[0])?, num(r.args[1])?);
-            let a: Vec<i64> = common::list(r.args[2]);
+            let (m, c): (usize, usize) = (num(item(&r.args, 0)?)?, num(item(&r.args, 1)?)?);
+            let a: Vec<i64> = fixtures::list(item(&r.args, 2)?)?;
             let mut out = vec![0_i128; c * c];
             let got = nullspace_integer(&a, m, c, &mut vec![z; m * c], &mut out);
-            let want: Vec<i128> = r.value.split('|').flat_map(common::list).collect();
+            let want: Vec<i128> = fixtures::list(&r.value.replace('|', ","))?;
             same(&got, &Ok(want.len() / c), &tag)?;
-            same(&out[..want.len()].to_vec(), &want, &tag)?;
+            same(
+                &out.get(..want.len())
+                    .ok_or("fixture output is too short")?
+                    .to_vec(),
+                &want,
+                &tag,
+            )?;
         }
         "least_squares_exact" | "residual_exact" => {
-            let (m, c): (usize, usize) = (num(r.args[0])?, num(r.args[1])?);
-            let a: Vec<i64> = common::list(r.args[2]);
-            let b: Vec<i64> = common::list(r.args[3]);
+            let (m, c): (usize, usize) = (num(item(&r.args, 0)?)?, num(item(&r.args, 1)?)?);
+            let a: Vec<i64> = fixtures::list(item(&r.args, 2)?)?;
+            let b: Vec<i64> = fixtures::list(item(&r.args, 3)?)?;
             let (mut g, mut w) = (vec![0; c * c + c], vec![0; c * (c + 2)]);
             let mut x = vec![z; c];
             let got = least_squares_exact(&a, m, c, &b, &mut g, &mut w, &mut x);
@@ -139,16 +119,16 @@ fn check_space_row(name: &str, r: &SpaceRow) -> Result<(), String> {
             } else {
                 same(&got, &Ok(()), &tag)?;
                 let parts: Vec<&str> = r.value.split('|').collect();
-                same(&x, &ratios(parts[0])?, &tag)?;
+                same(&x, &ratios(item(&parts, 0)?)?, &tag)?;
                 let mut res = vec![z; m];
                 let norm = residual_exact(&a, m, c, &b, &x, &mut res);
-                same(&norm, &Ok(ratio(parts[2])?), &tag)?;
-                same(&res, &ratios(parts[1])?, &tag)?;
+                same(&norm, &Ok(ratio(item(&parts, 2)?)?), &tag)?;
+                same(&res, &ratios(item(&parts, 1)?)?, &tag)?;
             }
         }
         "is_positive_definite_exact" => {
-            let n: usize = num(r.args[0])?;
-            let a: Vec<i64> = common::list(r.args[1]);
+            let n: usize = num(item(&r.args, 0)?)?;
+            let a: Vec<i64> = fixtures::list(item(&r.args, 1)?)?;
             let got = is_positive_definite_exact(&a, n, &mut vec![z; n * n]);
             same(&got, &Ok(r.value == "true"), &tag)?;
         }
@@ -159,7 +139,10 @@ fn check_space_row(name: &str, r: &SpaceRow) -> Result<(), String> {
 
 /// Replay the rows of one function of `spaces.tsv`.
 fn replay_spaces(name: &'static str) -> Result<Record, String> {
-    let rows = space_rows(fixture_name(name));
+    let rows = fixtures::rows(
+        fixture_name(name),
+        include_str!("../tests/fixtures/spaces.tsv"),
+    )?;
     if rows.is_empty() {
         return Err(format!("{name}: no fixture rows"));
     }
@@ -178,12 +161,12 @@ fn replay_spaces(name: &'static str) -> Result<Record, String> {
 }
 
 /// Replay one row.
-fn check_row(name: &str, r: &common::Row) -> Result<(), String> {
+fn check_row(name: &str, r: &fixtures::Row) -> Result<(), String> {
     let tag = format!("{name} {:?}", r.args);
     match name {
         "determinant" => {
-            let n: usize = num(r.args[0])?;
-            let a: Vec<i64> = common::list(r.args[1]);
+            let n: usize = num(item(&r.args, 0)?)?;
+            let a: Vec<i64> = fixtures::list(item(&r.args, 1)?)?;
             let got = determinant(&a, n, &mut vec![0; n * n]);
             if r.error == "overflow" {
                 if !matches!(got, Err(Error::Overflow { .. })) {
@@ -194,33 +177,33 @@ fn check_row(name: &str, r: &common::Row) -> Result<(), String> {
             }
         }
         "adjugate" => {
-            let n: usize = num(r.args[0])?;
-            let a: Vec<i64> = common::list(r.args[1]);
+            let n: usize = num(item(&r.args, 0)?)?;
+            let a: Vec<i64> = fixtures::list(item(&r.args, 1)?)?;
             let mut out = vec![0; n * n];
             same(
                 &adjugate(&a, n, &mut vec![0; n * n], &mut out),
                 &Ok(()),
                 &tag,
             )?;
-            same(&out, &common::list::<i128>(r.value), &tag)?;
+            same(&out, &fixtures::list::<i128>(r.value)?, &tag)?;
         }
         "characteristic_polynomial" => {
-            let n: usize = num(r.args[0])?;
-            let a: Vec<i64> = common::list(r.args[1]);
+            let n: usize = num(item(&r.args, 0)?)?;
+            let a: Vec<i64> = fixtures::list(item(&r.args, 1)?)?;
             let mut out = vec![0; n + 1];
             let got = characteristic_polynomial(&a, n, &mut vec![0; 2 * n * n], &mut out);
             same(&got, &Ok(()), &tag)?;
-            same(&out, &common::list::<i128>(r.value), &tag)?;
+            same(&out, &fixtures::list::<i128>(r.value)?, &tag)?;
         }
         "rank" => {
-            let (m, c): (usize, usize) = (num(r.args[0])?, num(r.args[1])?);
-            let a: Vec<i64> = common::list(r.args[2]);
+            let (m, c): (usize, usize) = (num(item(&r.args, 0)?)?, num(item(&r.args, 1)?)?);
+            let a: Vec<i64> = fixtures::list(item(&r.args, 2)?)?;
             let got = rank(&a, m, c, &mut vec![0; a.len()]);
             same(&got, &Ok(num(r.value)?), &tag)?;
         }
         "rref" => {
-            let (m, c): (usize, usize) = (num(r.args[0])?, num(r.args[1])?);
-            let a: Vec<i64> = common::list(r.args[2]);
+            let (m, c): (usize, usize) = (num(item(&r.args, 0)?)?, num(item(&r.args, 1)?)?);
+            let a: Vec<i64> = fixtures::list(item(&r.args, 2)?)?;
             let mut out = vec![ratio("0")?; a.len()];
             let want = r
                 .value
@@ -232,15 +215,15 @@ fn check_row(name: &str, r: &common::Row) -> Result<(), String> {
             same(&out, &want, &tag)?;
         }
         "solve" => {
-            let n: usize = num(r.args[0])?;
-            let a: Vec<i64> = common::list(r.args[1]);
-            let b: Vec<i64> = common::list(r.args[2]);
+            let n: usize = num(item(&r.args, 0)?)?;
+            let a: Vec<i64> = fixtures::list(item(&r.args, 1)?)?;
+            let b: Vec<i64> = fixtures::list(item(&r.args, 2)?)?;
             let mut out = vec![7; n];
             let got = solve(&a, n, &b, &mut vec![0; n * (n + 1)], &mut out);
             if r.error == "singular" {
                 same(&got, &Err(Error::Singular), &tag)?;
             } else {
-                let mut want: Vec<i128> = common::list(r.value);
+                let mut want: Vec<i128> = fixtures::list(r.value)?;
                 let den = want.pop().ok_or_else(|| format!("{tag}: empty value"))?;
                 same(&got, &Ok(den), &tag)?;
                 same(&out, &want, &tag)?;
@@ -253,7 +236,7 @@ fn check_row(name: &str, r: &common::Row) -> Result<(), String> {
 
 /// Replay the rows of one function.
 fn replay(name: &'static str) -> Result<Record, String> {
-    let rows = common::rows(name);
+    let rows = fixtures::rows(name, include_str!("../tests/fixtures/values.tsv"))?;
     let mut error_rows = 0;
     for r in &rows {
         if !r.scale.is_empty() {
@@ -314,8 +297,10 @@ fn run() -> Result<(), String> {
     if let Some(path) = std::env::args().nth(1) {
         std::fs::write(&path, text).map_err(|e| format!("{path}: {e}"))
     } else {
-        print!("{text}");
-        Ok(())
+        io::stdout()
+            .lock()
+            .write_all(text.as_bytes())
+            .map_err(|e| e.to_string())
     }
 }
 
@@ -323,7 +308,7 @@ fn main() -> ExitCode {
     match run() {
         Ok(()) => ExitCode::SUCCESS,
         Err(message) => {
-            eprintln!("validation_report: {message}");
+            let _ = writeln!(io::stderr().lock(), "validation_report: {message}");
             ExitCode::FAILURE
         }
     }

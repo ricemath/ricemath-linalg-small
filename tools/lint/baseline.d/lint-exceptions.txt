@@ -1,3 +1,4 @@
 -excel-xll/src/xll.c
 -excel-xll/tests/harness.c
 -excel-xll/tests/spaces.c
+-examples/validation_report.rs

@@ -146,19 +146,59 @@ static void sp_least_squares(HMODULE xll, const char *function, const XLOPER12 *
     }
 }
 
+/* Compare boolean and rank-nullity outputs. */
+static void sp_scalar_result(int operation, const XLOPER12 *answer, const char *text,
+                              const char *function, sp_counts *counts)
+{
+    if (operation == 4) {
+        const double want = (strcmp(text, "true") == 0) ? 1.0 : 0.0;
+        if (answer == NULL || answer->xltype != xltypeMulti ||
+            bits(answer->val.array.lparray[0].val.num) != bits(want)) {
+            sp_fail(counts, function, "positive definite differs");
+        }
+        return;
+    }
+    if (operation == 2) {
+        const char *comma = strchr(text, ',');
+        const double rank = strtod(text, NULL);
+        const double nullity = (comma == NULL) ? 0.0 : strtod(comma + 1, NULL);
+        if (answer == NULL || answer->xltype != xltypeMulti || answer->val.array.columns < 3 ||
+            bits(answer->val.array.lparray[0].val.num) != bits(rank) ||
+            bits(answer->val.array.lparray[1].val.num) != bits(nullity)) {
+            sp_fail(counts, function, "rank or nullity differs");
+        }
+        return;
+    }
+}
+
+/* Compare a row of fractions. */
+static void sp_fraction_result(const XLOPER12 *answer, char *text, const char *function,
+                                sp_counts *counts)
+{
+    double num[SP_MAX];
+    double den[SP_MAX];
+    int big = 0;
+    for (char *bar = strchr(text, '|'); bar != NULL; bar = strchr(bar, '|')) {
+        *bar = ',';
+    }
+    {
+        const size_t count = (text[0] == '\0') ? 0U : sp_fractions(text, num, den, &big);
+        const char *why = sp_compare(answer, num, den, count, big);
+        if (why != NULL) {
+            sp_fail(counts, function, why);
+        }
+    }
+}
+
 static void sp_line(HMODULE xll, char *line, sp_counts *counts)
 {
     char *fields[5] = {NULL, NULL, NULL, NULL, NULL};
     char *args[4] = {NULL, NULL, NULL, NULL};
     double entries[SP_MAX];
-    double num[SP_MAX];
-    double den[SP_MAX];
     static XLOPER12 cells[3][SP_MAX * 2U];
     XLOPER12 a;
     XLOPER12 b;
-    size_t found = 0;
-    int big = 0;
-    found = sp_split(line, '\t', fields, 5U);
+    const size_t found = sp_split(line, '\t', fields, 5U);
     if (found < 4U) {
         return;
     }
@@ -215,39 +255,15 @@ static void sp_line(HMODULE xll, char *line, sp_counts *counts)
     }
     char text[SP_LINE];
     (void)snprintf(text, sizeof text, "%s", fields[3]);
-    if (operation == 4) {
-        const double want = (strcmp(text, "true") == 0) ? 1.0 : 0.0;
-        if (answer == NULL || answer->xltype != xltypeMulti ||
-            bits(answer->val.array.lparray[0].val.num) != bits(want)) {
-            sp_fail(counts, function, "positive definite differs");
-        }
-        return;
-    }
-    if (operation == 2) {
-        const char *comma = strchr(text, ',');
-        const double rank = strtod(text, NULL);
-        const double nullity = (comma == NULL) ? 0.0 : strtod(comma + 1, NULL);
-        if (answer == NULL || answer->xltype != xltypeMulti || answer->val.array.columns < 3 ||
-            bits(answer->val.array.lparray[0].val.num) != bits(rank) ||
-            bits(answer->val.array.lparray[1].val.num) != bits(nullity)) {
-            sp_fail(counts, function, "rank or nullity differs");
-        }
+    if (operation == 4 || operation == 2) {
+        sp_scalar_result(operation, answer, text, function, counts);
         return;
     }
     if (operation == 5) {
         sp_least_squares(xll, function, &a, &b, answer, text, counts);
         return;
     }
-    for (char *bar = strchr(text, '|'); bar != NULL; bar = strchr(bar, '|')) {
-        *bar = ',';
-    }
-    {
-        const size_t count = (text[0] == '\0') ? 0U : sp_fractions(text, num, den, &big);
-        const char *why = sp_compare(answer, num, den, count, big);
-        if (why != NULL) {
-            sp_fail(counts, function, why);
-        }
-    }
+    sp_fraction_result(answer, text, function, counts);
 }
 
 /* Replay every row of the file; a missing file fails. */
