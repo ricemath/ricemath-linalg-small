@@ -41,3 +41,28 @@ pub(super) fn list<T: core::str::FromStr>(text: &str) -> Result<Vec<T>, String> 
         .map(super::num)
         .collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn missing_rows_and_fields_return_errors() -> Result<(), String> {
+        const VALUES: &str = include_str!("../../tests/fixtures/values.tsv");
+        assert!(rows("missing", VALUES).is_err());
+        let line = VALUES.lines().nth(2).ok_or("missing fixture row")?;
+        let function = line.split('\t').next().ok_or("missing function")?;
+        // Keep only the function field from an existing generated row.
+        let malformed = format!("\n\n{function}");
+        let malformed: &'static str = Box::leak(malformed.into_boxed_str());
+        assert!(rows(function, malformed).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn list_parsing_returns_errors_and_keeps_empty_lists() -> Result<(), String> {
+        assert!(list::<i64>("invalid").is_err());
+        assert_eq!(list::<i64>("")?, Vec::<i64>::new());
+        Ok(())
+    }
+}
