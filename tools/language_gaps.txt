@@ -1,19 +1,1 @@
 # Functions of the C header that a language does not have yet. Write them; add no line.
-python_column_space: ada cobol excel excel-xll go java matlab perl python wasm
-python_identity: ada cobol excel excel-xll go java matlab perl python wasm
-python_inverse: ada cobol excel excel-xll go java matlab perl python wasm
-python_inverse_with_determinant: ada cobol excel excel-xll go java matlab perl python wasm
-python_is_positive_definite_exact: ada cobol excel excel-xll go java matlab perl python wasm
-python_is_symmetric: ada cobol excel excel-xll go java matlab perl python wasm
-python_least_squares_exact: ada cobol excel excel-xll go java matlab perl python wasm
-python_matrix_power: ada cobol excel excel-xll go java matlab perl python wasm
-python_multiply: ada cobol excel excel-xll go java matlab perl python wasm
-python_nullspace: ada cobol excel excel-xll go java matlab perl python wasm
-python_nullspace_integer: ada cobol excel excel-xll go java matlab perl python wasm
-python_projection_matrix: ada cobol excel excel-xll go java matlab perl python wasm
-python_rank_nullity: ada cobol excel excel-xll go java matlab perl python wasm
-python_residual_exact: ada cobol excel excel-xll go java matlab perl python wasm
-python_row_space: ada cobol excel excel-xll go java matlab perl python wasm
-python_solve_general: ada cobol excel excel-xll go java matlab perl python wasm
-python_trace: ada cobol excel excel-xll go java matlab perl python wasm
-python_transpose: ada cobol excel excel-xll go java matlab perl python wasm

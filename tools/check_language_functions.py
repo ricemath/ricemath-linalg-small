@@ -72,6 +72,7 @@ def functions(root: Path) -> list[str]:
     parts = [name.split("_")[1:] for name in c_names(root)]
     own = {plain(p.stem.removesuffix("_uncertain")) for p in root.glob("capi/include/*.h")}
     own |= {name.removeprefix("ricemath") for name in own}
+    own.add("python")  # the older names of the header start with `rm_python_`
     for pieces in parts:  # the start `rm_LIBRARY_`, where LIBRARY can have underscores
         size = next((i for i in (3, 2, 1) if "".join(pieces[:i]) in own and len(pieces) > i), 0)
         del pieces[:size]
