@@ -22,6 +22,9 @@ PAGE_DIRS = (
     "matlab",
     "php",
     "swift",
+    "r",
+    "fortran",
+    "cobol",
 )
 REGISTRIES = r"(?:NuGet|Maven\s+Central|npm|CPAN|PyPI|crates\.io|Alire)"
 BAD = re.compile(
