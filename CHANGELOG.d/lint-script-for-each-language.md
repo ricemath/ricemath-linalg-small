@@ -1,0 +1,1 @@
+- One lint script for the languages other than Rust and Python: tools/lint.sh, run by the gate with --all.
