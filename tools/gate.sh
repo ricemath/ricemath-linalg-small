@@ -60,6 +60,10 @@ for ex in daily_circuit_currents daily_system_stability daily_recipe_rank; do
 done
 python3 -I tools/check_examples.py target/examples-out
 
+step "install texts stay true after release"
+python3 -I tools/check_install_texts.py --self-test
+python3 -I tools/check_install_texts.py
+
 step "language pages name every function"
 python3 -I tools/check_pages.py --self-test
 python3 -I tools/check_pages.py

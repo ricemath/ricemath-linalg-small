@@ -6,13 +6,15 @@ The Go package `linalgsmall` does exact arithmetic on small tables of whole numb
 
 ## Install
 
-The Go package `linalgsmall` is a pure Go port. It uses the standard library only. It is not published.
+Install version `v0.1.0` with `go get ricemath.com/linalgsmall@v0.1.0`.
+
+If the registry does not have this version, build it from the source:
 
 ## Use
 
 - Module path: `ricemath.com/linalgsmall`. Package: `linalgsmall`.
 - Go 1.24 or newer. Standard library only.
-- The module is not published. Use it from a clone. Add a `replace` line to your `go.mod`:
+- Use it from a clone. Add a `replace` line to your `go.mod`:
 
 ```text
 replace ricemath.com/linalgsmall => ../ricemath-linalg-small/go

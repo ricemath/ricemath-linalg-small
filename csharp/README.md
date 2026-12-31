@@ -14,7 +14,9 @@ Visual Basic.
 
 ## Install
 
-Until then, build it from the source. Install the .NET 10 SDK and Rust first.
+`dotnet add package RiceMath.LinalgSmall --version 0.1.0`
+
+If the registry does not have this version, build it from the source. Install the .NET 10 SDK and Rust first.
 Run these commands from the top folder of a copy of this repository. They need no network.
 
 ```sh
@@ -27,11 +29,6 @@ dotnet add reference target/csharp/bin/RiceMath.LinalgSmall/Release/net10.0/Rice
 Run `dotnet add reference` in the folder of your own project. Then set the environment variable
 `RICEMATH_LINALG_SMALL_LIB` to the full path of the C library that `cargo build` made. It is in `target/release/`.
 
-After the package is uploaded to NuGet by the publish repository, this command installs it:
-
-```sh
-dotnet add package RiceMath.LinalgSmall
-```
 
 The package will carry the C library under `runtimes/<rid>/native/` for these
 platforms: linux-x64, linux-arm64, osx-x64, osx-arm64 and win-x64.

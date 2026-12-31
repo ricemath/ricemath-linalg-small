@@ -12,7 +12,9 @@ It has named and default arguments, and results with field names.
 
 ## Install
 
-Build from the full source download. Install a JDK 22 or later, Kotlin and Rust first.
+Gradle: `implementation("com.ricemath:ricemath-linalg-small:0.1.0")`
+
+If the registry does not have this version, build it from the source. Install a JDK 22 or later, Kotlin and Rust first.
 Run these commands from the top folder of the download. They need no network.
 
 ```sh

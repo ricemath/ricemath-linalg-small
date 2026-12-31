@@ -13,7 +13,11 @@ It has no JNI code and no third-party dependency.
 
 ## Install
 
-Build from the full source download. Install a JDK 22 or later and Rust first.
+Maven: `mvn dependency:get -Dartifact=com.ricemath:ricemath-linalg-small:0.1.0`
+
+Gradle: `implementation("com.ricemath:ricemath-linalg-small:0.1.0")`
+
+If the registry does not have this version, build it from the source. Install a JDK 22 or later and Rust first.
 Run these commands from the top folder of the download. They need no network.
 
 ```sh
