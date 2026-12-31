@@ -1,0 +1,1 @@
+- Remove 15 lint exceptions from the XLL and validation report. Keep the required single-precision rounding cast with its reason.

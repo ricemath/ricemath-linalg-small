@@ -442,8 +442,38 @@ static size_t space_room(size_t entries, size_t rows, size_t columns, int64_t pa
     return room;
 }
 
+/* Read optional ranges in order. Keep the first input error. */
+static int32_t read_space_cells(const XLOPER12 *a, const XLOPER12 *b, const XLOPER12 *x,
+                                cells *entries, cells *right, cells *trial)
+{
+    int32_t code = (a == NULL) ? -1 : read_cells(a, entries);
+    if (code < 0 && b != NULL) {
+        code = read_cells(b, right);
+    }
+    if (code < 0 && x != NULL) {
+        code = read_cells(x, trial);
+    }
+    return code;
+}
+
+static int32_t space_dimensions(double rows, double columns, double scalar,
+                                 size_t *row_count, size_t *column_count)
+{
+    if (!(dimension(rows, row_count) && dimension(columns, column_count))) {
+        return xlerrNum;
+    }
+    return (fabs(scalar) < XLL_MAX_INT && scalar == floor(scalar)) ? -1 : xlerrNum;
+}
+
+static int64_t space_parameter(const XLOPER12 *b, int64_t param, int is_multiply)
+{
+    if (is_multiply) {
+        return range_columns(b);
+    }
+    return (b != NULL) ? 0 : param;
+}
+
 /* a, b and x can be NULL. The scalar is the power or the size. */
-// NOLINTNEXTLINE(readability-function-cognitive-complexity): one flat list of argument checks
 static XLOPER12 *shape_space(space_fn function, const XLOPER12 *a, double rows, double columns,
                              const XLOPER12 *b, const XLOPER12 *x, double scalar, int is_multiply)
 {
@@ -459,20 +489,12 @@ static XLOPER12 *shape_space(space_fn function, const XLOPER12 *a, double rows, 
     size_t counts[2] = {0, 0};
     int32_t code = -1;
     XLOPER12 *answer = NULL;
-    if (a != NULL) {
-        code = read_cells(a, &entries);
+    code = read_space_cells(a, NULL, NULL, &entries, &right, &trial);
+    if (code < 0) {
+        code = space_dimensions(rows, columns, scalar, &row_count, &column_count);
     }
-    if (code < 0 && !(dimension(rows, &row_count) && dimension(columns, &column_count))) {
-        code = xlerrNum;
-    }
-    if (code < 0 && !(fabs(scalar) < XLL_MAX_INT && scalar == floor(scalar))) {
-        code = xlerrNum;
-    }
-    if (code < 0 && b != NULL) {
-        code = read_cells(b, &right);
-    }
-    if (code < 0 && x != NULL) {
-        code = read_cells(x, &trial);
+    if (code < 0) {
+        code = read_space_cells(NULL, b, x, &entries, &right, &trial);
     }
     if (code < 0 && trial.len % 2U != 0U) {
         code = xlerrValue;
@@ -503,11 +525,7 @@ static XLOPER12 *shape_space(space_fn function, const XLOPER12 *a, double rows, 
         }
         const rm_linalgsmall_rationals known = {given, parts};
         const rm_linalgsmall_rationals out = {items, room};
-        if (is_multiply) {
-            param = range_columns(b);
-        } else if (b != NULL) {
-            param = 0;
-        }
+        param = space_parameter(b, param, is_multiply);
         const int32_t status = function(matrix, input, known, param, out, counts, &detail);
         answer = (status != 0) ? fail_status(status) : emit_fractions(counts[0], items, counts[1]);
     }
@@ -521,11 +539,11 @@ static XLOPER12 *shape_space(space_fn function, const XLOPER12 *a, double rows, 
 
 /* ---- exports and registration rows, from udf_list.h ---- */
 
-// NOLINTNEXTLINE(bugprone-macro-parentheses): a declaration cannot be in parentheses
-#define RM_DECL_SQUARE_INTEGER(fn) XLOPER12 *xll_##fn(const XLOPER12 *a, double n, double work)
+typedef XLOPER12 *xll_result;
+
+#define RM_DECL_SQUARE_INTEGER(fn) xll_result xll_##fn(const XLOPER12 *a, double n, double work)
 #define RM_BODY_SQUARE_INTEGER(fn) return shape_square_integer(rm_linalgsmall_##fn, a, n, work)
-// NOLINTNEXTLINE(bugprone-macro-parentheses): a declaration cannot be in parentheses
-#define RM_DECL_RECT_COUNT(fn) XLOPER12 *xll_##fn(const XLOPER12 *a, double rows, double columns, double work)
+#define RM_DECL_RECT_COUNT(fn) xll_result xll_##fn(const XLOPER12 *a, double rows, double columns, double work)
 #define RM_BODY_RECT_COUNT(fn) \
     return shape_rect_count(rm_linalgsmall_##fn, a, rows, columns, work)
 
@@ -537,26 +555,24 @@ static XLOPER12 *shape_space(space_fn function, const XLOPER12 *a, double rows, 
     return shape_square_integers(rm_linalgsmall_##fn, a, n, work, 1)
 #define RM_DECL_RECT_RREF RM_DECL_RECT_COUNT
 #define RM_BODY_RECT_RREF(fn) return shape_rref(rm_linalgsmall_##fn, a, rows, columns, work)
-// NOLINTNEXTLINE(bugprone-macro-parentheses): a declaration cannot be in parentheses
 #define RM_DECL_SOLVE_SYSTEM(fn) \
-    XLOPER12 *xll_##fn(const XLOPER12 *a, double n, const XLOPER12 *b, double work)
+    xll_result xll_##fn(const XLOPER12 *a, double n, const XLOPER12 *b, double work)
 #define RM_BODY_SOLVE_SYSTEM(fn) return shape_solve(rm_linalgsmall_##fn, a, n, b, work)
 
-#define RM_DECL_SPACE_A(fn) XLOPER12 *xll_##fn(const XLOPER12 *a, double rows, double columns)
+#define RM_DECL_SPACE_A(fn) xll_result xll_##fn(const XLOPER12 *a, double rows, double columns)
 #define RM_BODY_SPACE_A(fn) \
     return shape_space(rm_python_##fn, a, rows, columns, NULL, NULL, 0.0, 0)
 #define RM_DECL_SPACE_POWER(fn) \
-    XLOPER12 *xll_##fn(const XLOPER12 *a, double rows, double columns, double p)
+    xll_result xll_##fn(const XLOPER12 *a, double rows, double columns, double p)
 #define RM_BODY_SPACE_POWER(fn) return shape_space(rm_python_##fn, a, rows, columns, NULL, NULL, p, 0)
-// NOLINTNEXTLINE(bugprone-macro-parentheses): a declaration cannot be in parentheses
-#define RM_DECL_SPACE_SIZE(fn) XLOPER12 *xll_##fn(double n)
+#define RM_DECL_SPACE_SIZE(fn) xll_result xll_##fn(double n)
 #define RM_BODY_SPACE_SIZE(fn) return shape_space(rm_python_##fn, NULL, 0.0, 0.0, NULL, NULL, n, 0)
 #define RM_DECL_SPACE_AB(fn) \
-    XLOPER12 *xll_##fn(const XLOPER12 *a, double rows, double columns, const XLOPER12 *b)
+    xll_result xll_##fn(const XLOPER12 *a, double rows, double columns, const XLOPER12 *b)
 #define RM_BODY_SPACE_AB(fn) \
     return shape_space(rm_python_##fn, a, rows, columns, b, NULL, 0.0, strcmp(#fn, "multiply") == 0)
 #define RM_DECL_SPACE_AX(fn) \
-    XLOPER12 *xll_##fn(const XLOPER12 *a, double rows, double columns, const XLOPER12 *b, const XLOPER12 *x)
+    xll_result xll_##fn(const XLOPER12 *a, double rows, double columns, const XLOPER12 *b, const XLOPER12 *x)
 #define RM_BODY_SPACE_AX(fn) return shape_space(rm_python_##fn, a, rows, columns, b, x, 0.0, 0)
 
 #define RM_UDF(fn, id, shape, help) __declspec(dllexport) RM_DECL_##shape(fn);
@@ -602,12 +618,9 @@ static const udf_row g_rows[] = {
 /* Write text as a length-prefixed string of 16-bit units (ASCII only, cut to the room). */
 static void make_text(XLOPER12 *oper, XCHAR *room, const char *text)
 {
-    size_t length = 0;
-    // cppcheck-suppress arrayIndexOutOfBoundsCond ; the loop stops at the zero byte of the text
-    while (length < XLL_STR_UNITS - 2U && text[length] != '\0') {
-        // cppcheck-suppress arrayIndexOutOfBoundsCond ; the loop stops at the zero byte of the text
-        room[length + 1U] = (XCHAR)(unsigned char)text[length];
-        length++;
+    const size_t length = strnlen(text, XLL_STR_UNITS - 2U);
+    for (size_t i = 0; i < length; i++) {
+        room[i + 1U] = (XCHAR)(unsigned char)text[i];
     }
     room[0] = (XCHAR)length;
     memset(oper, 0, sizeof *oper);
