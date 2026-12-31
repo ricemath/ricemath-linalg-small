@@ -3,7 +3,7 @@
 
 use crate::Error;
 
-pub use num_core::Fraction;
+use num_core::Fraction;
 
 mod sealed {
     pub trait Sealed {}
