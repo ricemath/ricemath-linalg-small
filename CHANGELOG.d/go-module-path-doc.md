@@ -1,0 +1,1 @@
+- Fixed the release doc's Go path to match go.mod.

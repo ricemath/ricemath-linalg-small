@@ -36,11 +36,11 @@ Do the steps in this order. Do not tag before the step before it is done.
 
 ## 4. Go (tag `go/v<version>`)
 
-The module path is `ricemath.com/linalg-small`. The module is in the directory `go/`, so its tag has the prefix `go/`.
+The module path is `ricemath.com/linalgsmall`. The module is in the directory `go/`, so its tag has the prefix `go/`.
 
-1. Set up the vanity path: `https://ricemath.com/linalg-small?go-get=1` must give a `go-import` meta tag
+1. Set up the vanity path: `https://ricemath.com/linalgsmall?go-get=1` must give a `go-import` meta tag
    that points to the repository.
 2. Update `go/CHANGELOG.md`.
 3. Push the tag `go/v<version>`.
-4. Check: `go list -m ricemath.com/linalg-small@v<version>`, then request the module once on
-   `https://pkg.go.dev/ricemath.com/linalg-small` so that the page appears.
+4. Check: `go list -m ricemath.com/linalgsmall@v<version>`, then request the module once on
+   `https://pkg.go.dev/ricemath.com/linalgsmall` so that the page appears.
