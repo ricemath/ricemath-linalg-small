@@ -100,7 +100,10 @@ def npm_repository(root: Path) -> list[str]:
         return ["wasm/js/package.json: invalid JSON"]
     repository = manifest.get("repository")
     if not isinstance(repository, dict):
-        return ["wasm/js/package.json: repository.url is missing", "wasm/js/package.json: repository.directory is missing"]
+        return [
+            "wasm/js/package.json: repository.url is missing",
+            "wasm/js/package.json: repository.directory is missing",
+        ]
     expected = {
         "url": "git+https://github.com/ricemath/ricemath-linalg-small.git",
         "directory": "wasm/js",
@@ -189,7 +192,15 @@ def packed(root: Path) -> list[str]:
     ]
 
 
-CHECKS: tuple[Callable[[Path], list[str]], ...] = (files, versions, npm_repository, workflows, links, words, packed)
+CHECKS: tuple[Callable[[Path], list[str]], ...] = (
+    files,
+    versions,
+    npm_repository,
+    workflows,
+    links,
+    words,
+    packed,
+)
 
 
 def self_test() -> list[str]:
@@ -216,6 +227,8 @@ def self_test() -> list[str]:
         "DEMO-ADD-ONE",
         "repository.url is missing",
         "repository.directory is missing",
+        "repository.url must be git+https://github.com/ricemath/ricemath-linalg-small.git",
+        "repository.directory must be wasm/js",
     )
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder)
@@ -223,6 +236,18 @@ def self_test() -> list[str]:
             (root / name).parent.mkdir(parents=True, exist_ok=True)
             (root / name).write_text(text, encoding="utf-8")
         found = "\n".join(x for check in CHECKS for x in check(root))
+        (root / "wasm/js/package.json").write_text(
+            json.dumps(
+                {
+                    "repository": {
+                        "url": "https://example.invalid/source.git",
+                        "directory": "wrong",
+                    }
+                }
+            ),
+            encoding="utf-8",
+        )
+        found += "\n" + "\n".join(npm_repository(root))
     return [f"self-test: not found: {x}" for x in want if x not in found]
 
 
