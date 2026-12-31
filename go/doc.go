@@ -13,7 +13,7 @@
 // rules are listed in the README of the go directory and in the function
 // register of the repository.
 //
-// Module path: ricemath.com/linalgsmall.
+// Module path: ricemath.com/linalg-small.
 package linalgsmall
 
 // Version is the version of the Rust crate in this repository.

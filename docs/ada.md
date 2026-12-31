@@ -409,7 +409,7 @@ Version 0.1.0. The first Ada release has the 6 functions of the Rust crate.
 
 ## Help
 
-Ask on the project page: https://ricemath.com/linalgsmall. Send the matrix, the call and the error text.
+Ask on the project page: https://ricemath.com/linalg-small. Send the matrix, the call and the error text.
 
 ## Technical notes
 

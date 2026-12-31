@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"math/big"
 
-	linalgsmall "ricemath.com/linalgsmall"
+	linalgsmall "ricemath.com/linalg-small"
 )
 
 func ExampleDeterminant() {

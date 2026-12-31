@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"ricemath.com/linalgsmall/internal/fixture"
+	"ricemath.com/linalg-small/internal/fixture"
 )
 
 // spaceRows returns the rows (args, value) of one function of spaces.tsv.
