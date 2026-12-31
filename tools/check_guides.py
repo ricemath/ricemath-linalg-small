@@ -1,4 +1,6 @@
-"""Check the guides: python3 -I tools/check_guides.py [--self-test] [--outputs DIR] [--python WHEEL].
+"""Check the guides.
+
+Usage: python3 -I tools/check_guides.py [--self-test] [--outputs DIR] [--python WHEEL].
 
 Standard library only. Each page docs/guide/*.md (not index.md) has a line
 `<!-- example: NAME -->` with a rust block and a text block, and a line
@@ -8,8 +10,10 @@ the output of the run of that example. With --python WHEEL the python block runs
 wheel and its output equals the text block. A page with a wrong result fails.
 """
 
+import contextlib
+import io
 import re
-import subprocess
+import runpy
 import sys
 import tempfile
 import zipfile
@@ -19,9 +23,20 @@ ROOT = Path(__file__).resolve().parent.parent
 GUIDE = ROOT / "docs/guide"
 MINIMUM = 4
 MAX_LINES = 85
-RUST = re.compile(r"<!-- example: (\w+) -->\n+```rust\n(.*?)```\n+Output:\n+```text\n(.*?)```", re.DOTALL)
-PYTHON = re.compile(r"<!-- python-example: (\w+) -->\n+```python\n(.*?)```\n+Output:\n+```text\n(.*?)```", re.DOTALL)
-HEADINGS = ["## Example in Rust", "## The same call in Python", "## Inputs", "## Errors", "## Pitfalls", "## Related"]
+RUST = re.compile(
+    r"<!-- example: (\w+) -->\n+```rust\n(.*?)```\n+Output:\n+```text\n(.*?)```", re.DOTALL
+)
+PYTHON = re.compile(
+    r"<!-- python-example: (\w+) -->\n+```python\n(.*?)```\n+Output:\n+```text\n(.*?)```", re.DOTALL
+)
+HEADINGS = [
+    "## Example in Rust",
+    "## The same call in Python",
+    "## Inputs",
+    "## Errors",
+    "## Pitfalls",
+    "## Related",
+]
 
 
 def page_problems(name: str, text: str, sources: dict[str, str]) -> list[str]:
@@ -59,19 +74,28 @@ def run_python(text: str, wheel: Path) -> list[str]:
     with tempfile.TemporaryDirectory() as folder:
         with zipfile.ZipFile(wheel) as z:
             z.extractall(folder)
-        for ex, code, expected in PYTHON.findall(text):
-            done = subprocess.run(
-                [sys.executable, "-I", "-c", f"import sys\nsys.path.insert(0, {folder!r})\n" + code],
-                capture_output=True, text=True, check=False,
-            )
-            if done.returncode != 0 or done.stdout.strip() != expected.strip():
-                out.append(f"{ex}: python output differs from the page")
+        sys.path.insert(0, folder)
+        try:
+            for ex, code, expected in PYTHON.findall(text):
+                shown = io.StringIO()
+                script = Path(folder) / f"{ex}.py"
+                script.write_text(code, encoding="utf-8")
+                with contextlib.redirect_stdout(shown):
+                    runpy.run_path(str(script))
+                if shown.getvalue().strip() != expected.strip():
+                    out.append(f"{ex}: python output differs from the page")
+        finally:
+            sys.path.remove(folder)
     return out
 
 
 def self_test() -> None:
     """Prove that the check accepts a good page and rejects bad ones."""
-    page = "# T\n\n" + "\n".join(HEADINGS) + "\n\n<!-- example: e -->\n\n```rust\nfn main() {}\n```\n\nOutput:\n\n```text\n1\n```\n\n"
+    page = (
+        "# T\n\n"
+        + "\n".join(HEADINGS)
+        + "\n\n<!-- example: e -->\n\n```rust\nfn main() {}\n```\n\nOutput:\n\n```text\n1\n```\n\n"
+    )
     page += "<!-- python-example: e -->\n\n```python\nprint(1)\n```\n\nOutput:\n\n```text\n1\n```\n"
     assert not page_problems("p", page, {"e": "fn main() {}\n"})
     assert page_problems("p", page, {"e": "fn main() { }\n"})
@@ -90,7 +114,9 @@ def main() -> int:
         self_test()
         print("check_guides self-test: ok")
         return 0
-    pages = {p.name: p.read_text(encoding="utf-8") for p in GUIDE.glob("*.md") if p.name != "index.md"}
+    pages = {
+        p.name: p.read_text(encoding="utf-8") for p in GUIDE.glob("*.md") if p.name != "index.md"
+    }
     sources = {p.stem: p.read_text(encoding="utf-8") for p in (ROOT / "examples").glob("*.rs")}
     found = index_problems((GUIDE / "index.md").read_text(encoding="utf-8"), set(pages))
     for name, text in pages.items():
