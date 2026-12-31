@@ -1,6 +1,7 @@
 """Prove that the integer-only API has no extra number forms."""
 
 import csv
+import sys
 import unittest
 from fractions import Fraction
 from functools import partial
@@ -8,6 +9,7 @@ from pathlib import Path
 
 import pyrmathlinalgsmall as api
 from test_package import rejection
+from test_readme import test_every_example_prints_its_output
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -58,6 +60,11 @@ class NumberFormsTests(unittest.TestCase):
         value = (1 << 53) + 1
         assert api.determinant([value], n=1) == value
         assert api.solve([2], n=1, b=[value]) == [Fraction(value, 2)]
+
+    def test_page_examples_and_dependency_free_import(self) -> None:
+        """Given the page examples, outputs match without importing NumPy."""
+        test_every_example_prints_its_output()
+        assert "numpy" not in sys.modules
 
     def test_noninteger_and_out_of_range_inputs_are_refused(self) -> None:
         """Given noninteger inputs or values beyond i64, calls report an error."""
