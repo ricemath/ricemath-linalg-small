@@ -5,6 +5,27 @@
 set -euo pipefail
 export PATH="$HOME/.local/rlang/bin:$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
 cd "$(dirname "$0")/.."
+# One check at the start: each missing tool is named in one list, and the run ends with exit code 1.
+# Usage: require_tools NAME...   (tools/gate.sh --require-tools NAME... runs only this check)
+require_tools() {
+  local missing="" t
+  for t in "$@"; do
+    command -v "$t" >/dev/null 2>&1 || missing="$missing $t"
+  done
+  for t in $missing; do echo "MISSING TOOL: $t"; done
+  [ -z "$missing" ] || return 1
+}
+if [ "${1:-}" = "--require-tools" ]; then shift; require_tools "$@"; exit $?; fi
+GATE_PATH_EXTRA="$HOME/.local/go/bin:$HOME/.local/bin:$HOME/go/bin:$HOME/perl5/bin:${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}/node_modules/.bin"
+GATE_TOOLS="python3 cargo rustc rustup gcc g++ cc pkg-config clang-tidy cppcheck node tsc eslint prettier javac java javadoc jar dotnet go gofumpt goimports staticcheck golangci-lint ruff mypy R Rscript gfortran fpm cobc perl podchecker perlcritic perltidy prove octave mkoctfile mh_style mh_lint mh_metric x86_64-w64-mingw32-gcc wine"
+export PATH="$PATH:$GATE_PATH_EXTRA"
+# shellcheck disable=SC2086
+require_tools $GATE_TOOLS || { echo "gate: stopped in its first seconds; install the tools above"; exit 1; }
+export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
+for m in FFI::Platypus=2.00 Test2::V0; do
+  perl -M"$m" -e1 2>/dev/null || { echo "MISSING TOOL: perl module $m"; exit 1; }
+done
+Rscript --vanilla -e 'if (!requireNamespace("testthat", quietly = TRUE)) quit(status = 1)' 2>/dev/null || { echo "MISSING TOOL: R package testthat"; exit 1; }
 # A review names the base commit of the change: the steps of the languages that the change does not
 # touch are left out first. When a step of this shorter gate fails, the whole gate decides.
 if [ "$#" -eq 0 ] && [ -n "${SKYBUILD_REVIEW_BASE:-}" ]; then
@@ -74,16 +95,17 @@ elif [ "${CI:-}" = true ]; then
   echo "ERROR: Rust $MSRV toolchain is not installed"
   exit 1
 else
-  echo "SKIPPED: Rust $MSRV toolchain is not installed"
+  echo "MISSING TOOL: Rust $MSRV toolchain"
+  exit 1
 fi
 
-have() { command -v "$1" >/dev/null 2>&1 || { echo "SKIPPED: $1 is not installed"; return 1; }; }
+have() { command -v "$1" >/dev/null 2>&1 || { echo "MISSING TOOL: $1"; exit 1; }; }
 step "lint standard v1"
 python3 -I tools/lint/check_lints.py
 python3 -I tools/lint/check_lints.py --self-test
 step "C lint v1"
 C_INC="-I capi/include"; C_HEADERS="capi/include/*.h"; C_FILES=$(find capi -name '*.c' 2>/dev/null | sort || true)
-if [ -z "$C_FILES" ]; then echo "SKIPPED: no C files"
+if [ -z "$C_FILES" ]; then echo "C lint: this repository has no C files"
 elif have gcc; then
   W="-Wall -Wextra -Wpedantic -Werror"
   cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
@@ -126,7 +148,7 @@ node --test wasm/tests/*.mjs
 
 step "JavaScript lint v1"
 JS_FILES=$(find wasm js tools \( -name '*.js' -o -name '*.mjs' \) 2>/dev/null | sort || true)
-if [ -z "$JS_FILES" ]; then echo "SKIPPED: no JavaScript files"; fi
+if [ -z "$JS_FILES" ]; then echo "JavaScript lint: this repository has no JavaScript files"; fi
 for f in $JS_FILES; do if have node; then node --check "$f"; fi; done
 if [ -n "$(find wasm/js -name '*.js' 2>/dev/null || true)" ] && have tsc; then tsc -p tools/lint/tsconfig.lint.json; fi
 step "Java 22 binding, fixtures, loader and documentation"
@@ -299,7 +321,8 @@ step "no_std build for a microcontroller target (thumbv7em-none-eabihf)"
 if rustup target list --installed 2>/dev/null | grep -qx thumbv7em-none-eabihf; then
   cargo build --offline --locked $J --no-default-features --target thumbv7em-none-eabihf
 else
-  echo "SKIPPED: rust target thumbv7em-none-eabihf is not installed on this host"
+  echo "MISSING TOOL: rust target thumbv7em-none-eabihf"
+  exit 1
 fi
 
 export PATH="$PATH:$HOME/.local/go/bin:$HOME/.local/bin:$HOME/go/bin"
@@ -307,8 +330,8 @@ export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=
 
 have_go() {
   command -v go >/dev/null 2>&1 || {
-    echo "SKIPPED: go is not installed; $1"
-    return 1
+    echo "MISSING TOOL: go ($1)"
+    exit 1
   }
 }
 
@@ -343,8 +366,8 @@ if have_go "tests with the race detector, benchmarks once"; then
   if command -v cc >/dev/null 2>&1; then
     (cd go && CGO_ENABLED=1 go test -race -count=1 ./... && CGO_ENABLED=1 go test -run '^$' -bench . -benchtime 1x ./...)
   else
-    echo "SKIPPED: cc is not installed; Go race detector and cgo package"
-    (cd go && CGO_ENABLED=0 go test -count=1 ./... && CGO_ENABLED=0 go test -run '^$' -bench . -benchtime 1x ./...)
+    echo "MISSING TOOL: cc (Go race detector and cgo package)"
+    exit 1
   fi
 fi
 
@@ -409,7 +432,8 @@ test -z "$(find ada \( -name '*.ali' -o -name '*.o' -o -name '*.out' -o -name ob
 JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"; PATH="$JS_TOOLS/node_modules/.bin:$PATH"
 
 step "Excel: functions.json matches the JSDoc"
-if [ -f excel/tools/addin.mjs ] && have node; then node excel/tools/addin.mjs functions-json --check; else echo "SKIPPED: excel/tools/addin.mjs does not exist yet"; fi
+have node
+node excel/tools/addin.mjs functions-json --check
 
 step "Excel: tsc --strict --noEmit"
 if have tsc; then
@@ -417,7 +441,8 @@ if have tsc; then
   if [ -d "$JS_TOOLS/node_modules/@types/node" ]; then
     tsc --noEmit --strict --erasableSyntaxOnly --rewriteRelativeImportExtensions --verbatimModuleSyntax --noUncheckedIndexedAccess --skipLibCheck --allowJs --target es2022 --module nodenext --moduleResolution nodenext --types node --typeRoots "$JS_TOOLS/node_modules/@types" excel/tests/dispatch.test.ts
   else
-    echo "SKIPPED: @types/node is not installed; tests are not type checked"
+    echo "MISSING TOOL: @types/node (node module of the JS tools folder)"
+    exit 1
   fi
 fi
 
@@ -425,7 +450,8 @@ step "Excel: eslint (typescript-eslint strict) and prettier --check"
 if have eslint && [ -d "$JS_TOOLS/node_modules/typescript-eslint" ]; then
   eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests
 else
-  echo "SKIPPED: eslint with typescript-eslint is not installed"
+  echo "MISSING TOOL: typescript-eslint (node module of the JS tools folder)"
+  exit 1
 fi
 if have prettier; then prettier --config excel/package.json --check excel; fi
 if grep -rnE 'eslint-disable' excel --include='*.ts' --include='*.mjs' | grep -vE 'eslint-disable-next-line [@a-z/-]+ -- .+'; then
@@ -433,17 +459,21 @@ if grep -rnE 'eslint-disable' excel --include='*.ts' --include='*.mjs' | grep -v
 fi
 
 step "Excel: manifest check"
-if [ -f excel/manifest.xml ] && have node; then node excel/tools/addin.mjs check-manifest; else echo "SKIPPED: excel/manifest.xml does not exist yet"; fi
+have node
+node excel/tools/addin.mjs check-manifest
 
 step "Excel: custom functions under Node over the wasm module"
-if have node && [ -f target/wasm32-unknown-unknown/release/ricemath_linalg_small_wasm.wasm ]; then
+have node
+if [ -f target/wasm32-unknown-unknown/release/ricemath_linalg_small_wasm.wasm ]; then
   RICEMATH_LINALG_SMALL_WASM="$PWD/target/wasm32-unknown-unknown/release/ricemath_linalg_small_wasm.wasm" node --experimental-strip-types --test excel/tests/*.test.ts
 else
-  echo "SKIPPED: node or the wasm target is missing"
+  echo "MISSING TOOL: rust target wasm32-unknown-unknown (no wasm build found)"
+  exit 1
 fi
 
 step "Excel: add-in build"
-if [ -f excel/tools/addin.mjs ] && have tsc; then node excel/tools/addin.mjs build target/excel/dist; else echo "SKIPPED: excel/tools/addin.mjs does not exist yet"; fi
+have tsc
+node excel/tools/addin.mjs build target/excel/dist
 
 PATH="$PATH:$HOME/perl5/bin"; export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 PERL_FILES=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort)
@@ -476,9 +506,11 @@ fi
 
 step "Perl: tests under prove"
 if ! perl -MFFI::Platypus=2.00 -e1 2>/dev/null; then
-  echo "SKIPPED: perl module FFI::Platypus 2.00 is not installed"
+  echo "MISSING TOOL: perl module FFI::Platypus 2.00"
+  exit 1
 elif ! perl -MTest2::V0 -e1 2>/dev/null; then
-  echo "SKIPPED: perl module Test2::V0 is not installed"
+  echo "MISSING TOOL: perl module Test2::V0"
+  exit 1
 else
   cargo build --offline --locked $J --release -p ricemath-linalg-small-capi
   mkdir -p target/perl
@@ -505,9 +537,8 @@ done
 if have mh_metric; then mh_metric --ci matlab; fi
 
 step "MATLAB: MEX gateway C lint"
-if ! have mkoctfile; then
-  echo "SKIPPED: MEX gateway C lint needs mkoctfile"
-else
+have mkoctfile
+if true; then
   MEX_INC="$(mkoctfile -p OCTINCLUDEDIR)"
   MEX_FLAGS="-Icapi/include -Imatlab/src -Imatlab/generated -isystem $MEX_INC -isystem $MEX_INC/octave"
   W="-Wall -Wextra -Wpedantic -Werror"
@@ -520,9 +551,9 @@ else
 fi
 
 step "MATLAB: mkoctfile --mex build and Octave tests"
-if ! have octave || ! have mkoctfile; then
-  echo "SKIPPED: octave and mkoctfile are required for the MEX build"
-else
+have octave
+have mkoctfile
+if true; then
   cargo build --offline --locked $J --release -p ricemath-linalg-small-capi
   mkdir -p target/matlab
   CFLAGS="-std=c99 -O2 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_linalg_small_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_linalgsmall_mex.mex
