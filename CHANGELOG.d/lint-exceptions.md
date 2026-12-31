@@ -1,0 +1,1 @@
+- Remove XLL lint exceptions with private input helpers, declaration types and bounded text copies.
