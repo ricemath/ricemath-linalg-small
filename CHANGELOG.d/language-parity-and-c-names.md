@@ -1,0 +1,1 @@
+- `tools/check_language_functions.py` has `--write`, `--self-test` and `--exports`; `tools/check_c_page.py` runs the C programs of `docs/c-api.md`.

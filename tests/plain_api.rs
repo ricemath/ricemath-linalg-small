@@ -117,7 +117,7 @@ fn calls() -> String {
 
 #[test]
 fn the_plain_calls_and_their_bits_are_unchanged() {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/plain_api.tsv");
+    let path = "tests/data/plain_api.tsv"; // cargo test runs in the package root
     if std::env::var_os("WRITE_PINS").is_some() {
         std::fs::write(path, calls()).unwrap();
     }
