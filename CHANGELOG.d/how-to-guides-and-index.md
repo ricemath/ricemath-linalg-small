@@ -1,0 +1,1 @@
+- Docs: `docs/guide/` has five guides for common tasks (solve, determinant, rank, inverse, characteristic polynomial) and an index with a section "Which function do I need?". The gate runs the Rust and Python examples of each guide and compares their output with the page.

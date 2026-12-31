@@ -19,7 +19,11 @@ fn main() -> Result<(), String> {
     let mut out = [Fraction::ZERO; 4];
     inverse(&[2, 1, 5, 3], 2, &mut work, &mut out).map_err(|e| format!("{e}"))?;
     for row in out.chunks(2) {
-        println!("{}/{} {}/{}", row[0].numer(), row[0].denom(), row[1].numer(), row[1].denom());
+        let text: Vec<String> = row
+            .iter()
+            .map(|f| format!("{}/{}", f.numer(), f.denom()))
+            .collect();
+        println!("{}", text.join(" "));
     }
     Ok(())
 }
