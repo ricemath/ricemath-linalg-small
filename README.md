@@ -17,7 +17,7 @@ The [functions page](docs/pages/functions.md) explains each function in plain wo
 
 ## Number types
 
-Each function `name` takes `f64`. `name_f32` takes `f32` and rounds once. `name_u` takes measured numbers. `name_ratio` takes integers and exact ratios. A ratio result is exact when the function has an exact formula; otherwise it is the `f64` result rounded once into a fraction. An integer that `f64` cannot hold, such as `9_007_199_254_740_993_i64`, is an error. For example, `determinant(&[2], 1, &mut [0])` returns `2`, `determinant_f32(&[2.0], 1, &mut [0.0])` returns `2.0`, and `determinant_ratio(&[2_i64], 1, &mut [0])` returns the exact fraction `2/1`. `determinant_u` accepts measured entries. See the [number forms list](https://github.com/ricemath/ricemath-linalg-small/blob/main/docs/number-forms.tsv).
+The current public functions take integer matrices. They do not have `_f32`, `_u` or `_ratio` forms. The exact number input trait is used by those forms when real-number functions are added. A ratio result is exact when its function has an exact formula; otherwise it rounds the ratio input once to `f64`. An integer that `f64` cannot hold is an error. For example, `9_007_199_254_740_992_i64.to_f64()` gives `Some(9_007_199_254_740_992.0)`, while `9_007_199_254_740_993_i64.to_f64()` gives `None`. See the [number forms list](https://github.com/ricemath/ricemath-linalg-small/blob/main/docs/number-forms.tsv).
 
 ## Install
 
