@@ -8,7 +8,7 @@ There are no runtime dependencies.
 
 ## Install
 
-Install the release with `pip install pyrmathlinalgsmall`.
+Install the release with `pip install pyrmathlinalgsmall==0.1.0`.
 
 If the registry does not have this version, build it from the source:
 

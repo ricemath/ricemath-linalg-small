@@ -4,7 +4,7 @@
 use std::fs;
 use std::path::Path;
 
-const INSTALL_LINE: &str = "pip install pyrmathlinalgsmall";
+const INSTALL_LINE: &str = "pip install pyrmathlinalgsmall==0.1.0";
 const UNPUBLISHED: &str = "Nothing is published";
 
 fn check_install_page(text: &str) -> Result<(), String> {
@@ -13,7 +13,7 @@ fn check_install_page(text: &str) -> Result<(), String> {
         .ok_or("the install section is missing")?;
     let install_at = text
         .find(INSTALL_LINE)
-        .ok_or("the install line pip install pyrmathlinalgsmall is missing")?;
+        .ok_or("the install line pip install pyrmathlinalgsmall==0.1.0 is missing")?;
     if install_at < install_section {
         return Err("the install line is not in the install section".into());
     }

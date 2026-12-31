@@ -128,7 +128,7 @@ test('package version, files and licence texts match the repository', async () =
   assert.equal(manifest.version, cargo.match(/^version = "([^"]+)"/m)[1]);
   assert.equal(manifest.name, '@ricemath/linalg-small');
   assert.equal(manifest.license, 'MIT OR Apache-2.0');
-  assert.equal(manifest.private, true);
+  assert.equal(manifest.private, undefined);
   for (const file of manifest.files) await readFile(new URL(`../js/${file}`, import.meta.url));
   for (const license of ['LICENSE-MIT', 'LICENSE-APACHE']) {
     assert.deepEqual(await readFile(new URL(`../js/${license}`, import.meta.url)),

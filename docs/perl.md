@@ -8,7 +8,7 @@ You can find the determinant of a square matrix, solve a system of linear equati
 
 ## Install
 
-Install the release with `cpanm Math::RiceMath::LinalgSmall`.
+Install the release with `cpanm Math::RiceMath::LinalgSmall@0.1.0`.
 
 If the registry does not have this version, build it from the source:
 
