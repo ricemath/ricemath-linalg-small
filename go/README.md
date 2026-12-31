@@ -6,18 +6,18 @@ The Go package `linalgsmall` does exact arithmetic on small tables of whole numb
 
 ## Install
 
-Install version `v0.1.0` with `go get ricemath.com/linalgsmall@v0.1.0`.
+Install version `v0.1.0` with `go get ricemath.com/linalg-small@v0.1.0`.
 
 If the registry does not have this version, build it from the source:
 
 ## Use
 
-- Module path: `ricemath.com/linalgsmall`. Package: `linalgsmall`.
+- Module path: `ricemath.com/linalg-small`. Package: `linalgsmall`.
 - Go 1.24 or newer. Standard library only.
 - Use it from a clone. Add a `replace` line to your `go.mod`:
 
 ```text
-replace ricemath.com/linalgsmall => ../ricemath-linalg-small/go
+replace ricemath.com/linalg-small => ../ricemath-linalg-small/go
 ```
 
 ## API
@@ -85,7 +85,7 @@ Output (checked by `ExampleInverse`):
 
 ## cgo package
 
-The optional package `linalgsmallcgo` calls the Rust code through the C library. Import path: `ricemath.com/linalgsmall/cgo`.
+The optional package `linalgsmallcgo` calls the Rust code through the C library. Import path: `ricemath.com/linalg-small/cgo`.
 
 Build the static library first, from the repository root:
 

@@ -14,7 +14,7 @@ import (
 	"math/big"
 	"unsafe"
 
-	linalgsmall "ricemath.com/linalgsmall"
+	linalgsmall "ricemath.com/linalg-small"
 )
 
 // singularReason is the reason of the C status for a singular solve.

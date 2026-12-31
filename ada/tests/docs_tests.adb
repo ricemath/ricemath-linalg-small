@@ -238,7 +238,7 @@ package body Docs_Tests is
          new String'(LF & "maintainers-logins = [""justanyone""]"),
          new String'(LF & "licenses = "),
          new String'(LF & "tags = "),
-         new String'("https://ricemath.com/linalgsmall")];
+         new String'("https://ricemath.com/linalg-small")];
       Mark : constant String := "description = """;
       From : constant Natural := Ada.Strings.Fixed.Index (Text, LF & Mark);
    begin

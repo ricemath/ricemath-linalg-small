@@ -58,5 +58,5 @@ fn go_has_the_licence_files_and_module_path() {
     for name in ["LICENSE-MIT", "LICENSE-APACHE", "NOTICE"] {
         assert_eq!(read(name), read(&format!("go/{name}")));
     }
-    assert!(read("go/go.mod").starts_with("module ricemath.com/linalgsmall\n"));
+    assert!(read("go/go.mod").starts_with("module ricemath.com/linalg-small\n"));
 }
