@@ -161,6 +161,18 @@ Platforms:
 - macOS: x86_64-apple-darwin, aarch64-apple-darwin (`.tar.gz`).
 - Windows: x86_64-pc-windows-msvc, aarch64-pc-windows-msvc (`.zip`).
 
+Archives:
+
+| Archive name ends with | Level | Use |
+|---|---|---|
+| the target (for example `-x86_64-unknown-linux-gnu`) | baseline | Normal. Recommended. |
+| `-x86_64-unknown-linux-gnu-x86-64-v3` or `-x86_64-pc-windows-msvc-x86-64-v3` | x86-64-v3 (AVX2) | Only for a processor with AVX2. |
+| `-x86_64-unknown-linux-gnu-x86-64-v4` or `-x86_64-pc-windows-msvc-x86-64-v4` | x86-64-v4 (AVX-512) | Only for a processor with AVX-512. |
+
+The release has 10 archives: 6 baseline and 4 level archives. A level build turns off fused multiply-add, so the result bits equal the baseline. Before packing, the build replays the fixtures and compares the bits. A build machine without v4 builds that archive, does not run it, and says so in the release text.
+
+To see the level of a processor on Linux, run `grep -o -w -e avx2 -e avx512f /proc/cpuinfo | sort -u`. `avx2` (with `bmi2`, `fma` and `movbe`) means v3. `avx512f` (with `avx512bw`, `avx512cd`, `avx512dq` and `avx512vl`) means v4. On Windows, use a tool such as CPU-Z and read the instruction list. Use `python3 tools/c_level.py x86-64-v3`: it exits 0 when the processor can run that level.
+
 Only a `v*` or `c-v*` tag publishes. A manual start builds and tests only.
 
 ## Fixture results file
