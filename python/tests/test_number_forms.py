@@ -32,7 +32,9 @@ class NumberFormsTests(unittest.TestCase):
                 for form in ("f64", "f32", "uncertain", "ratio", "integer"):
                     assert row[form] == "-", f"Python coverage needed: {row['function']} {form}"
                 for suffix in ("_f64", "_f32", "_u", "_ratio", "_integer"):
-                    assert not hasattr(api, row["function"] + suffix)
+                    candidate = row["function"] + suffix
+                    if candidate not in names:
+                        assert not hasattr(api, candidate)
 
     def test_page_explains_all_absent_forms(self) -> None:
         """Given absent forms, the page states one reason for every function."""

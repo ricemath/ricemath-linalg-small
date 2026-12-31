@@ -46,6 +46,41 @@ Output:
 -14
 ```
 
+## Number types
+
+All 24 functions use whole numbers only as matrix inputs.
+Entries are Python `int` values that fit in signed 64 bits.
+Dimensions are nonnegative integers, subject to each function's size rules.
+The native integer calls preserve every bit, including `2**53 + 1`.
+Results are integers or exact `fractions.Fraction` values, as the function requires.
+
+```python
+from pyrmathlinalgsmall import determinant, solve
+
+print(determinant([2**53 + 1], n=1))
+print(solve([2], n=1, b=[3]))
+```
+
+Output:
+
+```text
+9007199254740993
+[Fraction(3, 2)]
+```
+
+No function has an extra f64, f32, uncertain, ratio or integer form.
+All form columns in [the number-form list](../docs/number-forms.tsv) contain `-`.
+The existing calls already take exact integers. They have no floating-point input.
+The existing `nullspace_integer` function is a native operation, not an extra form.
+There are no extra-form examples because those forms do not exist.
+
+Matrix entries cannot be `float`, `numpy.float32`, `Fraction` or `bool` values.
+Mixed integer and float inputs are also refused. No input is rounded to an integer.
+NumPy is not required or imported by the package.
+An integer outside signed 64 bits raises `LinalgOverflowError`.
+A `Fraction` with denominator zero raises `ZeroDivisionError` when it is made,
+before a library call can receive it.
+
 ## Functions
 
 All inputs are dimensionless integers. Entries must fit in signed 64 bits.
