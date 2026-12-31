@@ -93,7 +93,7 @@ def build_wheel(
     info = f"{NAME}-{version}.dist-info"
     payload = {
         f"{NAME}/{name}": (HERE / NAME / name).read_bytes()
-        for name in ("__init__.py", "_native.py", "py.typed")
+        for name in ("__init__.py", "_native.py", "assistant.json", "py.typed")
     }
     payload[f"{NAME}/_lib/{library.name}"] = library.read_bytes()
     for name in ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE"):
