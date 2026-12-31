@@ -317,11 +317,11 @@ static void check_structs(HMODULE xll)
     }
 }
 
-#include "replay.c" // NOLINT(bugprone-suspicious-include): the replay is a part of this unit
+#include "replay.h"
 
-#include "spaces.c" // NOLINT(bugprone-suspicious-include): the exact-matrix replay is a part of this unit
+#include "spaces.h"
 
-#include "docs.c" // NOLINT(bugprone-suspicious-include): the document check is a part of this unit
+#include "docs.h"
 
 static void check_results_file(const char *path)
 {

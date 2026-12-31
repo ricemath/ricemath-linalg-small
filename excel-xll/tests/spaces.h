@@ -80,7 +80,72 @@ static void sp_fail(sp_counts *counts, const char *name, const char *why)
 static double sp_rhs[SP_MAX];
 static double sp_trial[2U * SP_MAX];
 
-// NOLINTNEXTLINE(readability-function-cognitive-complexity,readability-function-size): one flat replay of five fixture shapes
+/* Split a fixture field and keep empty items. */
+static size_t sp_split(char *text, char separator, char **out, size_t capacity)
+{
+    size_t count = 0;
+    for (char *part = text; part != NULL && count < capacity;) {
+        char *next = strchr(part, separator);
+        out[count++] = part;
+        if (next != NULL) {
+            *next = '\0';
+        }
+        part = (next == NULL) ? NULL : next + 1;
+    }
+    return count;
+}
+
+/* Check a least-squares solution, then replay its residual. */
+static void sp_least_squares(HMODULE xll, const char *function, const XLOPER12 *a,
+                             const XLOPER12 *b, const XLOPER12 *answer, char *text,
+                             sp_counts *counts)
+{
+    double num[SP_MAX];
+    double den[SP_MAX];
+    double residual_num[SP_MAX];
+    double residual_den[SP_MAX];
+    static XLOPER12 cells[SP_MAX * 2U];
+    XLOPER12 x;
+    int big = 0;
+    char *bar = strchr(text, '|');
+    int big_residual = 0;
+    if (bar != NULL) {
+        *bar = '\0';
+        for (char *more = strchr(bar + 1, '|'); more != NULL; more = strchr(more, '|')) {
+            *more = ',';
+        }
+    }
+    const size_t solution = sp_fractions(text, num, den, &big);
+    const size_t count_r =
+        (bar == NULL) ? 0U : sp_fractions(bar + 1, residual_num, residual_den, &big_residual);
+    const char *why = sp_compare(answer, num, den, solution, big);
+    if (why != NULL) {
+        sp_fail(counts, function, why);
+        return;
+    }
+    if (big != 0) {
+        return;
+    }
+    for (size_t i = 0; i < solution; i++) {
+        sp_trial[i] = num[i];
+        sp_trial[solution + i] = den[i];
+    }
+    make_matrix(&x, cells, sp_trial, 1, (int)(2U * solution));
+    union {
+        FARPROC found;
+        sp_ax_fn udf;
+    } trio = {sp_find(xll, "residual_exact")};
+    if (trio.found == NULL) {
+        sp_fail(counts, function, "residual_exact is not exported");
+        return;
+    }
+    const XLOPER12 *residual = trio.udf(a, (double)a->val.array.rows, (double)a->val.array.columns, b, &x);
+    why = sp_compare(residual, residual_num, residual_den, count_r, big_residual);
+    if (why != NULL) {
+        sp_fail(counts, function, why);
+    }
+}
+
 static void sp_line(HMODULE xll, char *line, sp_counts *counts)
 {
     char *fields[5] = {NULL, NULL, NULL, NULL, NULL};
@@ -88,34 +153,16 @@ static void sp_line(HMODULE xll, char *line, sp_counts *counts)
     double entries[SP_MAX];
     double num[SP_MAX];
     double den[SP_MAX];
-    double residual_num[SP_MAX];
-    double residual_den[SP_MAX];
     static XLOPER12 cells[3][SP_MAX * 2U];
     XLOPER12 a;
     XLOPER12 b;
-    XLOPER12 x;
     size_t found = 0;
-    size_t parts = 0;
     int big = 0;
-    for (char *field = line; field != NULL && found < 5U;) {
-        char *tab = strchr(field, '\t');
-        fields[found++] = field;
-        if (tab != NULL) {
-            *tab = '\0';
-        }
-        field = (tab == NULL) ? NULL : tab + 1;
-    }
+    found = sp_split(line, '\t', fields, 5U);
     if (found < 4U) {
         return;
     }
-    for (char *part = fields[1]; part != NULL && parts < 4U;) {
-        char *semicolon = strchr(part, ';');
-        args[parts++] = part;
-        if (semicolon != NULL) {
-            *semicolon = '\0';
-        }
-        part = (semicolon == NULL) ? NULL : semicolon + 1;
-    }
+    (void)sp_split(fields[1], ';', args, 4U);
     const char *function = fields[0];
     int operation = 0;
     const char *names[5] = {"inverse", "rank_nullity", "nullspace_integer", "is_positive_definite_exact",
@@ -188,43 +235,7 @@ static void sp_line(HMODULE xll, char *line, sp_counts *counts)
         return;
     }
     if (operation == 5) {
-        char *bar = strchr(text, '|');
-        int big_residual = 0;
-        if (bar != NULL) {
-            *bar = '\0';
-            for (char *more = strchr(bar + 1, '|'); more != NULL; more = strchr(more, '|')) {
-                *more = ',';
-            }
-        }
-        const size_t solution = sp_fractions(text, num, den, &big);
-        const size_t count_r =
-            (bar == NULL) ? 0U : sp_fractions(bar + 1, residual_num, residual_den, &big_residual);
-        const char *why = sp_compare(answer, num, den, solution, big);
-        if (why != NULL) {
-            sp_fail(counts, function, why);
-            return;
-        }
-        if (big != 0) {
-            return;
-        }
-        for (size_t i = 0; i < solution; i++) {
-            sp_trial[i] = num[i];
-            sp_trial[solution + i] = den[i];
-        }
-        make_matrix(&x, cells[2], sp_trial, 1, (int)(2U * solution));
-        union {
-            FARPROC found;
-            sp_ax_fn udf;
-        } trio = {sp_find(xll, "residual_exact")};
-        if (trio.found == NULL) {
-            sp_fail(counts, function, "residual_exact is not exported");
-            return;
-        }
-        const XLOPER12 *residual = trio.udf(&a, (double)rows, (double)columns, &b, &x);
-        why = sp_compare(residual, residual_num, residual_den, count_r, big_residual);
-        if (why != NULL) {
-            sp_fail(counts, function, why);
-        }
+        sp_least_squares(xll, function, &a, &b, answer, text, counts);
         return;
     }
     for (char *bar = strchr(text, '|'); bar != NULL; bar = strchr(bar, '|')) {
