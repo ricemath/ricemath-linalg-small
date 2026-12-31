@@ -1,4 +1,5 @@
 //! Alpine crate lookup with star expansion, and the emulator step order in platform-tests.yml.
+#![cfg(unix)]
 #![cfg(test)]
 use std::process::Command;
 
