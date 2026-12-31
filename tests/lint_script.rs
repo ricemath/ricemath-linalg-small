@@ -6,7 +6,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 const BASIC_TOOLS: [&str; 14] = [
-    "sh", "git", "dirname", "mktemp", "rm", "sort", "cut", "grep", "sed", "tee", "cat", "touch", "uniq", "env",
+    "sh", "git", "dirname", "mktemp", "rm", "sort", "cut", "grep", "sed", "tee", "cat", "touch",
+    "uniq", "env",
 ];
 
 fn find_tool(name: &str) -> Option<PathBuf> {
