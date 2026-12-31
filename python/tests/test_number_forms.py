@@ -6,6 +6,7 @@ import unittest
 from fractions import Fraction
 from functools import partial
 from pathlib import Path
+from typing import cast
 
 import pyrmathlinalgsmall as api
 from test_package import rejection
@@ -70,13 +71,14 @@ class NumberFormsTests(unittest.TestCase):
         """Given noninteger inputs or values beyond i64, calls report an error."""
         for value in (True, 1.0, Fraction(1, 2), Fraction(1), float(1 << 128)):
             with self.subTest(value=value):
-                assert rejection(partial(api.determinant, [value], n=1)).kind == "input"
+                # The cast lets this test pass invalid values to the runtime checks.
+                assert rejection(partial(api.determinant, [cast(int, value)], n=1)).kind == "input"
         assert rejection(partial(api.determinant, [1], n=True)).kind == "input"
         assert isinstance(
             rejection(partial(api.determinant, [1 << 128], n=1)), api.LinalgOverflowError
         )
         try:
-            api.determinant([Fraction(1, 0)], n=1)
+            api.determinant([cast(int, Fraction(1, 0))], n=1)
         except ZeroDivisionError:
             pass
         else:
