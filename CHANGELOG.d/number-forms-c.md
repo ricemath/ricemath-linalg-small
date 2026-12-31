@@ -1,0 +1,1 @@
+- Check C exports against the number-form index. Document the native exact integer inputs and rational outputs. Test integers above the exact double range at the C boundary.

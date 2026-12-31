@@ -648,3 +648,19 @@ fn fresh_points_agree_with_the_exact_oracle_and_map_errors() {
     assert_eq!(seen.len(), 6);
     assert!(singular > 0 && overflow > 0);
 }
+
+#[test]
+fn native_integers_above_the_exact_double_range_remain_exact() {
+    for value in [9_007_199_254_740_993_i64, i64::MIN, i64::MAX] {
+        let values = [value];
+        let a = matrix(&values, 1, 1);
+        let mut bytes = [0_u8; 64];
+        let mut result = Integer::default();
+        // SAFETY: The input, scratch and scalar output are live and disjoint.
+        let status = unsafe {
+            rm_linalgsmall_determinant(a, scratch(&mut bytes), &raw mut result, ptr::null_mut())
+        };
+        assert_eq!(status, 0);
+        assert_eq!(result, Integer::from(i128::from(value)));
+    }
+}
