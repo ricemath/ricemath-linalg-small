@@ -68,7 +68,7 @@ fn fixture_name(name: &str) -> &str {
 }
 
 /// Replay one row of `spaces.tsv`.
-fn check_space_row(name: &str, r: &fixtures::Row) -> Result<(), String> {
+fn check_space_row(name: &str, r: &fixtures::Row<'_>) -> Result<(), String> {
     let z = ratio("0")?;
     let tag = format!("{name} {:?}", r.args);
     let ratios = |t: &str| t.split(',').map(ratio).collect::<Result<Vec<_>, _>>();
@@ -161,7 +161,7 @@ fn replay_spaces(name: &'static str) -> Result<Record, String> {
 }
 
 /// Replay one row.
-fn check_row(name: &str, r: &fixtures::Row) -> Result<(), String> {
+fn check_row(name: &str, r: &fixtures::Row<'_>) -> Result<(), String> {
     let tag = format!("{name} {:?}", r.args);
     match name {
         "determinant" => {

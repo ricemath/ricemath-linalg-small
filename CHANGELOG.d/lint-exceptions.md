@@ -1,1 +1,1 @@
-- Remove XLL lint exceptions with private input helpers, declaration types and bounded text copies.
+- Remove 15 lint exceptions from the XLL and validation report. Keep the required single-precision rounding cast with its reason.

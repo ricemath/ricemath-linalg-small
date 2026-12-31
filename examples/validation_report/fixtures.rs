@@ -1,15 +1,15 @@
 //! Fallible fixture parsing for the validation report.
 
 /// A row of exact fixture arguments and results.
-pub(super) struct Row {
-    pub(super) args: Vec<&'static str>,
-    pub(super) error: &'static str,
-    pub(super) value: &'static str,
-    pub(super) scale: &'static str,
+pub(super) struct Row<'a> {
+    pub(super) args: Vec<&'a str>,
+    pub(super) error: &'a str,
+    pub(super) value: &'a str,
+    pub(super) scale: &'a str,
 }
 
 /// Read rows of one function without assuming the field count.
-pub(super) fn rows(function: &str, text: &'static str) -> Result<Vec<Row>, String> {
+pub(super) fn rows<'a>(function: &str, text: &'a str) -> Result<Vec<Row<'a>>, String> {
     let mut rows = Vec::new();
     for line in text.lines().skip(2) {
         let mut fields = line.split('\t');
@@ -54,8 +54,7 @@ mod tests {
         let function = line.split('\t').next().ok_or("missing function")?;
         // Keep only the function field from an existing generated row.
         let malformed = format!("\n\n{function}");
-        let malformed: &'static str = Box::leak(malformed.into_boxed_str());
-        assert!(rows(function, malformed).is_err());
+        assert!(rows(function, &malformed).is_err());
         Ok(())
     }
 
