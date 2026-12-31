@@ -14,6 +14,8 @@
 //! - [`inverse`]: the exact inverse, matrix power and exact definiteness test.
 //! - [`spaces`]: null space, column and row space, general solution and exact least squares.
 //!
+//! The `_f32` forms take `f32`. The `_ratio` forms take integers and exact ratios ([`ExactNumber`]).
+//!
 //! `PLAN.md` lists the functions that follow.
 //!
 //! For a system without the standard library, add this line to `Cargo.toml`:
@@ -30,12 +32,14 @@ pub mod determinant;
 pub mod echelon;
 mod error;
 pub mod inverse;
+mod number;
 pub mod polynomial;
 pub mod solve;
 pub mod spaces;
 mod wide;
 
 pub use echelon::{Fraction, rank, rref};
+pub use number::ExactNumber;
 
 /// The former name of [`Fraction`], the exact fraction type of the shared number crate.
 ///
