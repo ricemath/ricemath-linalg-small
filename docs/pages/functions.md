@@ -10,6 +10,10 @@ Each language folder must have each function of the C header. The exceptions are
 The folders `r/`, `perl/`, `java/`, `fortran/`, `matlab/` and `excel-xll/` do not have the 18 functions
 from `inverse` to `projection_matrix` yet.
 
+## Number types
+
+The current public functions take integer matrices. They do not have `_f32`, `_u` or `_ratio` forms. The exact number input trait is used by those forms when real-number functions are added. A ratio result is exact when its function has an exact formula; otherwise it rounds the ratio input once to `f64`. An integer that `f64` cannot hold is an error. For example, `9_007_199_254_740_992_i64.to_f64()` gives `Some(9_007_199_254_740_992.0)`, while `9_007_199_254_740_993_i64.to_f64()` gives `None`. See the [number forms list](https://github.com/ricemath/ricemath-linalg-small/blob/main/docs/number-forms.tsv).
+
 ## In plain words
 
 This library does exact arithmetic on small tables of whole numbers, called [matrices](https://en.wikipedia.org/wiki/Matrix_(mathematics)). It gives exact answers: it never rounds, it needs no <abbr title="memory that a program asks for while it runs">heap memory</abbr>, and it works in <abbr title="the library uses only the core of Rust, so it runs without an operating system">no_std</abbr> code.

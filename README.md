@@ -15,6 +15,10 @@ This library does exact arithmetic on small tables of whole numbers, called [mat
 
 The [functions page](docs/pages/functions.md) explains each function in plain words, with words to know, a map of how the functions fit together and drawings.
 
+## Number types
+
+The current public functions take integer matrices. They do not have `_f32`, `_u` or `_ratio` forms. The exact number input trait is used by those forms when real-number functions are added. A ratio result is exact when its function has an exact formula; otherwise it rounds the ratio input once to `f64`. An integer that `f64` cannot hold is an error. For example, `9_007_199_254_740_992_i64.to_f64()` gives `Some(9_007_199_254_740_992.0)`, while `9_007_199_254_740_993_i64.to_f64()` gives `None`. See the [number forms list](https://github.com/ricemath/ricemath-linalg-small/blob/main/docs/number-forms.tsv).
+
 ## Install
 
 ```text

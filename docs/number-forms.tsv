@@ -1,0 +1,25 @@
+module	function	f64	f32	uncertain	ratio	integer	formula	example	reason
+determinant	determinant	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
+echelon	rank	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
+echelon	rref	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
+inverse	inverse	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
+inverse	inverse_with_determinant	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
+inverse	matrix_power	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
+inverse	trace	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
+inverse	transpose	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
+inverse	multiply	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
+inverse	identity	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native usize dimensions
+inverse	is_symmetric	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
+inverse	is_positive_definite_exact	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
+polynomial	characteristic_polynomial	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
+solve	solve	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
+solve	adjugate	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
+spaces	nullspace	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
+spaces	nullspace_integer	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
+spaces	column_space	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
+spaces	row_space	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
+spaces	rank_nullity	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
+spaces	solve_general	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
+spaces	least_squares_exact	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
+spaces	residual_exact	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
+spaces	projection_matrix	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
