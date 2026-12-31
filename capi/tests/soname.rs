@@ -30,6 +30,8 @@ fn shared_library() -> Option<PathBuf> {
         .components()
         .any(|part| part.as_os_str() == "release");
     let profile = if release { "release" } else { "debug" };
+    let target_triple = std::env::var("TARGET").ok();
+    let target_triple = target_triple.or_else(|| std::env::var("CARGO_BUILD_TARGET").ok());
     let mut roots = vec![target_dir.clone()];
     let default_target = Path::new(env!("CARGO_MANIFEST_DIR")).join("../target");
     if !roots.contains(&default_target) {
@@ -41,6 +43,9 @@ fn shared_library() -> Option<PathBuf> {
     let mut candidates = Vec::new();
     for root in roots {
         candidates.push(root.join(profile).join(format!("{LIB}.so")));
+        if let Some(target) = &target_triple {
+            candidates.push(root.join(target).join(profile).join(format!("{LIB}.so")));
+        }
         if let Ok(entries) = std::fs::read_dir(&root) {
             candidates.extend(
                 entries
@@ -58,7 +63,11 @@ fn shared_library() -> Option<PathBuf> {
     {
         return Some(lib);
     }
-    let cross_target = std::env::var_os("LINALGSMALL_EMULATED").is_some();
+    let cross_target = std::env::var_os("LINALGSMALL_EMULATED").is_some()
+        || std::env::var("HOST")
+            .ok()
+            .zip(std::env::var("TARGET").ok())
+            .is_some_and(|(host, target)| host != target);
     if cfg!(target_env = "musl") || cross_target {
         let _ = writeln!(
             std::io::stdout(),

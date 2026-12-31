@@ -51,15 +51,15 @@ fn run(root: &Path, flag: &str) -> (bool, String) {
 #[cfg(test)]
 fn tool_folder_available() -> bool {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tools");
-    if !folder.is_dir() {
-        println!("bibliography check skipped: tools/ folder is absent");
-        false
-    } else {
+    if folder.is_dir() {
         assert!(
             folder.join("bibliography.py").is_file(),
             "tools/ exists but bibliography.py is absent"
         );
         true
+    } else {
+        println!("bibliography check skipped: tools/ folder is absent");
+        false
     }
 }
 
