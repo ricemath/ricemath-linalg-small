@@ -29,18 +29,24 @@ fn shared_library() -> Option<PathBuf> {
         .components()
         .any(|part| part.as_os_str() == "release");
     let profile = if release { "release" } else { "debug" };
-    let target_root = target_dir.clone();
-    let mut candidates = vec![
-        target_dir.join(profile).join(format!("{LIB}.so")),
-        target_dir.join(profile).join("deps").join(format!("{LIB}.so")),
-        target_dir.join("target").join(profile).join(format!("{LIB}.so")),
-        Path::new("release").join(format!("{LIB}.so")),
-    ];
-    if let Ok(entries) = std::fs::read_dir(&target_root) {
-        candidates.extend(entries.flatten().filter(|entry| entry.path().is_dir()).map(|entry| {
-            entry.path().join(profile).join(format!("{LIB}.so"))
-        }));
+    let mut roots = vec![target_dir.clone()];
+    let default_target = Path::new(env!("CARGO_MANIFEST_DIR")).join("../target");
+    if !roots.contains(&default_target) {
+        roots.push(default_target);
     }
+    if !roots.contains(&PathBuf::from("target")) {
+        roots.push(PathBuf::from("target"));
+    }
+    let mut candidates = Vec::new();
+    for root in roots {
+        candidates.push(root.join(profile).join(format!("{LIB}.so")));
+        if let Ok(entries) = std::fs::read_dir(&root) {
+            candidates.extend(entries.flatten().filter(|entry| entry.path().is_dir()).map(|entry| {
+                entry.path().join(profile).join(format!("{LIB}.so"))
+            }));
+        }
+    }
+    candidates.push(Path::new("release").join(format!("{LIB}.so")));
     if let Some(lib) = candidates.iter().find(|candidate| candidate.is_file()).cloned() {
         return Some(lib);
     }
@@ -65,7 +71,13 @@ fn shared_library() -> Option<PathBuf> {
         // Cargo releases the build lock before it runs test binaries, so this nested build can run.
         let _ = build.status();
     }
-    candidates.into_iter().find(|candidate| candidate.is_file())
+    candidates
+        .into_iter()
+        .find(|candidate| candidate.is_file())
+        .map_or_else(
+            || panic!("missing shared library {LIB}.so after build"),
+            Some,
+        )
 }
 
 #[test]
