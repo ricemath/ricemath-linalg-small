@@ -1,0 +1,1 @@
+- Document Python number types and check all 24 integer-only functions against the number-form list. Test exact large integers, rejected input types and range errors without new exports.
