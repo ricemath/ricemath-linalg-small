@@ -2,6 +2,7 @@
 //! records only the short name, so it does not look for the build folder when it starts.
 #![cfg(target_os = "linux")]
 
+use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -59,7 +60,10 @@ fn shared_library() -> Option<PathBuf> {
     }
     let cross_target = std::env::var_os("LINALGSMALL_EMULATED").is_some();
     if cfg!(target_env = "musl") || cross_target {
-        let _ = writeln!(std::io::stdout(), "shared library unavailable for this target; SONAME checks skipped");
+        let _ = writeln!(
+            std::io::stdout(),
+            "shared library unavailable for this target; SONAME checks skipped"
+        );
         return None;
     }
     {
