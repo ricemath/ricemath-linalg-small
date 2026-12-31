@@ -73,3 +73,26 @@ fn c_api_page_has_download_steps_and_platforms() {
     assert!(page.contains("SHA256SUMS.txt"));
     assert!(page.contains("aarch64-pc-windows-msvc"));
 }
+
+#[test]
+fn matrix_has_arm_windows_levels_and_flags() {
+    // Given the matrix of c-release.yml, when read, then ARM Windows and levels v3 and v4 are there.
+    let text = workflow();
+    assert!(text.contains("- target: aarch64-pc-windows-msvc\n            os: windows-11-arm\n"));
+    assert_eq!(text.matches("level: baseline\n").count(), 6);
+    for level in ["x86-64-v3", "x86-64-v4"] {
+        assert_eq!(
+            text.matches(&format!("level: {level}\n")).count(),
+            2,
+            "{level}"
+        );
+        let flags = format!("rustflags: -C target-cpu={level} -C target-feature=-fma\n");
+        assert_eq!(text.matches(&flags).count(), 2, "{level}");
+    }
+    assert!(!text.contains("target-cpu=native"));
+    assert!(
+        text.contains("if [[ \"$LEVEL\" != baseline ]]; then package=\"${package}-${LEVEL}\"; fi")
+    );
+    assert!(text.contains("arm64' } else { 'x64'"));
+    assert!(text.contains("-eq 10"));
+}
