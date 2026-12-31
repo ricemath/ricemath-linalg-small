@@ -1,3 +1,3 @@
 function	f64	f32	uncertain	ratio	integer	formula	example	reason
-rank	-	-	-	-	-			no real number
-rref	-	-	-	-	-			no real number
+rank	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries
+rref	-	-	-	-	-			f64, f32, ratio: no floating-point parameter; uncertain: exact integer domain; integer: native i64 matrix entries

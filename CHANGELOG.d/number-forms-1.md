@@ -1,0 +1,1 @@
+- Record all 24 exact integer functions in the six number-form lists. State why float, ratio and measured wrappers do not apply. Keep the native integer and fraction APIs.
