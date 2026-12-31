@@ -1,0 +1,1 @@
+- The Go module path is `ricemath.com/linalg-small`.

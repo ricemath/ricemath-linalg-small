@@ -21,12 +21,12 @@ fn folder_text(folder: &str, name: &str) -> Option<String> {
 
 #[test]
 fn go_module_has_its_final_path() {
-    // Given go/go.mod, when read, then the module path is ricemath.com/linalgsmall.
+    // Given go/go.mod, when read, then the module path is ricemath.com/linalg-small.
     let Some(text) = folder_text("go", "go.mod") else {
         return;
     };
     assert!(
-        text.starts_with("module ricemath.com/linalgsmall\n"),
+        text.starts_with("module ricemath.com/linalg-small\n"),
         "{text}"
     );
 }
@@ -38,7 +38,7 @@ fn go_package_comment_names_the_package_and_its_example() {
         return;
     };
     assert!(text.contains("// Package linalgsmall "), "{text}");
-    assert!(text.contains("ricemath.com/linalgsmall"), "{text}");
+    assert!(text.contains("ricemath.com/linalg-small"), "{text}");
     assert!(text.contains("linalgsmall.Determinant("), "{text}");
 }
 
@@ -52,7 +52,7 @@ fn ada_package_has_its_final_data() {
         "name = \"ricemath_linalg_small\"\n",
         "authors = [\"Kevin J. Rice\"]\n",
         "licenses = \"MIT OR Apache-2.0\"\n",
-        "website = \"https://ricemath.com/linalgsmall\"\n",
+        "website = \"https://ricemath.com/linalg-small\"\n",
     ] {
         assert!(text.contains(want), "missing {want:?}");
     }

@@ -1,1 +1,1 @@
-- The Go module path is `ricemath.com/linalgsmall`. The Ada package data is fixed for the first release.
+- The Go module path is `ricemath.com/linalg-small`. The Ada package data is fixed for the first release.
