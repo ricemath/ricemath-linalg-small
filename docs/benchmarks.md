@@ -39,7 +39,7 @@ Even an integer sum must preserve the overflow rules of the plain function.
 | `multiply` | No | Whole integer matrices; exact checked sums of products. |
 | `identity` | No | Writes integer zeros and ones; no floating-point arithmetic. |
 | `is_symmetric` | No | Compares integer matrix entries; no floating-point arithmetic. |
-| `is_positive_definite_exact` | No | Whole integer matrix; exact determinant tests. |
+| `is_positive_definite_exact` | No | Whole integer matrix; exact fraction elimination and pivot tests. |
 | `nullspace` | No | Whole integer matrix; exact row reduction and fraction output. |
 | `nullspace_integer` | No | Whole integer matrix; exact null space and integer scaling. |
 | `column_space` | No | Whole integer matrix; exact pivot selection. |
