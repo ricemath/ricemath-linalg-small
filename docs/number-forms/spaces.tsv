@@ -1,0 +1,10 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+nullspace	-	-	-	-	-			no real number
+nullspace_integer	-	-	-	-	-			no real number
+column_space	-	-	-	-	-			no real number
+row_space	-	-	-	-	-			no real number
+rank_nullity	-	-	-	-	-			no real number
+solve_general	-	-	-	-	-			no real number
+least_squares_exact	-	-	-	-	-			no real number
+residual_exact	-	-	-	-	-			no real number
+projection_matrix	-	-	-	-	-			no real number

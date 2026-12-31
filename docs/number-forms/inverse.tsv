@@ -1,0 +1,10 @@
+function	f64	f32	uncertain	ratio	integer	formula	example	reason
+inverse	-	-	-	-	-			no real number
+inverse_with_determinant	-	-	-	-	-			no real number
+matrix_power	-	-	-	-	-			no real number
+trace	-	-	-	-	-			no real number
+transpose	-	-	-	-	-			no real number
+multiply	-	-	-	-	-			no real number
+identity	-	-	-	-	-			no real number
+is_symmetric	-	-	-	-	-			no real number
+is_positive_definite_exact	-	-	-	-	-			no real number
