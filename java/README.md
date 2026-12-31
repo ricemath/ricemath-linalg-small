@@ -13,7 +13,7 @@ It has no JNI code and no third-party dependency.
 
 ## Install
 
-Maven: `com.ricemath:ricemath-linalg-small:0.1.0`
+Maven: `mvn dependency:get -Dartifact=com.ricemath:ricemath-linalg-small:0.1.0`
 
 Gradle: `implementation("com.ricemath:ricemath-linalg-small:0.1.0")`
 

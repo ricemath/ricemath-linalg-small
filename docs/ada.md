@@ -8,7 +8,7 @@ You can find the determinant of a square matrix, solve a system of linear equati
 
 ## Install
 
-Install with `alr with ricemath_linalg_small`.
+Install with `alr with ricemath_linalg_small=0.1.0`.
 
 If the registry does not have this version, build it from the source:
 

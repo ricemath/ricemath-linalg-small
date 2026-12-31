@@ -13,7 +13,9 @@ For Excel, use the [Excel](../docs/excel.md) page.
 
 ## Install
 
-Build from the full source download. Install the .NET 10 SDK and Rust first.
+`dotnet add package RiceMath.LinalgSmall --version 0.1.0`
+
+If the registry does not have this version, build it from the source. Install the .NET 10 SDK and Rust first.
 Run these commands from the top folder of the download. They need no network.
 
 ```sh

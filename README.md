@@ -18,7 +18,7 @@ The [functions page](docs/pages/functions.md) explains each function in plain wo
 ## Install
 
 ```text
-cargo add ricemath-linalg-small
+cargo add ricemath-linalg-small@0.1.0
 ```
 
 For a system without the standard library, add this line to `Cargo.toml`:
@@ -28,6 +28,8 @@ ricemath-linalg-small = { version = "0.1.0", default-features = false }
 ```
 
 The `std` feature enables standard-library support; the crate uses it by default.
+
+If the registry does not have this version, build it from the source with `cargo build --release -p ricemath-linalg-small`.
 
 ## Quick start
 
