@@ -59,7 +59,7 @@ fn shared_library() -> Option<PathBuf> {
     }
     let cross_target = std::env::var_os("LINALGSMALL_EMULATED").is_some();
     if cfg!(target_env = "musl") || cross_target {
-        eprintln!("shared library unavailable for this target; SONAME checks skipped");
+        println!("shared library unavailable for this target; SONAME checks skipped");
         return None;
     }
     {
@@ -78,18 +78,15 @@ fn shared_library() -> Option<PathBuf> {
         // Cargo releases the build lock before it runs test binaries, so this nested build can run.
         let _ = build.status();
     }
-    candidates
-        .into_iter()
-        .find(|candidate| candidate.is_file())
-        .map_or_else(
-            || panic!("missing shared library {LIB}.so after build"),
-            Some,
-        )
+    candidates.into_iter().find(|candidate| candidate.is_file())
 }
 
 #[test]
 fn shared_library_has_short_soname() {
-    let Some(lib) = shared_library() else { return };
+    let Some(lib) = shared_library() else {
+        assert!(cfg!(target_env = "musl") || std::env::var_os("LINALGSMALL_EMULATED").is_some(), "missing shared library {LIB}.so after build");
+        return;
+    };
     assert!(lib.is_file(), "missing shared library {}", lib.display());
     let dynamic = readelf_dynamic(&lib);
     assert!(
@@ -100,7 +97,10 @@ fn shared_library_has_short_soname() {
 
 #[test]
 fn program_linked_by_full_path_needs_only_short_name() {
-    let Some(lib) = shared_library() else { return };
+    let Some(lib) = shared_library() else {
+        assert!(cfg!(target_env = "musl") || std::env::var_os("LINALGSMALL_EMULATED").is_some(), "missing shared library {LIB}.so after build");
+        return;
+    };
     assert!(lib.is_file(), "missing shared library {}", lib.display());
     let manifest = Path::new(env!("CARGO_MANIFEST_DIR"));
     let dir = std::env::temp_dir().join(format!("capi-soname-{}", std::process::id()));
