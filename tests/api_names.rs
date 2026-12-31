@@ -8,18 +8,21 @@ use std::path::Path;
 /// The start of each function name of the C header.
 const PREFIX: &str = "rm_linalgsmall_";
 /// Endings of a second form of a function. The plain function has the test.
-const FORMS: [&str; 5] = ["_u", "_propagate", "_f32", "_batch", "_exact"];
+const FORMS: [&str; 6] = ["_u", "_propagate", "_f32", "_ratio", "_batch", "_exact"];
 
+#[cfg(test)]
 fn read(name: &str) -> String {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(name);
     fs::read_to_string(path).unwrap_or_default()
 }
 
+#[cfg(test)]
 fn words(text: &str) -> impl Iterator<Item = &str> {
     text.split(|c: char| !c.is_alphanumeric() && c != '_')
 }
 
 /// The plain functions of the C header and of the register of the sources; empty in the crate package.
+#[cfg(test)]
 fn plain_functions() -> BTreeSet<String> {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("capi/include");
     let header: String = fs::read_dir(folder)
@@ -40,6 +43,12 @@ fn plain_functions() -> BTreeSet<String> {
         .map(|name| name.rsplit("::").next().unwrap_or(name))
         .filter(|name| words(name).count() == 1)
         .collect();
+    without_forms(&all)
+}
+
+/// Keep a suffix name when no plain function owns that form.
+#[cfg(test)]
+fn without_forms(all: &BTreeSet<&str>) -> BTreeSet<String> {
     let second = |name: &str| {
         FORMS.iter().any(|form| {
             name.strip_suffix(form)
@@ -52,12 +61,29 @@ fn plain_functions() -> BTreeSet<String> {
         .collect()
 }
 
+#[cfg(test)]
 fn missing(text: &str) -> Vec<String> {
     let there: BTreeSet<&str> = words(text).collect();
     plain_functions()
         .into_iter()
         .filter(|name| !there.contains(name.as_str()))
         .collect()
+}
+
+#[test]
+fn generated_forms_use_the_plain_functions_coverage() {
+    // Given form names, when coverage is checked, then only forms with a base are excluded.
+    let all = BTreeSet::from([
+        "alpha",
+        "alpha_f32",
+        "alpha_ratio",
+        "lone_ratio",
+        "lone_f32",
+    ]);
+    assert_eq!(
+        without_forms(&all),
+        BTreeSet::from_iter(["alpha", "lone_ratio", "lone_f32"].map(str::to_string))
+    );
 }
 
 #[test]
