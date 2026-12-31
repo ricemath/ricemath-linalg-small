@@ -49,6 +49,8 @@ Ok(-14)
 
 ## Functions
 
+Guides for common tasks, with an index: [docs/guide/index.md](docs/guide/index.md).
+
 See [the functions page](docs/pages/functions.md) for each function in plain words.
 
 - `determinant::determinant`
