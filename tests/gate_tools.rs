@@ -45,7 +45,7 @@ fn present_tools_pass_the_check() {
         return;
     };
     assert_eq!(out.status.code(), Some(0));
-    assert!(out.stdout.is_empty());
+    assert_eq!(String::from_utf8_lossy(&out.stdout), "");
 }
 
 /// Given the gate scripts, when they are read, then no line prints SKIPPED for a missing tool.
