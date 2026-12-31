@@ -44,8 +44,7 @@ fn shared_library() -> Option<PathBuf> {
     if let Some(lib) = candidates.iter().find(|candidate| candidate.is_file()).cloned() {
         return Some(lib);
     }
-    let host_arch = option_env!("HOST").and_then(|host| host.split('-').next());
-    let cross_target = host_arch.is_some_and(|host| host != std::env::consts::ARCH);
+    let cross_target = std::env::var_os("LINALGSMALL_EMULATED").is_some();
     if cfg!(target_env = "musl") || cross_target {
         eprintln!("shared library unavailable for this target; SONAME checks skipped");
         return None;

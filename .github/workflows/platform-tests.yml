@@ -221,4 +221,4 @@ jobs:
           export CROSS_CONFIG="$GITHUB_WORKSPACE/.github/cross.toml"
           cross build --release --target "$TARGET" -p "$C_LIBRARY_PACKAGE"
           # The C package is not in the .crate: its tests run from the workspace.
-          cross test --release --target "$TARGET" -p "$C_LIBRARY_PACKAGE" "${extra[@]}"
+          LINALGSMALL_EMULATED=1 cross test --release --target "$TARGET" -p "$C_LIBRARY_PACKAGE" "${extra[@]}"
