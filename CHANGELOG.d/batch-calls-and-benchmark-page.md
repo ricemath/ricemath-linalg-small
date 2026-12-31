@@ -1,0 +1,1 @@
+- Add the benchmark page. Explain why exact matrix functions have no scalar `f64` batch candidates. Record each function's SIMD decision without a speed claim.
