@@ -3,9 +3,11 @@
 import csv
 import unittest
 from fractions import Fraction
+from functools import partial
 from pathlib import Path
 
 import pyrmathlinalgsmall as api
+from test_package import rejection
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -58,15 +60,19 @@ class NumberFormsTests(unittest.TestCase):
     def test_noninteger_and_out_of_range_inputs_are_refused(self) -> None:
         """Given noninteger inputs or values beyond i64, calls report an error."""
         for value in (True, 1.0, Fraction(1, 2), Fraction(1), float(1 << 128)):
-            with self.subTest(value=value), self.assertRaises(api.LinalgError) as caught:
-                api.determinant([value], n=1)
-            assert caught.exception.kind == "input"
-        with self.assertRaises(api.LinalgError):
-            api.determinant([1], n=True)
-        with self.assertRaises(api.LinalgOverflowError):
-            api.determinant([1 << 128], n=1)
-        with self.assertRaises(ZeroDivisionError):
+            with self.subTest(value=value):
+                assert rejection(partial(api.determinant, [value], n=1)).kind == "input"
+        assert rejection(partial(api.determinant, [1], n=True)).kind == "input"
+        assert isinstance(
+            rejection(partial(api.determinant, [1 << 128], n=1)), api.LinalgOverflowError
+        )
+        try:
             api.determinant([Fraction(1, 0)], n=1)
+        except ZeroDivisionError:
+            pass
+        else:
+            message = "A Fraction with a zero denominator was accepted"
+            raise AssertionError(message)
 
 
 if __name__ == "__main__":
