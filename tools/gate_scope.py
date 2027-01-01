@@ -73,8 +73,10 @@ END = re.compile(
 
 
 def owner(name: str) -> str | None:
-    """Return the language of a changed file, "" for a neutral file, TEXT for a file of no
-    language step and None for each other file."""
+    """Return the language of a changed file.
+
+    "" is a neutral file, TEXT a file of no language step, None each other file.
+    """
     if name.startswith(NEUTRAL):
         return ""
     for lang, (_, folders, stems) in LANGUAGES.items():
