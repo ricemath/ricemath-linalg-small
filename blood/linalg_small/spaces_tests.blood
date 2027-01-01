@@ -173,7 +173,12 @@ test "spaces projection normal values idempotence and rank deficiency" {
     assert(out[0] == Fraction { num: signed_from(5), den: signed_from(6) })
     for i in 0..3 { for j in 0..3 {
         let acc = fraction_zero()
-        for k in 0..3 { acc = (try fraction_sum(acc, (try fraction_product(out[i * 3 + k], out[k * 3 + j], false)) ?? fraction_zero())) ?? fraction_zero() }
+        for k in 0..3 {
+            let product = match try fraction_product(out[i * 3 + k], out[k * 3 + j], false) {
+                .Ok(value) => value, .Err(_) => { assert(false); return },
+            }
+            acc = match try fraction_sum(acc, product) { .Ok(value) => value, .Err(_) => { assert(false); return } }
+        }
         assert(acc == out[i * 3 + j])
     } }
     assert(out[9] == fraction_int(signed_from(7)))
