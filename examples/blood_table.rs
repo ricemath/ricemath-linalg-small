@@ -61,7 +61,10 @@ fn row(input: &str) -> Result<String, Box<dyn core::error::Error>> {
         }
     };
     let a = parse(matrix)?;
-    let b = if matches!(*name, "rank" | "rref" | "nullspace" | "nullspace_integer" | "column_space" | "row_space") {
+    let b = if matches!(
+        *name,
+        "rank" | "rref" | "nullspace" | "nullspace_integer" | "column_space" | "row_space"
+    ) {
         Vec::new()
     } else {
         parse(rhs)?

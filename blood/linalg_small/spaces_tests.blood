@@ -39,10 +39,9 @@ priv fn spaces_test_call(name: u64, a: [i64], r: u64, c: u64, w: u64, o: u64) ->
 
 test "spaces every public validation case and check order" {
     for name in 0u64..4u64 {
-        let empty = Error.InvalidInput { name: "a", reason: "must not be empty" }
-        assert(spaces_test_call(name, [], 0, 3, 0, 0) == .Err(empty))
-        assert(spaces_test_call(name, [], 3, 0, 0, 0) == .Err(empty))
-        assert(spaces_test_call(name, [], 0, 18446744073709551615, 0, 0) == .Err(empty))
+        assert(spaces_test_call(name, [], 0, 3, 0, 0) == .Err(Error.InvalidInput { name: "a", reason: "must not be empty" }))
+        assert(spaces_test_call(name, [], 3, 0, 0, 0) == .Err(Error.InvalidInput { name: "a", reason: "must not be empty" }))
+        assert(spaces_test_call(name, [], 0, 18446744073709551615, 0, 0) == .Err(Error.InvalidInput { name: "a", reason: "must not be empty" }))
         assert(spaces_test_call(name, [], 18446744073709551615, 2, 0, 0) == .Err(Error.Overflow { function: "spaces" }))
         assert(spaces_test_call(name, [1, 2], 1, 3, 0, 0) == .Err(Error.Length { name: "a", expected: 3, found: 2 }))
         assert(spaces_test_call(name, [1, 2, 3, 4], 1, 3, 0, 0) == .Err(Error.Length { name: "a", expected: 3, found: 4 }))
