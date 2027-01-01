@@ -73,3 +73,56 @@ test "solve and adjugate Rust huge edge inputs" {
     assert(solve_result([bottom], 1, [1], mut work, mut out) == .Ok(Word { high: 0, low: 9223372036854775808 }))
     assert(out[0] == signed_from(-1))
 }
+
+// Same generator and wrapping operations as the Rust solve property test.
+@overflow(wrap)
+priv fn module_next(mut state: u64) -> i64 {
+    state = state * 6364136223846793005 + 1442695040888963407
+    ((state >> 33) % 17).to_i64() - 8
+}
+
+test "solve and adjugate exact identities for sizes one through seven" {
+    let state: u64 = 99
+    let a = [0i64; 49]
+    let b = [0i64; 7]
+    let work = [word_zero(); 56]
+    let adj = [word_zero(); 49]
+    let out = [word_zero(); 7]
+    for n in 1u64..=7u64 {
+        for trial in 0..8u64 {
+            for i in 0..n * n { a[i] = module_next(mut state) }
+            for i in 0..n { b[i] = module_next(mut state) }
+            let matrix = a[0..n * n]
+            assert(adj_result(matrix, n, mut work, mut adj) == .Ok(()))
+            let d = determinant(matrix, n, mut work)?
+            for i in 0..n {
+                for j in 0..n {
+                    let sum = word_zero()
+                    for k in 0..n {
+                        let product = module_value(signed_mul(signed_from(a[i * n + k]), adj[k * n + j]), "test")?
+                        sum = module_value(signed_add(sum, product), "test")?
+                    }
+                    assert(sum == if i == j { d } else { word_zero() })
+                }
+            }
+            let result = solve_result(matrix, n, b[0..n], mut work, mut out)
+            match result {
+                .Err(e) => { assert(e == Error.Singular); assert(d == word_zero()) },
+                .Ok(den) => {
+                    assert(!signed_negative(den) && den != word_zero())
+                    let g = den
+                    for i in 0..n {
+                        let sum = word_zero()
+                        for k in 0..n {
+                            let product = module_value(signed_mul(signed_from(a[i * n + k]), out[k]), "test")?
+                            sum = module_value(signed_add(sum, product), "test")?
+                        }
+                        assert(sum == module_value(signed_mul(signed_from(b[i]), den), "test")?)
+                        g = word_gcd(g, signed_abs(out[i]))
+                    }
+                    assert(g == word_one())
+                },
+            }
+        }
+    }
+}

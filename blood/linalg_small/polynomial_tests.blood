@@ -36,3 +36,38 @@ test "polynomial Rust huge edge inputs and doubled dimension overflow" {
     assert(out[0] == word_one())
     assert(out[1] == Word { high: 0, low: 9223372036854775808 })
 }
+
+test "polynomial Cayley Hamilton and determinant for sizes zero through seven" {
+    let state: u64 = 12345
+    let a = [0i64; 49]
+    let work = [word_zero(); 98]
+    let coefficients = [word_zero(); 8]
+    let acc = [word_zero(); 49]
+    let product = [word_zero(); 49]
+    for n in 0u64..=7u64 {
+        for trial in 0..8u64 {
+            for i in 0..n * n { a[i] = module_next(mut state) }
+            characteristic_polynomial(a[0..n * n], n, mut work, mut coefficients)?
+            assert(coefficients[0] == word_one())
+            let det = determinant(a[0..n * n], n, mut work)?
+            let expected = if n % 2 == 0 { det } else { module_value(signed_neg(det), "test")? }
+            assert(coefficients[n] == expected)
+            for i in 0..n * n { acc[i] = word_zero() }
+            for c in 0..=n {
+                for i in 0..n {
+                    for j in 0..n {
+                        let sum = word_zero()
+                        for k in 0..n {
+                            let p = module_value(signed_mul(acc[i * n + k], signed_from(a[k * n + j])), "test")?
+                            sum = module_value(signed_add(sum, p), "test")?
+                        }
+                        product[i * n + j] = sum
+                    }
+                }
+                for i in 0..n * n { acc[i] = product[i] }
+                for i in 0..n { acc[i * n + i] = module_value(signed_add(acc[i * n + i], coefficients[c]), "test")? }
+            }
+            for i in 0..n * n { assert(acc[i] == word_zero()) }
+        }
+    }
+}
