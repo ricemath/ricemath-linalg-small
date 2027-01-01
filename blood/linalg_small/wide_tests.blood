@@ -1,0 +1,12 @@
+namespace ricemath_linalg_small
+
+test "two word carry borrow largest values and division" {
+    let max = Word { high: 18446744073709551615, low: 18446744073709551615 }
+    let one = Word { high: 0, low: 1 }
+    assert(word_add(max, one).0 == word_zero())
+    assert(word_add(max, one).1)
+    assert(word_sub(word_zero(), one).0 == max)
+    assert(word_sub(word_zero(), one).1)
+    assert(word_div(max, one) == .Some(max))
+    assert(word_div(max, word_zero()) == .None)
+}

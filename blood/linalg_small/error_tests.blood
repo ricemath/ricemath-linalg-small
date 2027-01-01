@@ -1,0 +1,11 @@
+namespace ricemath_linalg_small
+
+test "error fields and reason texts" {
+    let e = Error.InvalidInput { name: "n", reason: "must be positive" }
+    assert(error_text(e) == "n: must be positive")
+    assert(error_text(Error.Length { name: "a", expected: 4, found: 3 }) == "a: length 3, expected 4")
+    assert(error_text(Error.Overflow { function: "determinant" }) == "determinant: the value does not fit")
+    assert(error_text(Error.Singular) == "a: the matrix is singular")
+    assert(error_text(Error.RankDeficient) == "a: the matrix does not have full column rank")
+    assert(error_text(Error.Write) == "the writer reported an error")
+}
