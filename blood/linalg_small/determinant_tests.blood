@@ -1,0 +1,21 @@
+namespace ricemath_linalg_small
+
+priv fn det_result(a: [i64], n: u64, mut work: [Word]) -> Result<Word, Error> {
+    let value = determinant(a, n, mut work) catch { Error { .. } => return .Err(error) }
+    .Ok(value)
+}
+
+test "determinant normal empty singular and pivot swap" {
+    let work = [word_zero(), word_zero(), word_zero(), word_zero()]
+    assert(det_result([3, 8, 4, 6], 2, mut work) == .Ok(signed_from(-14)))
+    assert(det_result([], 0, mut work) == .Ok(word_one()))
+    assert(det_result([1, 2, 2, 4], 2, mut work) == .Ok(word_zero()))
+    assert(det_result([0, 2, 3, 4], 2, mut work) == .Ok(signed_from(-6)))
+}
+
+test "determinant check order and exact length fields" {
+    let empty: [Word; 0] = []
+    assert(det_result([], 2, mut empty) == .Err(Error.Length { name: "a", expected: 4, found: 0 }))
+    assert(det_result([1, 2, 3, 4], 2, mut empty) == .Err(Error.Length { name: "work", expected: 4, found: 0 }))
+    assert(det_result([], 18446744073709551615, mut empty) == .Err(Error.Overflow { function: "determinant" }))
+}
