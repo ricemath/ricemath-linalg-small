@@ -53,7 +53,10 @@ def validate(root: Path, version: str) -> list[str]:
     """Return file-specific errors for native-only sources and fixed manifests."""
     errors = []
     workspace = root / "workspace.blood"
-    expected = 'Workspace { members: ["linalg_small", "check", "example"], toolchain: "0.0.25" }'
+    expected = (
+        'Workspace { members: ["linalg_small", "check", "example", "bench"], '
+        'toolchain: "0.0.25" }'
+    )
     if code(workspace.read_text()).strip() != expected:
         errors.append(f"{workspace}: incorrect workspace members or compiler pin")
     library = root / "linalg_small/package.blood"
@@ -86,7 +89,16 @@ def validate(root: Path, version: str) -> list[str]:
         r"\s+", "", expected_example
     ):
         errors.append(f"{example}: foreign linkage or unexpected manifest fields")
-    allowed = {library, check, example}
+    bench = root / "bench/package.blood"
+    expected_bench = (
+        'Package { name: "bench" '
+        'deps: [Dep { name: "ricemath_linalg_small" }] caps: [] }'
+    )
+    if re.sub(r"\s+", "", code(bench.read_text())) != re.sub(
+        r"\s+", "", expected_bench
+    ):
+        errors.append(f"{bench}: foreign linkage or unexpected manifest fields")
+    allowed = {library, check, example, bench}
     errors.extend(
         f"{manifest}: unexpected package manifest"
         for manifest in root.rglob("package.blood")
@@ -273,6 +285,11 @@ def summary(text: str, count: int) -> bool:
 def self_test(root: Path, version: str) -> None:
     """Given isolated invalid copies, reject every breach and accept comments."""
     mutations = [
+        ("bench/package.blood", "Package {", "Package { ffi: []"),
+        ("bench/package.blood", "Package {", 'Package { link: ["libc"]'),
+        ("bench/package.blood", "caps: []", "caps: [.Fs]"),
+        ("bench/bench.blood", "namespace bench", "extern service Bad {}"),
+        ("bench/bench.blood", "namespace bench", "extern fn bad()"),
         ("workspace.blood", '"0.0.25"', '"0.0.24"'),
         (
             "linalg_small/package.blood",

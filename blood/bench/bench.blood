@@ -1,0 +1,422 @@
+namespace bench
+
+// Input: determinant\t2\t0,1,1,0\t\t4\t0
+/// Measure determinant through the public text boundary; return a checksum of every byte.
+/// The fixed replay input is valid. Adapter failures are encoded as text.
+pub fn bench_determinant(mut b: std.perf.Bencher) -> u64 {
+    let checksum = 0u64
+    while b.step() {
+        let result = ricemath_linalg_small.replay_value("determinant", 2u64.black_box(), [0,1,1,0], [], 4, 0)
+        for i in 0..result.len() {
+            checksum = checksum.wrapping_add(result.byte(i).to_u64())
+        }
+    }
+    checksum
+}
+
+// Input: adjugate\t2\t0,1,1,0\t\t4\t4
+/// Measure adjugate through the public text boundary; return a checksum of every byte.
+/// The fixed replay input is valid. Adapter failures are encoded as text.
+pub fn bench_adjugate(mut b: std.perf.Bencher) -> u64 {
+    let checksum = 0u64
+    while b.step() {
+        let result = ricemath_linalg_small.replay_value("adjugate", 2u64.black_box(), [0,1,1,0], [], 4, 4)
+        for i in 0..result.len() {
+            checksum = checksum.wrapping_add(result.byte(i).to_u64())
+        }
+    }
+    checksum
+}
+
+// Input: characteristic_polynomial\t2\t0,1,1,0\t\t8\t3
+/// Measure characteristic_polynomial through the public text boundary; return a checksum of every byte.
+/// The fixed replay input is valid. Adapter failures are encoded as text.
+pub fn bench_characteristic_polynomial(mut b: std.perf.Bencher) -> u64 {
+    let checksum = 0u64
+    while b.step() {
+        let result = ricemath_linalg_small.replay_value("characteristic_polynomial", 2u64.black_box(), [0,1,1,0], [], 8, 3)
+        for i in 0..result.len() {
+            checksum = checksum.wrapping_add(result.byte(i).to_u64())
+        }
+    }
+    checksum
+}
+
+// Input: solve\t2\t0,1,1,0\t5,-17\t6\t2
+/// Measure solve through the public text boundary; return a checksum of every byte.
+/// The fixed replay input is valid. Adapter failures are encoded as text.
+pub fn bench_solve(mut b: std.perf.Bencher) -> u64 {
+    let checksum = 0u64
+    while b.step() {
+        let result = ricemath_linalg_small.replay_value("solve", 2u64.black_box(), [0,1,1,0], [5,-17], 6, 2)
+        for i in 0..result.len() {
+            checksum = checksum.wrapping_add(result.byte(i).to_u64())
+        }
+    }
+    checksum
+}
+
+// Input: rank\t2\t0,1,1,0\t2\t4\t4
+/// Measure rank through the public text boundary; return a checksum of every byte.
+/// The fixed replay input is valid. Adapter failures are encoded as text.
+pub fn bench_rank(mut b: std.perf.Bencher) -> u64 {
+    let checksum = 0u64
+    while b.step() {
+        let result = ricemath_linalg_small.replay_echelon("rank", 2u64.black_box(), [0,1,1,0], 2, 4, 4)
+        for i in 0..result.len() {
+            checksum = checksum.wrapping_add(result.byte(i).to_u64())
+        }
+    }
+    checksum
+}
+
+// Input: rref\t2\t0,1,1,0\t2\t4\t4
+/// Measure rref through the public text boundary; return a checksum of every byte.
+/// The fixed replay input is valid. Adapter failures are encoded as text.
+pub fn bench_rref(mut b: std.perf.Bencher) -> u64 {
+    let checksum = 0u64
+    while b.step() {
+        let result = ricemath_linalg_small.replay_echelon("rref", 2u64.black_box(), [0,1,1,0], 2, 4, 4)
+        for i in 0..result.len() {
+            checksum = checksum.wrapping_add(result.byte(i).to_u64())
+        }
+    }
+    checksum
+}
+
+// Input: inverse\t2\t-7,-1,-4,0\t\t8\t4
+/// Measure inverse through the public text boundary; return a checksum of every byte.
+/// The fixed replay input is valid. Adapter failures are encoded as text.
+pub fn bench_inverse(mut b: std.perf.Bencher) -> u64 {
+    let checksum = 0u64
+    while b.step() {
+        let result = ricemath_linalg_small.replay_inverse("inverse", 2u64.black_box(), [-7,-1,-4,0], [], 8, 4)
+        for i in 0..result.len() {
+            checksum = checksum.wrapping_add(result.byte(i).to_u64())
+        }
+    }
+    checksum
+}
+
+// Input: is_positive_definite_exact\t2\t25,9,9,9\t\t4\t0
+/// Measure is_positive_definite_exact through the public text boundary; return a checksum of every byte.
+/// The fixed replay input is valid. Adapter failures are encoded as text.
+pub fn bench_is_positive_definite_exact(mut b: std.perf.Bencher) -> u64 {
+    let checksum = 0u64
+    while b.step() {
+        let result = ricemath_linalg_small.replay_inverse("is_positive_definite_exact", 2u64.black_box(), [25,9,9,9], [], 4, 0)
+        for i in 0..result.len() {
+            checksum = checksum.wrapping_add(result.byte(i).to_u64())
+        }
+    }
+    checksum
+}
+
+// Input: inverse_with_determinant\t2\t2,1,5,3\t4\t20\t4
+/// Measure inverse_with_determinant through the public text boundary; return a checksum of every byte.
+/// The fixed replay input is valid. Adapter failures are encoded as text.
+pub fn bench_inverse_with_determinant(mut b: std.perf.Bencher) -> u64 {
+    let checksum = 0u64
+    while b.step() {
+        let result = ricemath_linalg_small.replay_inverse("inverse_with_determinant", 2u64.black_box(), [2,1,5,3], [4], 20, 4)
+        for i in 0..result.len() {
+            checksum = checksum.wrapping_add(result.byte(i).to_u64())
+        }
+    }
+    checksum
+}
+
+// Input: matrix_power\t2\t2,1,5,3\t1\t20\t4
+/// Measure matrix_power through the public text boundary; return a checksum of every byte.
+/// The fixed replay input is valid. Adapter failures are encoded as text.
+pub fn bench_matrix_power(mut b: std.perf.Bencher) -> u64 {
+    let checksum = 0u64
+    while b.step() {
+        let result = ricemath_linalg_small.replay_inverse("matrix_power", 2u64.black_box(), [2,1,5,3], [1], 20, 4)
+        for i in 0..result.len() {
+            checksum = checksum.wrapping_add(result.byte(i).to_u64())
+        }
+    }
+    checksum
+}
+
+// Input: trace\t2\t2,1,5,3\t\t20\t4
+/// Measure trace through the public text boundary; return a checksum of every byte.
+/// The fixed replay input is valid. Adapter failures are encoded as text.
+pub fn bench_trace(mut b: std.perf.Bencher) -> u64 {
+    let checksum = 0u64
+    while b.step() {
+        let result = ricemath_linalg_small.replay_inverse("trace", 2u64.black_box(), [2,1,5,3], [], 20, 4)
+        for i in 0..result.len() {
+            checksum = checksum.wrapping_add(result.byte(i).to_u64())
+        }
+    }
+    checksum
+}
+
+// Input: transpose\t2\t2,1,5,3\t2\t20\t4
+/// Measure transpose through the public text boundary; return a checksum of every byte.
+/// The fixed replay input is valid. Adapter failures are encoded as text.
+pub fn bench_transpose(mut b: std.perf.Bencher) -> u64 {
+    let checksum = 0u64
+    while b.step() {
+        let result = ricemath_linalg_small.replay_inverse("transpose", 2u64.black_box(), [2,1,5,3], [2], 20, 4)
+        for i in 0..result.len() {
+            checksum = checksum.wrapping_add(result.byte(i).to_u64())
+        }
+    }
+    checksum
+}
+
+// Input: multiply\t2\t2,1,5,3\t2,2,1,0,0,1\t20\t4
+/// Measure multiply through the public text boundary; return a checksum of every byte.
+/// The fixed replay input is valid. Adapter failures are encoded as text.
+pub fn bench_multiply(mut b: std.perf.Bencher) -> u64 {
+    let checksum = 0u64
+    while b.step() {
+        let result = ricemath_linalg_small.replay_inverse("multiply", 2u64.black_box(), [2,1,5,3], [2,2,1,0,0,1], 20, 4)
+        for i in 0..result.len() {
+            checksum = checksum.wrapping_add(result.byte(i).to_u64())
+        }
+    }
+    checksum
+}
+
+// Input: identity\t2\t2,1,5,3\t\t20\t4
+/// Measure identity through the public text boundary; return a checksum of every byte.
+/// The fixed replay input is valid. Adapter failures are encoded as text.
+pub fn bench_identity(mut b: std.perf.Bencher) -> u64 {
+    let checksum = 0u64
+    while b.step() {
+        let result = ricemath_linalg_small.replay_inverse("identity", 2u64.black_box(), [2,1,5,3], [], 20, 4)
+        for i in 0..result.len() {
+            checksum = checksum.wrapping_add(result.byte(i).to_u64())
+        }
+    }
+    checksum
+}
+
+// Input: is_symmetric\t2\t2,1,5,3\t\t20\t4
+/// Measure is_symmetric through the public text boundary; return a checksum of every byte.
+/// The fixed replay input is valid. Adapter failures are encoded as text.
+pub fn bench_is_symmetric(mut b: std.perf.Bencher) -> u64 {
+    let checksum = 0u64
+    while b.step() {
+        let result = ricemath_linalg_small.replay_inverse("is_symmetric", 2u64.black_box(), [2,1,5,3], [], 20, 4)
+        for i in 0..result.len() {
+            checksum = checksum.wrapping_add(result.byte(i).to_u64())
+        }
+    }
+    checksum
+}
+
+// Input: nullspace\t2\t-7,-1,-4,0\t2\t4\t4
+/// Measure nullspace through the public text boundary; return a checksum of every byte.
+/// The fixed replay input is valid. Adapter failures are encoded as text.
+pub fn bench_nullspace(mut b: std.perf.Bencher) -> u64 {
+    let checksum = 0u64
+    while b.step() {
+        let result = ricemath_linalg_small.replay_spaces("nullspace", 2u64.black_box(), [-7,-1,-4,0], 2, 4, 4)
+        for i in 0..result.len() {
+            checksum = checksum.wrapping_add(result.byte(i).to_u64())
+        }
+    }
+    checksum
+}
+
+// Input: nullspace_integer\t2\t-7,-1,-4,0\t2\t4\t4
+/// Measure nullspace_integer through the public text boundary; return a checksum of every byte.
+/// The fixed replay input is valid. Adapter failures are encoded as text.
+pub fn bench_nullspace_integer(mut b: std.perf.Bencher) -> u64 {
+    let checksum = 0u64
+    while b.step() {
+        let result = ricemath_linalg_small.replay_spaces("nullspace_integer", 2u64.black_box(), [-7,-1,-4,0], 2, 4, 4)
+        for i in 0..result.len() {
+            checksum = checksum.wrapping_add(result.byte(i).to_u64())
+        }
+    }
+    checksum
+}
+
+// Input: column_space\t2\t-7,-1,-4,0\t2\t4\t4
+/// Measure column_space through the public text boundary; return a checksum of every byte.
+/// The fixed replay input is valid. Adapter failures are encoded as text.
+pub fn bench_column_space(mut b: std.perf.Bencher) -> u64 {
+    let checksum = 0u64
+    while b.step() {
+        let result = ricemath_linalg_small.replay_spaces("column_space", 2u64.black_box(), [-7,-1,-4,0], 2, 4, 4)
+        for i in 0..result.len() {
+            checksum = checksum.wrapping_add(result.byte(i).to_u64())
+        }
+    }
+    checksum
+}
+
+// Input: row_space\t2\t-7,-1,-4,0\t2\t4\t4
+/// Measure row_space through the public text boundary; return a checksum of every byte.
+/// The fixed replay input is valid. Adapter failures are encoded as text.
+pub fn bench_row_space(mut b: std.perf.Bencher) -> u64 {
+    let checksum = 0u64
+    while b.step() {
+        let result = ricemath_linalg_small.replay_spaces("row_space", 2u64.black_box(), [-7,-1,-4,0], 2, 4, 4)
+        for i in 0..result.len() {
+            checksum = checksum.wrapping_add(result.byte(i).to_u64())
+        }
+    }
+    checksum
+}
+
+// Input: rank_nullity\t2\t-7,-1,-4,0\t2;;0;0;\t4\t0
+/// Measure rank_nullity through the public text boundary; return a checksum of every byte.
+/// The fixed replay input is valid. Adapter failures are encoded as text.
+pub fn bench_rank_nullity(mut b: std.perf.Bencher) -> u64 {
+    let checksum = 0u64
+    while b.step() {
+        let result = ricemath_linalg_small.replay_spaces_rest("rank_nullity", 2u64.black_box(), [-7,-1,-4,0], 2, [], [], 0, 0, 4, 0)
+        for i in 0..result.len() {
+            checksum = checksum.wrapping_add(result.byte(i).to_u64())
+        }
+    }
+    checksum
+}
+
+// Input: least_squares_exact\t3\t-1,-5,-6,-1,1,-4\t2;8,9,9;6;0;\t8\t2
+/// Measure least_squares_exact through the public text boundary; return a checksum of every byte.
+/// The fixed replay input is valid. Adapter failures are encoded as text.
+pub fn bench_least_squares_exact(mut b: std.perf.Bencher) -> u64 {
+    let checksum = 0u64
+    while b.step() {
+        let result = ricemath_linalg_small.replay_spaces_rest("least_squares_exact", 3u64.black_box(), [-1,-5,-6,-1,1,-4], 2, [8,9,9], [], 6, 0, 8, 2)
+        for i in 0..result.len() {
+            checksum = checksum.wrapping_add(result.byte(i).to_u64())
+        }
+    }
+    checksum
+}
+
+// Input: solve_general\t2\t1,2,3,2,4,6\t3;6,12;0;3;\t8\t6
+/// Measure solve_general through the public text boundary; return a checksum of every byte.
+/// The fixed replay input is valid. Adapter failures are encoded as text.
+pub fn bench_solve_general(mut b: std.perf.Bencher) -> u64 {
+    let checksum = 0u64
+    while b.step() {
+        let result = ricemath_linalg_small.replay_spaces_rest("solve_general", 2u64.black_box(), [1,2,3,2,4,6], 3, [6,12], [], 0, 3, 8, 6)
+        for i in 0..result.len() {
+            checksum = checksum.wrapping_add(result.byte(i).to_u64())
+        }
+    }
+    checksum
+}
+
+// Input: projection_matrix\t2\t1,1\t1;;1;0;\t5\t5
+/// Measure projection_matrix through the public text boundary; return a checksum of every byte.
+/// The fixed replay input is valid. Adapter failures are encoded as text.
+pub fn bench_projection_matrix(mut b: std.perf.Bencher) -> u64 {
+    let checksum = 0u64
+    while b.step() {
+        let result = ricemath_linalg_small.replay_spaces_rest("projection_matrix", 2u64.black_box(), [1,1], 1, [], [], 1, 0, 5, 5)
+        for i in 0..result.len() {
+            checksum = checksum.wrapping_add(result.byte(i).to_u64())
+        }
+    }
+    checksum
+}
+
+// Input: residual_exact\t3\t1,0,1,1,1,2\t2;1,2,4;0;0;5,6,3,2\t0\t4
+/// Measure residual_exact through the public text boundary; return a checksum of every byte.
+/// The fixed replay input is valid. Adapter failures are encoded as text.
+pub fn bench_residual_exact(mut b: std.perf.Bencher) -> u64 {
+    let checksum = 0u64
+    while b.step() {
+        let result = ricemath_linalg_small.replay_spaces_rest("residual_exact", 3u64.black_box(), [1,0,1,1,1,2], 2, [1,2,4], [5,6,3,2], 0, 0, 0, 4)
+        for i in 0..result.len() {
+            checksum = checksum.wrapping_add(result.byte(i).to_u64())
+        }
+    }
+    checksum
+}
+
+// Input: determinant\t2\t0,1,1,0\t\t4\t0
+/// Measure replay_value through the public text boundary; return a checksum of every byte.
+/// The fixed replay input is valid. Adapter failures are encoded as text.
+pub fn bench_replay_value(mut b: std.perf.Bencher) -> u64 {
+    let checksum = 0u64
+    while b.step() {
+        let result = ricemath_linalg_small.replay_value("determinant", 2u64.black_box(), [0,1,1,0], [], 4, 0)
+        for i in 0..result.len() {
+            checksum = checksum.wrapping_add(result.byte(i).to_u64())
+        }
+    }
+    checksum
+}
+
+// Input: rref\t2\t0,1,1,0\t2\t4\t4
+/// Measure replay_echelon through the public text boundary; return a checksum of every byte.
+/// The fixed replay input is valid. Adapter failures are encoded as text.
+pub fn bench_replay_echelon(mut b: std.perf.Bencher) -> u64 {
+    let checksum = 0u64
+    while b.step() {
+        let result = ricemath_linalg_small.replay_echelon("rref", 2u64.black_box(), [0,1,1,0], 2, 4, 4)
+        for i in 0..result.len() {
+            checksum = checksum.wrapping_add(result.byte(i).to_u64())
+        }
+    }
+    checksum
+}
+
+// Input: inverse\t2\t-7,-1,-4,0\t\t8\t4
+/// Measure replay_inverse through the public text boundary; return a checksum of every byte.
+/// The fixed replay input is valid. Adapter failures are encoded as text.
+pub fn bench_replay_inverse(mut b: std.perf.Bencher) -> u64 {
+    let checksum = 0u64
+    while b.step() {
+        let result = ricemath_linalg_small.replay_inverse("inverse", 2u64.black_box(), [-7,-1,-4,0], [], 8, 4)
+        for i in 0..result.len() {
+            checksum = checksum.wrapping_add(result.byte(i).to_u64())
+        }
+    }
+    checksum
+}
+
+// Input: nullspace\t2\t-7,-1,-4,0\t2\t4\t4
+/// Measure replay_spaces through the public text boundary; return a checksum of every byte.
+/// The fixed replay input is valid. Adapter failures are encoded as text.
+pub fn bench_replay_spaces(mut b: std.perf.Bencher) -> u64 {
+    let checksum = 0u64
+    while b.step() {
+        let result = ricemath_linalg_small.replay_spaces("nullspace", 2u64.black_box(), [-7,-1,-4,0], 2, 4, 4)
+        for i in 0..result.len() {
+            checksum = checksum.wrapping_add(result.byte(i).to_u64())
+        }
+    }
+    checksum
+}
+
+// Input: solve_general\t2\t1,2,3,2,4,6\t3;6,12;0;3;\t8\t6
+/// Measure replay_spaces_rest through the public text boundary; return a checksum of every byte.
+/// The fixed replay input is valid. Adapter failures are encoded as text.
+pub fn bench_replay_spaces_rest(mut b: std.perf.Bencher) -> u64 {
+    let checksum = 0u64
+    while b.step() {
+        let result = ricemath_linalg_small.replay_spaces_rest("solve_general", 2u64.black_box(), [1,2,3,2,4,6], 3, [6,12], [], 0, 3, 8, 6)
+        for i in 0..result.len() {
+            checksum = checksum.wrapping_add(result.byte(i).to_u64())
+        }
+    }
+    checksum
+}
+
+/// Measure native error display; return a checksum of every byte.
+/// This call cannot fail.
+pub fn bench_replay_errors(mut b: std.perf.Bencher) -> u64 {
+    let checksum = 0u64
+    while b.step() {
+        let rows = ricemath_linalg_small.replay_errors()
+        for result in rows {
+            for i in 0..result.len() {
+                checksum = checksum.wrapping_add(result.byte(i).to_u64())
+            }
+        }
+    }
+    checksum
+}

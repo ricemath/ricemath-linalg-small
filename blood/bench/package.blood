@@ -1,0 +1,5 @@
+Package {
+    name: "bench"
+    deps: [Dep { name: "ricemath_linalg_small" }]
+    caps: []
+}
