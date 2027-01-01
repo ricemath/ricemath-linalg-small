@@ -50,7 +50,7 @@ pub fn matrix_power(a: [i64], n: u64, power: i64, mut work: [Fraction], mut out:
     module_length("work", work.len() >= total, total, work.len())?
     module_length("out", out.len() >= size, size, out.len())?
     if power < 0 {
-        let spare = work[3 * size..work.len()].clone()
+        let spare = work[3 * size..work.len()].to_vec()
         let result: Result<(), Error> = try inverse(a, n, mut spare, mut work[0..size])
         for i in 0..spare.len() { work[3 * size + i] = spare[i] }
         result?
@@ -59,14 +59,14 @@ pub fn matrix_power(a: [i64], n: u64, power: i64, mut work: [Fraction], mut out:
     let e = signed_abs(signed_from(power)).low
     while e > 0 {
         if e & 1 == 1 {
-            let left = work[size..2 * size].clone()
-            let right = work[0..size].clone()
+            let left = work[size..2 * size].to_vec()
+            let right = work[0..size].to_vec()
             inverse_mul_ratio(left, right, n, mut work[2 * size..3 * size])?
             for i in 0..size { work[size + i] = work[2 * size + i] }
         }
         e >>= 1
         if e > 0 {
-            let base = work[0..size].clone()
+            let base = work[0..size].to_vec()
             inverse_mul_ratio(base, base, n, mut work[2 * size..3 * size])?
             for i in 0..size { work[i] = work[2 * size + i] }
         }
