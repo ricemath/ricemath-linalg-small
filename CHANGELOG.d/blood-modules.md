@@ -1,0 +1,1 @@
+- Add native Blood determinant, characteristic_polynomial, solve and adjugate with checked two-word arithmetic and native parity tests.
