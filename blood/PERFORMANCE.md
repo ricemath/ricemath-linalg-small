@@ -178,6 +178,10 @@ C and PHP declarations, the generated MEX gateway, bibliography, fixture hashes,
 source snapshots, notices, specs, guides, user text, joined parts and lint v1.
 Python lint, shell syntax and Cargo formatting also passed.
 The whole gate was not run, as required by this task.
+No optimization was made, so after-tag measurements and comparison against
+before are left for dependent work. No SIMD or mutation change was made.
+The user-page generator has no check mode and was not run; no public API or
+user-page source changed. Existing page and function-list checks passed.
 Line sampling remains blocked by kernel permissions. Hardware counters are
 unavailable in this environment. The benchmark gate uses no timing threshold.
 The library, fixture inputs, Petri net and reference cases are unchanged.
