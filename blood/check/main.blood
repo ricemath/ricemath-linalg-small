@@ -45,7 +45,7 @@ priv fn compare(table: str) -> u64 fails { std.Malformed, std.Overflow } {
 
 pub fn main() -> i32 {
     provide { std.sys.Host } {
-        let result = try {
+        let result: Option<u64> = try {
             let args = std.os.args()
             if args.len() != 1 { 0u64 } else {
                 let table = std.sys.Fs.read_text(args[0])?
@@ -53,7 +53,7 @@ pub fn main() -> i32 {
             }
         }
         match result {
-            .Ok(count) if count > 0 => {
+            .Some(count) if count > 0 => {
                 std.sys.Stdio.write_out("Compared ${count} lines\n") catch { _ => return 1 }
                 0
             },

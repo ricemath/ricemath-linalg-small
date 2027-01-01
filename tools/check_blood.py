@@ -1,0 +1,132 @@
+"""Check native Blood package rules and fresh test counts without running Blood."""
+
+import argparse
+import re
+import tempfile
+import tomllib
+from pathlib import Path
+
+FORBIDDEN = (
+    "exp exp2 expm1 ln log1p log2 log10 pow sin cos sin_cos tan asin acos atan atan2 "
+    "sinh cosh tanh cbrt hypot erf erfc"
+).split()
+
+
+def code(text: str) -> str:
+    """Remove line comments while preserving quoted strings and line positions."""
+    return re.sub(r'"(?:\\.|[^"\\])*"|//[^\n]*',
+                  lambda match: "" if match[0].startswith("//") else match[0], text)
+
+
+def tokens(text: str) -> str:
+    """Remove strings too when checking identifiers and calls."""
+    return re.sub(r'"(?:\\.|[^"\\])*"', '""', code(text))
+
+
+def validate(root: Path, version: str) -> list[str]:
+    """Return file-specific errors for native-only sources and fixed manifests."""
+    errors = []
+    workspace = root / "workspace.blood"
+    expected = 'Workspace { members: ["linalg_small", "check"], toolchain: "0.0.25" }'
+    if code(workspace.read_text()).strip() != expected:
+        errors.append(f"{workspace}: incorrect workspace members or compiler pin")
+    library = root / "linalg_small/package.blood"
+    expected = f'Package {{ name: "ricemath_linalg_small", version: "{version}", caps: [] }}'
+    if code(library.read_text()).strip() != expected:
+        errors.append(f"{library}: version, capabilities or dependencies differ")
+    check = root / "check/package.blood"
+    text = code(check.read_text())
+    for field in ('entry: "check.main"', 'deps: [Dep { name: "ricemath_linalg_small" }]',
+                  'caps: [.Env, .Fs, .Stdio]'):
+        if field not in text:
+            errors.append(f"{check}: missing {field}")
+    for path in sorted(root.rglob("*.blood")):
+        if ".blood" in path.relative_to(root).parts:
+            continue
+        source = tokens(path.read_text())
+        if re.search(r"\bextern\b", source):
+            errors.append(f"{path}: foreign declaration")
+        if path.name == "package.blood" and re.search(r"\bffi\s*:", source):
+            errors.append(f"{path}: ffi entry")
+        if "linalg_small" in path.relative_to(root).parts:
+            if not path.stem.endswith(("_tests", "_spec")) and path.stem != "tests" and re.search(r"\bstd\s*\.\s*sys\s*\.", source):
+                errors.append(f"{path}: system access")
+            if re.search(r"\b(?:" + "|".join(FORBIDDEN) + r")\s*\(", source):
+                errors.append(f"{path}: forbidden math call")
+    return errors
+
+
+def summary(text: str, count: int) -> bool:
+    """Accept only a fresh, positive and complete native test run."""
+    matches = re.findall(
+        r"picked=(\d+) executed=(\d+) passed=(\d+) failed=(\d+) skipped=(\d+) refused=(\d+)",
+        text,
+    )
+    return count > 0 and len(matches) == 1 and tuple(map(int, matches[0])) == (
+        count, count, count, 0, 0, 0,
+    )
+
+
+def self_test(root: Path, version: str) -> None:
+    """Given isolated invalid copies, reject every breach and accept comments."""
+    import shutil
+
+    mutations = [
+        ("workspace.blood", '"0.0.25"', '"0.0.24"'),
+        ("linalg_small/package.blood", 'version: "' + version + '"', 'version: "9.0.0"'),
+        ("linalg_small/package.blood", "caps: []", "caps: [.Fs]"),
+        ("linalg_small/package.blood", "caps: []", "deps: [], caps: []"),
+        ("linalg_small/package.blood", "caps: []", "test_deps: [], caps: []"),
+        ("check/package.blood", "Package {", "Package { ffi: []"),
+        ("linalg_small/determinant.blood", "namespace ricemath_linalg_small", "extern fn bad()"),
+        ("linalg_small/determinant.blood", "namespace ricemath_linalg_small", "std.sys.Fs.read()"),
+    ]
+    mutations.extend(("linalg_small/determinant.blood", "namespace ricemath_linalg_small", f"std.{name} (0)") for name in FORBIDDEN)
+    assert not validate(root, version)
+    with tempfile.TemporaryDirectory() as directory:
+        copy = Path(directory) / "blood"
+        shutil.copytree(root, copy, ignore=shutil.ignore_patterns(".blood"))
+        for name, before, after in mutations:
+            path = copy / name
+            original = path.read_text()
+            path.write_text(original.replace(before, after, 1))
+            assert any(str(path) in error for error in validate(copy, version)), name
+            path.write_text(original)
+        path = copy / "linalg_small/determinant.blood"
+        path.write_text(path.read_text() + '\n// extern fn ffi: std.sys.Fs exp(0)\n')
+        assert not validate(copy, version)
+    good = "picked=3 executed=3 passed=3 failed=0 skipped=0 refused=0"
+    assert summary(good, 3)
+    for bad in ("", "executed=0 cached=3", good + good, good.replace("executed=3", "executed=0"),
+                good.replace("passed=3", "passed=2"), good.replace("failed=0", "failed=1"),
+                good.replace("skipped=0", "skipped=1"), good.replace("refused=0", "refused=1")):
+        assert not summary(bad, 3)
+    assert not summary(good, 0)
+    print("Blood package and summary self-test: ok")
+
+
+def main() -> int:
+    """Check the source tree, a captured test summary, or isolated mutations."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, default=Path("blood"))
+    parser.add_argument("--summary", type=Path)
+    parser.add_argument("--self-test", action="store_true")
+    args = parser.parse_args()
+    version = tomllib.loads(Path("Cargo.toml").read_text())["package"]["version"]
+    errors = validate(args.root, version)
+    if args.summary:
+        count = sum(len(re.findall(r'^\s*test "', code(path.read_text()), re.MULTILINE))
+                    for path in args.root.rglob("*.blood") if ".blood" not in path.parts)
+        if not summary(args.summary.read_text(), count):
+            errors.append(f"{args.summary}: expected {count} fresh executed tests")
+    for error in errors:
+        print(error)
+    if errors:
+        return 1
+    if args.self_test:
+        self_test(args.root, version)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -22,7 +22,11 @@ fn error_name(error: Error) -> &'static str {
 }
 
 fn list<T: core::fmt::Display>(values: &[T]) -> String {
-    values.iter().map(ToString::to_string).collect::<Vec<_>>().join(",")
+    values
+        .iter()
+        .map(ToString::to_string)
+        .collect::<Vec<_>>()
+        .join(",")
 }
 
 fn row(input: &str) -> Result<String, Box<dyn std::error::Error>> {
@@ -32,7 +36,11 @@ fn row(input: &str) -> Result<String, Box<dyn std::error::Error>> {
     };
     let n = dimension.parse::<usize>()?;
     let parse = |s: &str| -> Result<Vec<i64>, core::num::ParseIntError> {
-        if s.is_empty() { Ok(Vec::new()) } else { s.split(',').map(str::parse).collect() }
+        if s.is_empty() {
+            Ok(Vec::new())
+        } else {
+            s.split(',').map(str::parse).collect()
+        }
     };
     let a = parse(matrix)?;
     let b = parse(rhs)?;
@@ -40,11 +48,11 @@ fn row(input: &str) -> Result<String, Box<dyn std::error::Error>> {
     let mut out = vec![0; out_len.parse()?];
     let result = match *name {
         "determinant" => determinant(&a, n, &mut work).map(|v| v.to_string()),
-        "characteristic_polynomial" => characteristic_polynomial(&a, n, &mut work, &mut out)
-            .map(|()| list(&out)),
+        "characteristic_polynomial" => {
+            characteristic_polynomial(&a, n, &mut work, &mut out).map(|()| list(&out))
+        }
         "adjugate" => adjugate(&a, n, &mut work, &mut out).map(|()| list(&out)),
-        "solve" => solve(&a, n, &b, &mut work, &mut out)
-            .map(|v| format!("{v};{}", list(&out))),
+        "solve" => solve(&a, n, &b, &mut work, &mut out).map(|v| format!("{v};{}", list(&out))),
         _ => return Err("unknown embedded function".into()),
     };
     Ok(result.unwrap_or_else(|e| error_name(e).to_owned()))
@@ -56,10 +64,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         writeln!(output, "{input}\t{}", row(input)?)?;
     }
     for error in [
-        Error::InvalidInput { name: "a", reason: "invalid" },
-        Error::Length { name: "a", expected: 4, found: 3 },
-        Error::Overflow { function: "determinant" },
-        Error::Singular, Error::RankDeficient, Error::Write,
+        Error::InvalidInput {
+            name: "a",
+            reason: "invalid",
+        },
+        Error::Length {
+            name: "a",
+            expected: 4,
+            found: 3,
+        },
+        Error::Overflow {
+            function: "determinant",
+        },
+        Error::Singular,
+        Error::RankDeficient,
+        Error::Write,
     ] {
         writeln!(output, "error\t{}\t{error}", error_name(error))?;
     }
