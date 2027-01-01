@@ -52,9 +52,9 @@ fn library_has_only_native_blood_and_private_arithmetic() {
                 assert!(!line.contains(forbidden), "{}: {line}", path.display());
             }
             for name in [
-                "exp", "exp2", "expm1", "ln", "log1p", "log2", "log10", "pow", "sin",
-                "cos", "sin_cos", "tan", "asin", "acos", "atan", "atan2", "sinh", "cosh",
-                "tanh", "cbrt", "hypot", "erf", "erfc",
+                "exp", "exp2", "expm1", "ln", "log1p", "log2", "log10", "pow", "sin", "cos",
+                "sin_cos", "tan", "asin", "acos", "atan", "atan2", "sinh", "cosh", "tanh", "cbrt",
+                "hypot", "erf", "erfc",
             ] {
                 assert!(!line.contains(&format!(".{name}(")), "{line}");
             }
