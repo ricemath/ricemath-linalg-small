@@ -61,3 +61,32 @@ test "spaces zero matrix full rank extrema and reduction overflow" {
         assert(spaces_test_call(name, [1, top, 0, 0, 0, 1, top, 0, 0, 0, 1, top], 3, 4, 12, 16) == .Err(Error.Overflow { function: "rref" }))
     }
 }
+
+test "spaces integer LCM and signed scaling overflow boundaries" {
+    let top: i64 = 9223372036854775807
+    let work = [fraction_zero(); 12]
+    let out = [word_zero(); 4]
+    let rat = [fraction_zero(); 4]
+    let signed_lcm = [top, 0, 0, 1, 0, top - 2, 0, 1, 0, 0, 3, 1]
+    assert((try nullspace(signed_lcm, 3, 4, mut work, mut rat)) == .Ok(1))
+    assert((try nullspace_integer(signed_lcm, 3, 4, mut work, mut out)) == .Err(Error.Overflow { function: "spaces" }))
+    let unsigned_lcm = [top, 0, 0, 1, 0, top - 2, 0, 1, 0, 0, 11, 1]
+    assert((try nullspace(unsigned_lcm, 3, 4, mut work, mut rat)) == .Ok(1))
+    assert((try nullspace_integer(unsigned_lcm, 3, 4, mut work, mut out)) == .Err(Error.Overflow { function: "spaces" }))
+    let scale = [2i64, 0, 0, top, 0, top, 0, 1, 0, 0, top - 2, 1]
+    assert((try nullspace(scale, 3, 4, mut work, mut rat)) == .Ok(1))
+    assert((try nullspace_integer(scale, 3, 4, mut work, mut out)) == .Err(Error.Overflow { function: "spaces" }))
+    // A two-denominator LCM crosses the low word and still fits in signed 128 bits.
+    let good = [top, 0, 1, 0, top - 2, 1]
+    assert((try nullspace_integer(good, 2, 3, mut work, mut out)) == .Ok(1))
+    assert(out[0] == signed_from(-(top - 2)) && out[1] == signed_from(-top))
+    assert(out[2] == (signed_mul(signed_from(top), signed_from(top - 2)) ?? word_zero()))
+}
+
+test "spaces null entry pivot order and checked negation" {
+    let m = [fraction_one(), fraction_int(signed_limit())]
+    assert(spaces_pivot_col(m, 2) == .Some(0))
+    assert(spaces_pivot_row(m, 2, 2, 1, 1) == .None)
+    assert((try spaces_null_entry(m, 2, 2, 1, 1, 0)) == .Err(Error.Overflow { function: "spaces" }))
+    assert((try spaces_null_entry(m, 2, 2, 1, 1, 1)) == .Ok(fraction_one()))
+}
