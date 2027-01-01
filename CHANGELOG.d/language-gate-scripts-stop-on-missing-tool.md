@@ -1,0 +1,2 @@
+- Kotlin, PHP, Swift and Visual Basic gates now fail with `MISSING TOOL` when their compiler or runtime is absent.
+- Added a gate check that verifies each missing-tool failure with an isolated `PATH`.
