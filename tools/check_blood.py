@@ -369,9 +369,9 @@ def page_self_test(root: Path) -> None:
             page.write_text(original.replace(before, after, 1))
             assert any("code or manifest" in e for e in page_errors(copy, sources))
         page.write_text(original)
-        output = re.search(r"^```text\n(.*?)^```$", original, re.MULTILINE | re.DOTALL)[
-            1
-        ]
+        match = re.search(r"^```text\n(.*?)^```$", original, re.MULTILINE | re.DOTALL)
+        assert match is not None
+        output = match[1]
         assert not page_errors(copy, sources, output)
         assert any(
             "output differs" in e
