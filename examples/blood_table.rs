@@ -12,6 +12,7 @@ use ricemath_linalg_small::inverse::{
 };
 use ricemath_linalg_small::polynomial::characteristic_polynomial;
 use ricemath_linalg_small::solve::{adjugate, solve};
+use ricemath_linalg_small::spaces::{column_space, nullspace, nullspace_integer, row_space};
 use std::io::{self, Write as _};
 
 mod blood_table {
@@ -46,11 +47,55 @@ fn fractions(values: &[Fraction]) -> String {
         .join(",")
 }
 
+fn spaces_row(fields: &[&str]) -> Result<String, Box<dyn core::error::Error>> {
+    let [name, rows, matrix, cols, w, o] = fields else {
+        return Err("invalid spaces input".into());
+    };
+    let n = rows.parse()?;
+    let a = matrix
+        .split(',')
+        .filter(|v| !v.is_empty())
+        .map(str::parse)
+        .collect::<Result<Vec<i64>, _>>()?;
+    let columns = cols.parse()?;
+    let mut fw = vec![Fraction::ZERO; w.parse()?];
+    let mut fo = vec![Fraction::ZERO; o.parse()?];
+    let result = match *name {
+        "nullspace" => {
+            nullspace(&a, n, columns, &mut fw, &mut fo).map(|v| format!("{v};{}", fractions(&fo)))
+        }
+        "nullspace_integer" => {
+            let mut out = vec![0; fo.len()];
+            nullspace_integer(&a, n, columns, &mut fw, &mut out)
+                .map(|v| format!("{v};{}", list(&out)))
+        }
+        "column_space" => {
+            let mut out = vec![0; fo.len()];
+            column_space(&a, n, columns, &mut fw, &mut out).map(|v| format!("{v};{}", list(&out)))
+        }
+        "row_space" => {
+            row_space(&a, n, columns, &mut fw, &mut fo).map(|v| format!("{v};{}", fractions(&fo)))
+        }
+        _ => return Err("unknown spaces function".into()),
+    };
+    Ok(result.unwrap_or_else(|e| error_name(e).to_owned()))
+}
+
 fn row(input: &str) -> Result<String, Box<dyn core::error::Error>> {
     let fields: Vec<_> = input.split('\t').collect();
     let [name, dimension, matrix, rhs, work_len, out_len] = fields.as_slice() else {
         return Err("invalid embedded input".into());
     };
+    if [
+        "nullspace",
+        "nullspace_integer",
+        "column_space",
+        "row_space",
+    ]
+    .contains(name)
+    {
+        return spaces_row(&fields);
+    }
     let n = dimension.parse::<usize>()?;
     let parse = |s: &str| -> Result<Vec<i64>, core::num::ParseIntError> {
         if s.is_empty() {
@@ -105,17 +150,7 @@ fn row(input: &str) -> Result<String, Box<dyn core::error::Error>> {
             is_positive_definite_exact(&a, n, &mut fw).map(|v| v.to_string())
         }
         "rank" => rank(&a, n, rhs.parse()?, &mut work).map(|v| v.to_string()),
-        "rref" => {
-            let mut fractions = vec![Fraction::ZERO; out.len()];
-            rref(&a, n, rhs.parse()?, &mut fractions).map(|v| {
-                let entries = fractions
-                    .iter()
-                    .map(|x| format!("{}/{}", x.numer(), x.denom()))
-                    .collect::<Vec<_>>()
-                    .join(",");
-                format!("{v};{entries}")
-            })
-        }
+        "rref" => rref(&a, n, rhs.parse()?, &mut fo).map(|v| format!("{v};{}", fractions(&fo))),
         "determinant" => determinant(&a, n, &mut work).map(|v| v.to_string()),
         "characteristic_polynomial" => {
             characteristic_polynomial(&a, n, &mut work, &mut out).map(|()| list(&out))
@@ -132,6 +167,7 @@ fn main() -> Result<(), Box<dyn core::error::Error>> {
     for input in blood_table::INPUTS
         .iter()
         .chain(blood_table::INVERSE_INPUTS)
+        .chain(blood_table::SPACES_INPUTS)
     {
         writeln!(output, "{input}\t{}", row(input)?)?;
     }

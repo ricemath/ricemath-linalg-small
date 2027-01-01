@@ -1,0 +1,111 @@
+namespace ricemath_linalg_small
+
+// Given the Rust hand cases, all four bases retain exact entries and untouched tails.
+test "spaces first four normal cases and rational scaling" {
+    let work = [fraction_zero(); 7]
+    let out = [fraction_int(signed_from(7)); 7]
+    let whole = [signed_from(7); 7]
+    let cols = [7i64; 7]
+    let a = [1i64, 2, 3, 2, 4, 6]
+    assert((try nullspace(a, 2, 3, mut work, mut out)) == .Ok(2))
+    let expected = [-2i64, 1, 0, -3, 0, 1]
+    for i in 0..6 { assert(out[i] == fraction_int(signed_from(expected[i]))) }
+    assert(out[6] == fraction_int(signed_from(7)))
+    assert((try nullspace_integer(a, 2, 3, mut work, mut whole)) == .Ok(2))
+    for i in 0..6 { assert(whole[i] == signed_from(expected[i])) }
+    assert(whole[6] == signed_from(7))
+    assert((try nullspace_integer([3, 2], 1, 2, mut work, mut whole)) == .Ok(1))
+    assert(whole[0] == signed_from(-2) && whole[1] == signed_from(3))
+    assert((try nullspace_integer([2, 3, 4, 6, 1, 1], 3, 2, mut work, mut whole)) == .Ok(0))
+    assert((try column_space([0, 1, 2, 0, 2, 4], 2, 3, mut work, mut cols)) == .Ok(1))
+    assert(cols[0] == 1 && cols[1] == 2 && cols[2] == 7)
+    assert((try row_space([0, 1, 2, 0, 2, 4], 2, 3, mut work, mut out)) == .Ok(1))
+    assert(out[0] == fraction_zero() && out[1] == fraction_one() && out[2] == fraction_int(signed_from(2)))
+    assert((try nullspace([3, 2], 1, 2, mut work, mut out)) == .Ok(1))
+    assert(out[0] == Fraction { num: signed_from(-2), den: signed_from(3) })
+}
+
+// One dispatcher applies identical validation cases to every public declaration.
+priv fn spaces_test_call(name: u64, a: [i64], r: u64, c: u64, w: u64, o: u64) -> Result<u64, Error> {
+    let work = [fraction_int(signed_from(7)); 16]
+    let out = [fraction_int(signed_from(7)); 16]
+    let words = [signed_from(7); 16]
+    let ints = [7i64; 16]
+    if name == 0 { try nullspace(a, r, c, mut work[0..w], mut out[0..o]) }
+    else if name == 1 { try nullspace_integer(a, r, c, mut work[0..w], mut words[0..o]) }
+    else if name == 2 { try column_space(a, r, c, mut work[0..w], mut ints[0..o]) }
+    else { try row_space(a, r, c, mut work[0..w], mut out[0..o]) }
+}
+
+test "spaces every public validation case and check order" {
+    for name in 0u64..4u64 {
+        assert(spaces_test_call(name, [], 0, 3, 0, 0) == .Err(Error.InvalidInput { name: "a", reason: "must not be empty" }))
+        assert(spaces_test_call(name, [], 3, 0, 0, 0) == .Err(Error.InvalidInput { name: "a", reason: "must not be empty" }))
+        assert(spaces_test_call(name, [], 0, 18446744073709551615, 0, 0) == .Err(Error.InvalidInput { name: "a", reason: "must not be empty" }))
+        assert(spaces_test_call(name, [], 18446744073709551615, 2, 0, 0) == .Err(Error.Overflow { function: "spaces" }))
+        assert(spaces_test_call(name, [1, 2], 1, 3, 0, 0) == .Err(Error.Length { name: "a", expected: 3, found: 2 }))
+        assert(spaces_test_call(name, [1, 2, 3, 4], 1, 3, 0, 0) == .Err(Error.Length { name: "a", expected: 3, found: 4 }))
+        assert(spaces_test_call(name, [1, 2, 3], 1, 3, 2, 0) == .Err(Error.Length { name: "work", expected: 3, found: 2 }))
+        let need: u64 = if name < 2 { 6 } else if name == 2 { 1 } else { 3 }
+        assert(spaces_test_call(name, [1, 2, 3], 1, 3, 3, 0) == .Err(Error.Length { name: "out", expected: need, found: 0 }))
+    }
+}
+
+test "spaces zero matrix full rank extrema and reduction overflow" {
+    for name in 0u64..4u64 {
+        assert(spaces_test_call(name, [0, 0, 0, 0, 0, 0], 2, 3, 6, 9) == .Ok(if name < 2 { 3 } else { 0 }))
+        assert(spaces_test_call(name, [1, 0, 0, 1], 2, 2, 4, 4) == .Ok(if name < 2 { 0 } else { 2 }))
+        let bottom: i64 = -9223372036854775807 - 1
+        assert(spaces_test_call(name, [bottom, 9223372036854775807], 1, 2, 2, 2) == .Ok(1))
+        let top: i64 = 9223372036854775807
+        assert(spaces_test_call(name, [1, top, 0, 0, 0, 1, top, 0, 0, 0, 1, top], 3, 4, 12, 16) == .Err(Error.Overflow { function: "rref" }))
+    }
+}
+
+test "spaces integer LCM and signed scaling overflow boundaries" {
+    let top: i64 = 9223372036854775807
+    let work = [fraction_zero(); 12]
+    let out = [word_zero(); 4]
+    let rat = [fraction_zero(); 4]
+    let signed_lcm = [top, 0, 0, 1, 0, top - 2, 0, 1, 0, 0, 3, 1]
+    assert((try nullspace(signed_lcm, 3, 4, mut work, mut rat)) == .Ok(1))
+    assert((try nullspace_integer(signed_lcm, 3, 4, mut work, mut out)) == .Err(Error.Overflow { function: "spaces" }))
+    let unsigned_lcm = [top, 0, 0, 1, 0, top - 2, 0, 1, 0, 0, 11, 1]
+    assert((try nullspace(unsigned_lcm, 3, 4, mut work, mut rat)) == .Ok(1))
+    assert((try nullspace_integer(unsigned_lcm, 3, 4, mut work, mut out)) == .Err(Error.Overflow { function: "spaces" }))
+    let scale = [2i64, 0, 0, top, 0, top, 0, 1, 0, 0, top - 2, 1]
+    assert((try nullspace(scale, 3, 4, mut work, mut rat)) == .Ok(1))
+    assert((try nullspace_integer(scale, 3, 4, mut work, mut out)) == .Err(Error.Overflow { function: "spaces" }))
+    // A two-denominator LCM crosses the low word and still fits in signed 128 bits.
+    let good = [top, 0, 1, 0, top - 2, 1]
+    assert((try nullspace_integer(good, 2, 3, mut work, mut out)) == .Ok(1))
+    assert(out[0] == signed_from(-(top - 2)) && out[1] == signed_from(-top))
+    assert(out[2] == (signed_mul(signed_from(top), signed_from(top - 2)) ?? word_zero()))
+}
+
+test "spaces null entry pivot order and checked negation" {
+    let m = [fraction_one(), fraction_int(signed_limit())]
+    assert(spaces_pivot_col(m, 2) == .Some(0))
+    assert(spaces_pivot_row(m, 2, 2, 1, 1) == .None)
+    assert((try spaces_null_entry(m, 2, 2, 1, 1, 0)) == .Err(Error.Overflow { function: "spaces" }))
+    assert((try spaces_null_entry(m, 2, 2, 1, 1, 1)) == .Ok(fraction_one()))
+}
+
+test "spaces length errors preserve output and reduce work only after input checks" {
+    let sentinel = fraction_int(signed_from(7))
+    let work = [sentinel; 6]
+    let out = [sentinel; 6]
+    let words = [signed_from(7); 6]
+    let ints = [7i64; 6]
+    assert((try nullspace([1, 2], 1, 3, mut work, mut out)) == .Err(Error.Length { name: "a", expected: 3, found: 2 }))
+    for i in 0..6 { assert(work[i] == sentinel && out[i] == sentinel) }
+    let a = [1i64, 2, 3]
+    assert((try nullspace(a, 1, 3, mut work, mut out[0..3])) == .Err(Error.Length { name: "out", expected: 6, found: 3 }))
+    assert(work[0] == fraction_one() && work[1] == fraction_int(signed_from(2)))
+    assert((try nullspace_integer(a, 1, 3, mut work, mut words[0..3])) == .Err(Error.Length { name: "out", expected: 6, found: 3 }))
+    assert((try column_space(a, 1, 3, mut work, mut ints[0..0])) == .Err(Error.Length { name: "out", expected: 1, found: 0 }))
+    assert((try row_space(a, 1, 3, mut work, mut out[0..2])) == .Err(Error.Length { name: "out", expected: 3, found: 2 }))
+    for i in 0..6 {
+        assert(out[i] == sentinel && words[i] == signed_from(7) && ints[i] == 7)
+    }
+}
