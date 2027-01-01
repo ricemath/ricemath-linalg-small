@@ -1,18 +1,18 @@
 namespace ricemath_linalg_small
 
 priv fn module_size_mul(a: u64, b: u64, function: str) -> u64 fails { Error } {
-    if b != 0 && a > 18446744073709551615 / b { fail .Overflow { function } }
+    if b != 0 && a > 18446744073709551615 / b { fail .Overflow { function: function.clone() } }
     a * b
 }
 priv fn module_size_add(a: u64, b: u64, function: str) -> u64 fails { Error } {
-    if a > 18446744073709551615 - b { fail .Overflow { function } }
+    if a > 18446744073709551615 - b { fail .Overflow { function: function.clone() } }
     a + b
 }
 priv fn module_length(name: str, good: bool, expected: u64, found: u64) fails { Error } {
-    if !good { fail .Length { name, expected, found } }
+    if !good { fail .Length { name: name.clone(), expected, found } }
 }
 priv fn module_value(value: Option<Word>, function: str) -> Word fails { Error } {
-    let .Some(v) = value else { fail .Overflow { function } }
+    let .Some(v) = value else { fail .Overflow { function: function.clone() } }
     v
 }
 

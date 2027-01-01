@@ -30,3 +30,28 @@ test "adjugate normal singular singleton and empty" {
     assert(out[0] == word_one())
     assert(adj_result([], 0, mut work, mut out) == .Ok(()))
 }
+
+test "solve and adjugate ordered checks" {
+    let work = [word_zero(); 6]
+    let out = [signed_from(7); 4]
+    let empty: [Word; 0] = []
+    assert(solve_result([], 2, [], mut work, mut out) == .Err(Error.Length { name: "a", expected: 4, found: 0 }))
+    assert(solve_result([1, 0, 0, 1], 2, [], mut empty, mut out) == .Err(Error.Length { name: "b", expected: 2, found: 0 }))
+    assert(solve_result([1, 0, 0, 1], 2, [1, 1], mut empty, mut out) == .Err(Error.Length { name: "work", expected: 6, found: 0 }))
+    assert(solve_result([1, 0, 0, 1], 2, [1, 1], mut work, mut empty) == .Err(Error.Length { name: "out", expected: 2, found: 0 }))
+    assert(solve_result([], 18446744073709551615, [], mut work, mut out) == .Err(Error.Overflow { function: "solve" }))
+    assert(adj_result([], 2, mut empty, mut out) == .Err(Error.Length { name: "a", expected: 4, found: 0 }))
+    assert(adj_result([1, 2, 3, 4], 2, mut empty, mut out) == .Err(Error.Length { name: "work", expected: 4, found: 0 }))
+    assert(adj_result([1, 2, 3, 4], 2, mut work, mut empty) == .Err(Error.Length { name: "out", expected: 4, found: 0 }))
+    assert(adj_result([], 18446744073709551615, mut work, mut out) == .Err(Error.Overflow { function: "adjugate" }))
+    assert(out == [signed_from(7); 4])
+}
+
+test "solve row swap and zero right side" {
+    let work = [word_zero(); 6]
+    let out = [word_zero(); 2]
+    assert(solve_result([0, 2, 3, 4], 2, [2, 7], mut work, mut out) == .Ok(word_one()))
+    assert(out == [word_one(), word_one()])
+    assert(solve_result([-2], 1, [0], mut work, mut out) == .Ok(word_one()))
+    assert(out[0] == word_zero())
+}
