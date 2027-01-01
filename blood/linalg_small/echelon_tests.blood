@@ -1,0 +1,97 @@
+namespace ricemath_linalg_small
+
+priv fn rank_result(a: [i64], rows: u64, columns: u64, mut work: [Word]) -> Result<u64, Error> {
+    try rank(a, rows, columns, mut work)
+}
+priv fn rref_result(a: [i64], rows: u64, columns: u64, mut out: [Fraction]) -> Result<u64, Error> {
+    try rref(a, rows, columns, mut out)
+}
+
+test "echelon normal rectangular skipped column swap and untouched tails" {
+    let work = [signed_from(7); 7]
+    let out = [fraction_int(signed_from(7)); 7]
+    assert(rank_result([0, 2, 4, 0, 3, 6], 2, 3, mut work) == .Ok(1))
+    assert(work[6] == signed_from(7))
+    assert(rref_result([0, 2, 4, 0, 3, 6], 2, 3, mut out) == .Ok(1))
+    assert(out[0] == fraction_zero() && out[1] == fraction_one())
+    assert(out[2] == fraction_int(signed_from(2)))
+    assert(out[3] == fraction_zero() && out[4] == fraction_zero() && out[5] == fraction_zero())
+    assert(out[6] == fraction_int(signed_from(7)))
+    assert(rank_result([0, 1, 1, 0], 2, 2, mut work) == .Ok(2))
+    assert(rref_result([0, 1, 1, 0], 2, 2, mut out) == .Ok(2))
+    assert(out[0] == fraction_one() && out[1] == fraction_zero())
+    assert(out[2] == fraction_zero() && out[3] == fraction_one())
+    assert(rref_result([2, 0, 1, 0, 0, 0], 2, 3, mut out) == .Ok(1))
+    assert(out[2] == Fraction { num: word_one(), den: signed_from(2) })
+    assert(rref_result([2, 2, 2, 2, 2, 2], 2, 3, mut out) == .Ok(1))
+    assert(out[6] == fraction_int(signed_from(7)))
+}
+
+test "echelon length errors check order and output preservation" {
+    let work = [signed_from(7); 6]
+    let out = [fraction_int(signed_from(7)); 7]
+    assert(rank_result([1, 1, 1, 1, 1], 2, 3, mut work) == .Err(Error.Length { name: "a", expected: 6, found: 5 }))
+    assert(rank_result([1, 1, 1, 1, 1, 1], 2, 3, mut work[0..5]) == .Err(Error.Length { name: "work", expected: 6, found: 5 }))
+    assert(rref_result([1, 1, 1, 1, 1, 1, 1], 2, 3, mut out) == .Err(Error.Length { name: "a", expected: 6, found: 7 }))
+    assert(rref_result([1, 1, 1, 1, 1, 1], 2, 3, mut out[0..5]) == .Err(Error.Length { name: "out", expected: 6, found: 5 }))
+    for i in 0..7 { assert(out[i] == fraction_int(signed_from(7))) }
+    for i in 0..6 { assert(work[i] == signed_from(7)) }
+    let empty: [Word; 0] = []
+    let empty_out: [Fraction; 0] = []
+    assert(rank_result([], 2, 3, mut empty) == .Err(Error.Length { name: "a", expected: 6, found: 0 }))
+    assert(rref_result([], 2, 3, mut empty_out) == .Err(Error.Length { name: "a", expected: 6, found: 0 }))
+    assert(rank_result([], 18446744073709551615, 2, mut empty) == .Err(Error.Overflow { function: "rank" }))
+    assert(rref_result([], 18446744073709551615, 2, mut empty_out) == .Err(Error.Overflow { function: "rref" }))
+}
+
+test "echelon empty shapes include maximum dimension" {
+    let work: [Word; 0] = []
+    let out: [Fraction; 0] = []
+    let rows = [0u64, 0, 4, 18446744073709551615, 0]
+    let columns = [0u64, 3, 0, 0, 18446744073709551615]
+    for i in 0..5 {
+        assert(rank_result([], rows[i], columns[i], mut work) == .Ok(0))
+        assert(rref_result([], rows[i], columns[i], mut out) == .Ok(0))
+    }
+}
+
+test "echelon integer extremes and arithmetic overflow" {
+    let top: i64 = 9223372036854775807
+    let bottom: i64 = -9223372036854775807 - 1
+    let work = [word_zero(); 16]
+    let out = [fraction_zero(); 16]
+    assert(rank_result([bottom, top], 1, 2, mut work) == .Ok(1))
+    assert(rref_result([bottom, top], 1, 2, mut out) == .Ok(1))
+    assert(out[1] == Fraction { num: signed_from(-top), den: signed_abs(signed_from(bottom)) })
+    let a = [top, 1, 2, 3, 1, top - 1, 5, 7, 2, 3, top - 2, 11, 4, 6, 8, top - 3]
+    assert(rank_result(a, 4, 4, mut work) == .Err(Error.Overflow { function: "rank" }))
+    assert(rref_result(a, 4, 4, mut out) == .Err(Error.Overflow { function: "rref" }))
+    let rectangular = [1i64, top, 0, 0, 0, 1, top, 0, 0, 0, 1, top]
+    assert(rref_result(rectangular, 3, 4, mut out) == .Err(Error.Overflow { function: "rref" }))
+    // The Rust extreme grid accepts either a result or a checked overflow.
+    for n in 1u64..5u64 {
+        let a = [0i64; 16]
+        for i in 0..n * n { a[i] = if i % 3 == 0 { bottom } else { top } }
+        match rank_result(a[0..n * n], n, n, mut work) {
+            .Ok(v) => assert(v <= n), .Err(e) => assert(e == Error.Overflow { function: "rank" }),
+        }
+        match rref_result(a[0..n * n], n, n, mut out) {
+            .Ok(v) => assert(v <= n), .Err(e) => assert(e == Error.Overflow { function: "rref" }),
+        }
+    }
+}
+
+test "echelon row reduction retries overflow with wide fraction step" {
+    let max = word_sub(signed_limit(), word_one()).0
+    let large = fraction_int(max)
+    let m = [fraction_one(), fraction_int(signed_from(2)), large, large]
+    let checked: Result<Fraction, Error> = try fraction_product(large, m[1], false)
+    assert(checked == .Err(Error.Overflow { function: "rref" }))
+    reduce_row(mut m, 1, 0, 2, 0)?
+    assert(m[2] == fraction_zero())
+    assert(m[3] == fraction_int(word_sub(word_zero(), max).0))
+    // Failure of both paths keeps the same Rust error.
+    let m = [fraction_one(), fraction_one(), fraction_one(), fraction_int(signed_limit())]
+    let result: Result<(), Error> = try reduce_row(mut m, 1, 0, 2, 0)
+    assert(result == .Err(Error.Overflow { function: "rref" }))
+}

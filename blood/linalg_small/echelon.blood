@@ -1,0 +1,100 @@
+namespace ricemath_linalg_small
+
+/// Exact rectangular rank by fraction-free elimination in Rust operation order.
+/// Fails with Length for a or work, or Overflow for shape or signed intermediates.
+/// Empty shapes give zero. Example: [0, 2, 4, 0, 3, 6], 2, 3 gives 1.
+pub fn rank(a: [i64], rows: u64, columns: u64, mut work: [Word]) -> u64 fails { Error } {
+    let size = module_size_mul(rows, columns, "rank")?
+    module_length("a", a.len() == size, size, a.len())?
+    module_length("work", work.len() >= size, size, work.len())?
+    if size == 0 { return 0 }
+    for i in 0..size { work[i] = signed_from(a[i]) }
+    let pivots: u64 = 0
+    let previous = word_one()
+    for c in 0..columns {
+        let found = pivots
+        while found < rows && work[found * columns + c] == word_zero() { found += 1 }
+        if found == rows { continue }
+        if found > pivots {
+            for j in 0..columns {
+                let temp = work[pivots * columns + j]
+                work[pivots * columns + j] = work[found * columns + j]
+                work[found * columns + j] = temp
+            }
+        }
+        let pivot = work[pivots * columns + c]
+        for row in pivots + 1..rows {
+            let factor = work[row * columns + c]
+            for j in c + 1..columns {
+                work[row * columns + j] = module_value(step(work[row * columns + j], pivot, factor, work[pivots * columns + j], previous), "rank")?
+            }
+            work[row * columns + c] = word_zero()
+        }
+        previous = pivot
+        pivots += 1
+        if pivots == rows { break }
+    }
+    pivots
+}
+
+/// Reduced rational echelon form; returns rank and writes only the matrix prefix.
+/// Fails with Length for a or out, or Overflow for shape or rational intermediates.
+/// Length and shape errors leave out unchanged. Example: [2, 1], 1, 2 gives [1, 1/2].
+pub fn rref(a: [i64], rows: u64, columns: u64, mut out: [Fraction]) -> u64 fails { Error } {
+    let size = module_size_mul(rows, columns, "rref")?
+    module_length("a", a.len() == size, size, a.len())?
+    module_length("out", out.len() >= size, size, out.len())?
+    if size == 0 { return 0 }
+    for i in 0..size { out[i] = fraction_int(signed_from(a[i])) }
+    reduce_in_place(mut out[0..size], rows, columns)?
+}
+
+// Pivot normalization precedes elimination of head rows, then remaining tail rows.
+priv fn reduce_in_place(mut m: [Fraction], rows: u64, columns: u64) -> u64 fails { Error } {
+    let pivots: u64 = 0
+    for c in 0..columns {
+        let found = pivots
+        while found < rows && fraction_is_zero(m[found * columns + c]) { found += 1 }
+        if found == rows { continue }
+        if found > pivots {
+            for j in 0..columns {
+                let temp = m[pivots * columns + j]
+                m[pivots * columns + j] = m[found * columns + j]
+                m[found * columns + j] = temp
+            }
+        }
+        let pivot = m[pivots * columns + c]
+        for j in c..columns { m[pivots * columns + j] = fraction_product(m[pivots * columns + j], pivot, true)? }
+        for row in 0..rows {
+            if row == pivots { continue }
+            reduce_row(mut m, row, pivots, columns, c)?
+        }
+        pivots += 1
+        if pivots == rows { break }
+    }
+    pivots
+}
+
+priv fn echelon_difference(x: Fraction, factor: Fraction, p: Fraction) -> Fraction fails { Error } {
+    let value = fraction_product(factor, p, false)?
+    fraction_difference(x, value)?
+}
+
+// Keep the same fallback boundary as Rust: retry both checked operations together.
+priv fn reduce_row(mut m: [Fraction], row: u64, pivot: u64, columns: u64, c: u64) fails { Error } {
+    let factor = m[row * columns + c]
+    if !fraction_is_zero(factor) {
+        for j in c + 1..columns {
+            let x = m[row * columns + j]
+            let p = m[pivot * columns + j]
+            m[row * columns + j] = match try echelon_difference(x, factor, p) {
+                .Ok(value) => value,
+                .Err(_) => {
+                    let .Some(value) = fraction_step(x, factor, p) else { fail .Overflow { function: "rref" } }
+                    value
+                },
+            }
+        }
+        m[row * columns + c] = fraction_zero()
+    }
+}
