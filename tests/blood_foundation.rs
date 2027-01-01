@@ -15,9 +15,9 @@ fn workspace_manifests() {
         eprintln!("Blood repository sources are absent");
         return;
     }
-    // Given the workspace, when read, then its two members and capability limits match the port.
+    // Given the workspace, when read, then its three members and capability limits match the port.
     let workspace = read("blood/workspace.blood");
-    assert!(workspace.contains("members: [\"linalg_small\", \"check\"]"));
+    assert!(workspace.contains("members: [\"linalg_small\", \"check\", \"example\"]"));
     assert!(workspace.contains("toolchain: \"0.0.25\""));
     let package = read("blood/linalg_small/package.blood");
     assert_eq!(

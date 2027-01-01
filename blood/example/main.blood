@@ -1,0 +1,16 @@
+namespace example
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let a: [i64; 4] = [3, 8, 4, 6]
+        let det = ricemath_linalg_small.replay_value("determinant", 2, a, [], 4, 0)
+        let solution = ricemath_linalg_small.replay_value("solve", 2, a, [-14, 3], 6, 2)
+        let rank = ricemath_linalg_small.replay_echelon("rank", 2, a, 2, 4, 0)
+        let message = match try ricemath_linalg_small.is_symmetric([1, 2, 3], 2) {
+            .Ok(value) => "symmetric: ${value}",
+            .Err(error) => "error: ${error}",
+        }
+        std.sys.Stdio.write_out("determinant: ${det}\nsolution (denominator;numerators): ${solution}\nrank: ${rank}\n${message}\n") catch { _ => { return 1 } }
+        0
+    }
+}
