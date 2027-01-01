@@ -85,9 +85,16 @@ fn row(input: &str) -> Result<String, Box<dyn core::error::Error>> {
             transpose(&a, n, rhs.parse()?, &mut values).map(|()| list(&values))
         }
         "multiply" => {
-            let k: usize = b[0].try_into()?;
-            let c: usize = b[1].try_into()?;
-            multiply(&a, &b[2..], (n, k, c), &mut out).map(|()| list(&out))
+            let [k, c, entries @ ..] = b.as_slice() else {
+                return Err("invalid embedded multiplication input".into());
+            };
+            multiply(
+                &a,
+                entries,
+                (n, (*k).try_into()?, (*c).try_into()?),
+                &mut out,
+            )
+            .map(|()| list(&out))
         }
         "identity" => {
             let mut values = vec![0; out.len()];

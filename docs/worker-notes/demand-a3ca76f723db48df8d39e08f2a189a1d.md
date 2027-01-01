@@ -7,3 +7,4 @@ Expanded native tests for every validation branch and extreme integers; adapting
 Added replay coverage checks for every inverse and echelon API, fixture inputs, and matching input multisets.
 Focused Cargo tests run directly because mw-test supplies unsupported Rust arguments. Native Blood and static integration checks are running.
 All 94 focused Rust tests passed. Static checks pass except lint inventory after adding replay coverage; repairing Python lint and Blood test ownership.
+Blood passes 49 native tests and 758 replay lines; five corrupt tables rejected. Restored user pages after a generator ignored --check, using unfiltered system Git for exact bytes.

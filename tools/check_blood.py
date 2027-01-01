@@ -193,6 +193,7 @@ def self_test(root: Path, version: str) -> None:
         path = copy / "linalg_small/determinant.blood"
         path.write_text(path.read_text() + "\n// extern fn ffi: std.sys.Fs exp(0)\n")
         assert not validate(copy, version)
+    coverage_self_test(root)
     good = "picked=3 executed=3 passed=3 failed=0 skipped=0 refused=0"
     assert summary(good, 3)
     for bad in (
@@ -208,6 +209,22 @@ def self_test(root: Path, version: str) -> None:
         assert not summary(bad, 3)
     assert not summary(good, 0)
     print("Blood package and summary self-test: ok")
+
+
+def coverage_self_test(root: Path) -> None:
+    """Reject absent input rows and a public API without its port or omission reason."""
+    with tempfile.TemporaryDirectory() as directory:
+        copy = Path(directory) / "blood"
+        shutil.copytree(root, copy, ignore=shutil.ignore_patterns(".blood"))
+        assert not replay_coverage(copy)
+        path = copy / "check/cases.blood"
+        original = path.read_text()
+        path.write_text("\n".join(line for line in original.splitlines() if not line.startswith('    rows.push("trace')))
+        assert replay_coverage(copy)
+        path.write_text(original)
+        path = copy / "linalg_small/inverse.blood"
+        path.write_text(path.read_text().replace("pub fn trace(", "priv fn trace("))
+        assert any("trace" in error for error in replay_coverage(copy))
 
 
 def main() -> int:
