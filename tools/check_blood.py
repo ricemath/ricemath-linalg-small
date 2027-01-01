@@ -114,6 +114,7 @@ def page_errors(root: Path, sources: Path, output: str | None = None) -> list[st
         errors.append("Blood page: example output differs from the page")
     rust_names = set()
     native_names = set()
+    not_lines = re.findall(r"^Not in this language: (.*)\.$", page, re.MULTILINE)
     for path in sources.rglob("*.rs"):
         rust_names.update(
             re.findall(
@@ -128,9 +129,11 @@ def page_errors(root: Path, sources: Path, output: str | None = None) -> list[st
         for name, reason in re.findall(
             r"^// Not ported: (\w+): (.+)$", source, re.MULTILINE
         ):
-            if not re.search(rf"`{name}`[^\n]*{re.escape(reason)}", page):
+            if not any(
+                re.search(rf"`{name}`[^\n]*{re.escape(reason)}", line)
+                for line in not_lines
+            ):
                 errors.append(f"Blood page: missing omission and reason for {name}")
-    not_lines = re.findall(r"^Not in this language: (.*)\.$", page, re.MULTILINE)
     omitted = {name for line in not_lines for name in re.findall(r"`(\w+)`", line)}
     errors.extend(
         f"Blood page: public Rust function {name} has no Blood twin or omission"

@@ -64,6 +64,7 @@ pub fn main() -> u8 {
 From the repository root, build and run it:
 
 ```sh
+mkdir -p target
 (
     cd blood
     ulimit -v 8388608
