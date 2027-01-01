@@ -765,4 +765,5 @@ pub(crate) const INVERSE_INPUTS: &[&str] = &[
     "inverse\t2\t1,2,3,4\t\t8\t4",
     "matrix_power\t2\t2,1,5,3\t0\t20\t4",
     "matrix_power\t2\t2,1,5,3\t1\t20\t4",
+    "inverse_with_determinant\t4\t1099511627776,0,0,0,0,1099511627776,0,0,0,0,1099511627776,0,0,0,0,1099511627776\t16\t32\t16",
 ];

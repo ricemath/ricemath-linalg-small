@@ -9,3 +9,4 @@ Focused Cargo tests run directly because mw-test supplies unsupported Rust argum
 All 94 focused Rust tests passed. Static checks pass except lint inventory after adding replay coverage; repairing Python lint and Blood test ownership.
 Blood passes 49 native tests and 758 replay lines; five corrupt tables rejected. Restored user pages after a generator ignored --check, using unfiltered system Git for exact bytes.
 Native inverse and echelon replay passes; added zero-inner-product and scratch-size edge cases and overflow tests. All static generator and page checks passed; lint repair now passes.
+Added determinant-after-inverse overflow coverage, all three multiply shape overflows, and untouched transpose tails. Full gate and whole-suite tests remain reserved for merge checks.

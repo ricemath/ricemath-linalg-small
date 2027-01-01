@@ -34,6 +34,7 @@ test "inverse powers trace transpose product identity symmetry and definiteness"
     assert(trace([], 0)? == word_zero())
     identity(2, mut t)?
     assert(t[0] == 1 && t[1] == 0 && t[2] == 0 && t[3] == 1)
+    assert(t[4] == 3 && t[5] == 6)
     assert(is_symmetric([1, 2, 2, 1], 2)?)
     assert(!is_symmetric([1, 2, 3, 4], 2)?)
     assert(is_positive_definite_exact([2, -1, -1, 2], 2, mut w)?)
@@ -117,6 +118,10 @@ test "inverse shape overflow for every API and empty helper boundaries" {
     assert(t == .Err(Error.Overflow { function: "inverse" }))
     let m: Result<(), Error> = try multiply([], [], (max, 2, 2), mut w)
     assert(m == .Err(Error.Overflow { function: "inverse" }))
+    let second_shape: Result<(), Error> = try multiply([], [], (0, max, 2), mut w)
+    assert(second_shape == .Err(Error.Overflow { function: "inverse" }))
+    let output_shape: Result<(), Error> = try multiply([], [], (max, 0, 2), mut w)
+    assert(output_shape == .Err(Error.Overflow { function: "inverse" }))
     let id: Result<(), Error> = try identity(max, mut i)
     assert(id == .Err(Error.Overflow { function: "inverse" }))
     let s: Result<bool, Error> = try is_symmetric([], max)
@@ -174,4 +179,18 @@ test "inverse and definiteness keep rational overflow errors" {
     for value in ints { assert(value == 7) }
     multiply([], [], (2, 0, 3), mut words)?
     for value in words { assert(value == word_zero()) }
+}
+
+
+test "inverse determinant fails after the inverse has been written" {
+    let x: i64 = 1099511627776
+    let a = [x, 0, 0, 0, 0, x, 0, 0, 0, 0, x, 0, 0, 0, 0, x]
+    let w = [fraction_zero(); 32]
+    let d = [word_zero(); 16]
+    let o = [fraction_zero(); 16]
+    let result: Result<Word, Error> = try inverse_with_determinant(a, 4, mut w, mut d, mut o)
+    assert(result == .Err(Error.Overflow { function: "determinant" }))
+    for i in 0..16 {
+        assert(o[i] == if i / 4 == i % 4 { Fraction { num: word_one(), den: signed_from(x) } } else { fraction_zero() })
+    }
 }
