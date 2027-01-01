@@ -86,28 +86,40 @@ fn spaces_row(fields: &[&str]) -> Result<String, Box<dyn core::error::Error>> {
 
 // Remaining spaces rows encode columns;rhs;gram length;particular length;x pairs.
 fn spaces_rest(fields: &[&str]) -> Result<String, Box<dyn core::error::Error>> {
-    let n = fields[1].parse()?;
+    let [name, rows, matrix, descriptor, w, o] = fields else {
+        return Err("invalid spaces input".into());
+    };
+    let n = rows.parse()?;
     let ints = |text: &str| -> Result<Vec<i64>, core::num::ParseIntError> {
         text.split(',')
             .filter(|x| !x.is_empty())
             .map(str::parse)
             .collect()
     };
-    let a = ints(fields[2])?;
-    let args: Vec<_> = fields[3].split(';').collect();
-    let c = args[0].parse()?;
-    let b = ints(args[1])?;
-    let mut gram = vec![0; args[2].parse()?];
-    let mut particular = vec![Fraction::ZERO; args[3].parse()?];
-    let pairs = ints(args[4])?;
+    let a = ints(matrix)?;
+    let args: Vec<_> = descriptor.split(';').collect();
+    let [columns, rhs, g, p, entries] = args.as_slice() else {
+        return Err("invalid spaces descriptor".into());
+    };
+    let c = columns.parse()?;
+    let b = ints(rhs)?;
+    let mut gram = vec![0; g.parse()?];
+    let mut particular = vec![Fraction::ZERO; p.parse()?];
+    let pairs = ints(entries)?;
     let x = pairs
         .chunks_exact(2)
-        .map(|v| Fraction::new(i128::from(v[0]), i128::from(v[1])).ok_or("invalid fraction input"))
+        .map(|v| {
+            let [numerator, denominator] = v else {
+                return Err("invalid fraction pair");
+            };
+            Fraction::new(i128::from(*numerator), i128::from(*denominator))
+                .ok_or("invalid fraction input")
+        })
         .collect::<Result<Vec<_>, _>>()?;
-    let mut work = vec![0; fields[4].parse()?];
+    let mut work = vec![0; w.parse()?];
     let mut fw = vec![Fraction::ZERO; work.len()];
-    let mut out = vec![Fraction::ZERO; fields[5].parse()?];
-    let result = match fields[0] {
+    let mut out = vec![Fraction::ZERO; o.parse()?];
+    let result = match *name {
         "rank_nullity" => rank_nullity(&a, n, c, &mut work).map(|(r, k)| format!("{r},{k}")),
         "solve_general" => {
             solve_general(&a, n, c, &b, &mut fw, &mut particular, &mut out).map(|v| match v {
@@ -134,26 +146,16 @@ fn row(input: &str) -> Result<String, Box<dyn core::error::Error>> {
     let [name, dimension, matrix, rhs, work_len, out_len] = fields.as_slice() else {
         return Err("invalid embedded input".into());
     };
-    if [
-        "rank_nullity",
-        "solve_general",
-        "least_squares_exact",
-        "residual_exact",
-        "projection_matrix",
-    ]
-    .contains(name)
-    {
-        return spaces_rest(&fields);
-    }
-    if [
-        "nullspace",
-        "nullspace_integer",
-        "column_space",
-        "row_space",
-    ]
-    .contains(name)
-    {
-        return spaces_row(&fields);
+    match *name {
+        "rank_nullity"
+        | "solve_general"
+        | "least_squares_exact"
+        | "residual_exact"
+        | "projection_matrix" => return spaces_rest(&fields),
+        "nullspace" | "nullspace_integer" | "column_space" | "row_space" => {
+            return spaces_row(&fields);
+        }
+        _ => {}
     }
     let n = dimension.parse::<usize>()?;
     let parse = |s: &str| -> Result<Vec<i64>, core::num::ParseIntError> {
