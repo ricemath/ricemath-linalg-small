@@ -1,4 +1,6 @@
 //! Compute native Blood comparison rows from embedded inputs. No results are stored.
+//! The final two input columns are lengths of zeroed scratch and output buffers.
+//! All ported functions use integers; none has a floating-point form.
 use ricemath_linalg_small::Error;
 use ricemath_linalg_small::determinant::determinant;
 use ricemath_linalg_small::polynomial::characteristic_polynomial;
