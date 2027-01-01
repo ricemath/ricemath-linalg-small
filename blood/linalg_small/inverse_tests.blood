@@ -156,3 +156,22 @@ test "inverse extreme integers power minimum and checked accumulation" {
     let overflow_two: Result<(), Error> = try multiply([bottom, bottom], [bottom, bottom], (1, 2, 1), mut values)
     assert(overflow_two == .Err(Error.Overflow { function: "inverse" }))
 }
+
+
+test "inverse and definiteness keep rational overflow errors" {
+    let top: i64 = 9223372036854775807
+    let a = [top, 1, 2, 3, 1, top - 1, 5, 7, 2, 3, top - 2, 11, 4, 6, 8, top - 3]
+    let w = [fraction_zero(); 32]
+    let o = [fraction_zero(); 16]
+    let result: Result<(), Error> = try inverse(a, 4, mut w, mut o)
+    assert(result == .Err(Error.Overflow { function: "rref" }))
+    let symmetric = [top, 1, 2, 3, 1, top - 1, 5, 7, 2, 5, top - 2, 11, 3, 7, 11, top - 3]
+    let definite: Result<bool, Error> = try is_positive_definite_exact(symmetric, 4, mut w)
+    assert(definite == .Err(Error.Overflow { function: "rref" }))
+    let ints = [7i64; 6]
+    let words = [signed_from(7); 6]
+    transpose([], 0, 3, mut ints)?
+    for value in ints { assert(value == 7) }
+    multiply([], [], (2, 0, 3), mut words)?
+    for value in words { assert(value == word_zero()) }
+}

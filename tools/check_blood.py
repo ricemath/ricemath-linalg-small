@@ -219,7 +219,11 @@ def coverage_self_test(root: Path) -> None:
         assert not replay_coverage(copy)
         path = copy / "check/cases.blood"
         original = path.read_text()
-        path.write_text("\n".join(line for line in original.splitlines() if not line.startswith('    rows.push("trace')))
+        remaining = [
+            line for line in original.splitlines()
+            if not line.startswith('    rows.push("trace')
+        ]
+        path.write_text("\n".join(remaining))
         assert replay_coverage(copy)
         path.write_text(original)
         path = copy / "linalg_small/inverse.blood"

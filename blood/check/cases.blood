@@ -755,6 +755,15 @@ priv fn inputs() -> Vec<str> {
     rows.push("is_positive_definite_exact\t2\t1,2,2,1\t\t4\t0")
     rows.push("is_positive_definite_exact\t2\t1,2,3,4\t\t4\t0")
     rows.push("is_positive_definite_exact\t2\t0,0,0,0\t\t4\t0")
+    rows.push("inverse\t3037000500\t\t\t0\t0")
+    rows.push("matrix_power\t2000000000\t\t0\t0\t0")
+    rows.push("multiply\t2\t\t0,3\t0\t6")
+    rows.push("multiply\t0\t1\t3,0\t0\t0")
+    rows.push("multiply\t0\t\t3,0,1\t0\t0")
+    rows.push("multiply\t1\t-9223372036854775808,-9223372036854775808\t2,1,-9223372036854775808,-9223372036854775808\t0\t1")
+    rows.push("inverse\t2\t1,2,3,4\t\t8\t4")
+    rows.push("matrix_power\t2\t2,1,5,3\t0\t20\t4")
+    rows.push("matrix_power\t2\t2,1,5,3\t1\t20\t4")
     rows
 }
 

@@ -756,4 +756,13 @@ pub(crate) const INVERSE_INPUTS: &[&str] = &[
     "is_positive_definite_exact\t2\t1,2,2,1\t\t4\t0",
     "is_positive_definite_exact\t2\t1,2,3,4\t\t4\t0",
     "is_positive_definite_exact\t2\t0,0,0,0\t\t4\t0",
+    "inverse\t3037000500\t\t\t0\t0",
+    "matrix_power\t2000000000\t\t0\t0\t0",
+    "multiply\t2\t\t0,3\t0\t6",
+    "multiply\t0\t1\t3,0\t0\t0",
+    "multiply\t0\t\t3,0,1\t0\t0",
+    "multiply\t1\t-9223372036854775808,-9223372036854775808\t2,1,-9223372036854775808,-9223372036854775808\t0\t1",
+    "inverse\t2\t1,2,3,4\t\t8\t4",
+    "matrix_power\t2\t2,1,5,3\t0\t20\t4",
+    "matrix_power\t2\t2,1,5,3\t1\t20\t4",
 ];
