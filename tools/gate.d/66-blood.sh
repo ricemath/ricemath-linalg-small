@@ -1,3 +1,5 @@
+set -euo pipefail
+
 step "Blood foundation: check, test and lint"
 command -v blood >/dev/null 2>&1 || { printf 'MISSING TOOL: blood\n' >&2; exit 1; }
 python3 - <<'PY'

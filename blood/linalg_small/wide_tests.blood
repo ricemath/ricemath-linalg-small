@@ -116,3 +116,30 @@ test "triple limb carries borrows and exact division" {
     assert(triple_gcd(triple_new(signed_from(48)), triple_new(signed_from(18))) == triple_new(signed_from(6)))
     assert(triple_gcd(triple_new(word_zero()), a) == a)
 }
+
+test "division retains carry above the highest bit" {
+    let max = Word { high: 18446744073709551615, low: 18446744073709551615 }
+    let divisor = word_add(signed_limit(), word_one()).0
+    assert(word_div(max, divisor) == .Some(word_one()))
+    assert(word_rem(max, divisor) == .Some(word_sub(max, divisor).0))
+    let numerator = Wide { negative: false, high: word_one(), low: word_zero() }
+    assert(divide(numerator, divisor) == .Some(word_one()))
+    assert(word_add(Word { high: 0, low: 18446744073709551615 }, word_one()).0 == Word { high: 1, low: 0 })
+    assert(word_sub(Word { high: 1, low: 0 }, word_one()).0 == Word { high: 0, low: 18446744073709551615 })
+}
+
+test "small signed operations agree with native integers" {
+    for a in -8i64..9i64 {
+        for b in -8i64..9i64 {
+            let wa = signed_from(a)
+            let wb = signed_from(b)
+            assert(signed_add(wa, wb) == .Some(signed_from(a + b)))
+            assert(signed_mul(wa, wb) == .Some(signed_from(a * b)))
+            if b != 0 { assert(signed_div(wa, wb) == .Some(signed_from(a / b))) }
+            for d in -2i64..3i64 {
+                let expected: Option<Word> = if d == 0 { .None } else { .Some(signed_from((a * b - b) / d)) }
+                assert(step(wa, wb, wb, word_one(), signed_from(d)) == expected)
+            }
+        }
+    }
+}

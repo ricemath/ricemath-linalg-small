@@ -9,3 +9,22 @@ test "error fields and reason texts" {
     assert(error_text(Error.RankDeficient) == "a: the matrix does not have full column rank")
     assert(error_text(Error.Write) == "the writer reported an error")
 }
+
+priv fn overflow_error() fails { Error } {
+    fail .Overflow { function: "wide" }
+}
+priv fn propagated_error() fails { Error } {
+    overflow_error()?
+}
+
+test "errors propagate through fails clauses" {
+    let handled = false
+    propagated_error() catch {
+        Error.Overflow { function } => {
+            assert(function == "wide")
+            handled = true
+        },
+        _ => assert(false),
+    }
+    assert(handled)
+}
