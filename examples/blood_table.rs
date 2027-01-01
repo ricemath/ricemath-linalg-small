@@ -29,7 +29,7 @@ fn list<T: core::fmt::Display>(values: &[T]) -> String {
         .join(",")
 }
 
-fn row(input: &str) -> Result<String, Box<dyn std::error::Error>> {
+fn row(input: &str) -> Result<String, Box<dyn core::error::Error>> {
     let fields: Vec<_> = input.split('\t').collect();
     let [name, dimension, matrix, rhs, work_len, out_len] = fields.as_slice() else {
         return Err("invalid embedded input".into());
@@ -58,7 +58,7 @@ fn row(input: &str) -> Result<String, Box<dyn std::error::Error>> {
     Ok(result.unwrap_or_else(|e| error_name(e).to_owned()))
 }
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+fn main() -> Result<(), Box<dyn core::error::Error>> {
     let mut output = io::BufWriter::new(io::stdout().lock());
     for input in blood_table::INPUTS {
         writeln!(output, "{input}\t{}", row(input)?)?;
