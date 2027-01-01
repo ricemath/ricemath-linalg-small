@@ -1,0 +1,1 @@
+- Complete all nine exact spaces functions in native Blood with unit tests and Rust reference replay.

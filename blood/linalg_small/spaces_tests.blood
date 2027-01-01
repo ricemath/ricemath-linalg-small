@@ -115,3 +115,111 @@ test "spaces rank nullity includes empty rectangular matrices" {
     assert((try rank_nullity([1, 2, 3, 2, 4, 6], 2, 3, mut work)) == .Ok((1, 2)))
     assert((try rank_nullity([], 0, 3, mut work)) == .Ok((0, 3)))
 }
+
+// Given each solution kind, reduction preserves output tails and check order.
+test "spaces general solve consistent inconsistent unique and length cases" {
+    let sentinel = fraction_int(signed_from(7))
+    let work = [sentinel; 9]
+    let p = [sentinel; 4]
+    let out = [sentinel; 7]
+    let a = [1i64, 2, 3, 2, 4, 6]
+    assert((try solve_general(a, 2, 3, [6, 12], mut work, mut p, mut out)) == .Ok(GeneralSolution.Solution { nullity: 2 }))
+    assert(p[0] == fraction_int(signed_from(6)) && p[1] == fraction_zero() && p[2] == fraction_zero() && p[3] == sentinel)
+    let expected = [-2i64, 1, 0, -3, 0, 1]
+    for i in 0..6 { assert(out[i] == fraction_int(signed_from(expected[i]))) }
+    assert(work[8] == sentinel && out[6] == sentinel)
+    assert((try solve_general(a, 2, 3, [6, 13], mut work, mut p, mut out[0..0])) == .Ok(GeneralSolution.Inconsistent))
+    assert(p[0] == fraction_int(signed_from(6)))
+    assert((try solve_general(a, 2, 3, [6, 12], mut work[0..7], mut p, mut out)) == .Err(Error.Length { name: "work", expected: 8, found: 7 }))
+    assert((try solve_general(a, 2, 3, [6], mut work, mut p, mut out)) == .Err(Error.Length { name: "b", expected: 2, found: 1 }))
+    assert((try solve_general(a, 2, 3, [6, 12], mut work, mut p[0..2], mut out)) == .Err(Error.Length { name: "particular", expected: 3, found: 2 }))
+    assert((try solve_general(a, 2, 3, [6, 12], mut work, mut p, mut out[0..5])) == .Err(Error.Length { name: "out", expected: 6, found: 5 }))
+    assert((try solve_general([0, 1, 1, 0], 2, 2, [2, 3], mut work, mut p, mut out[0..0])) == .Ok(GeneralSolution.Solution { nullity: 0 }))
+    assert(p[0] == fraction_int(signed_from(3)) && p[1] == fraction_int(signed_from(2)))
+}
+
+// Given the Rust normal-equation example, both exact solution and residual match.
+test "spaces least squares and residual exact values with untouched tails" {
+    let sentinel = fraction_int(signed_from(7))
+    let gram = [7i64; 7]
+    let work = [signed_from(7); 9]
+    let out = [sentinel; 3]
+    let a = [1i64, 0, 1, 1, 1, 2]
+    let b = [1i64, 2, 4]
+    assert((try least_squares_exact(a, 3, 2, b, mut gram, mut work, mut out)) == .Ok(()))
+    let five_sixths = Fraction { num: signed_from(5), den: signed_from(6) }
+    let three_halves = Fraction { num: signed_from(3), den: signed_from(2) }
+    assert(out[0] == five_sixths && out[1] == three_halves && out[2] == sentinel)
+    assert(gram[6] == 7 && work[8] == signed_from(7))
+    let residual = [sentinel; 4]
+    let sixth = Fraction { num: word_one(), den: signed_from(6) }
+    assert((try residual_exact(a, 3, 2, b, out[0..2], mut residual)) == .Ok(sixth))
+    assert(residual[0] == sixth && residual[2] == sixth && residual[3] == sentinel)
+    assert(residual[1] == Fraction { num: signed_from(-1), den: signed_from(3) })
+    assert((try residual_exact([], 0, 0, [], [], mut residual)) == .Ok(fraction_zero()))
+    assert((try residual_exact([], 2, 0, [2, -3], [], mut residual)) == .Ok(fraction_int(signed_from(13))))
+}
+
+// Given the Rust projection examples, verify exact entries and idempotence.
+test "spaces projection normal values idempotence and rank deficiency" {
+    let gram = [0i64; 6]
+    let work = [fraction_zero(); 19]
+    let out = [fraction_int(signed_from(7)); 10]
+    assert((try projection_matrix([1, 1], 2, 1, mut gram, mut work, mut out)) == .Ok(()))
+    let half = Fraction { num: word_one(), den: signed_from(2) }
+    for i in 0..4 { assert(out[i] == half) }
+    let a = [1i64, 0, 1, 1, 1, 2]
+    assert((try projection_matrix(a, 3, 2, mut gram, mut work, mut out)) == .Ok(()))
+    assert(out[0] == Fraction { num: signed_from(5), den: signed_from(6) })
+    for i in 0..3 { for j in 0..3 {
+        let acc = fraction_zero()
+        for k in 0..3 { acc = (try fraction_sum(acc, (try fraction_product(out[i * 3 + k], out[k * 3 + j], false)) ?? fraction_zero())) ?? fraction_zero() }
+        assert(acc == out[i * 3 + j])
+    } }
+    assert(out[9] == fraction_int(signed_from(7)))
+    assert((try projection_matrix([1, 2, 2, 4], 2, 2, mut gram, mut work, mut out)) == .Err(Error.RankDeficient))
+}
+
+// Each adapter call invokes the public API; no expected value is stored by replay.
+test "spaces remaining APIs every input error and rank failure" {
+    for name in ["solve_general", "least_squares_exact", "projection_matrix"] {
+        assert(replay_spaces_rest(name, 0, [], 2, [], [], 6, 2, 8, 4) == "InvalidInput")
+        assert(replay_spaces_rest(name, 2, [], 0, [], [], 6, 2, 8, 4) == "InvalidInput")
+        assert(replay_spaces_rest(name, 18446744073709551615, [], 2, [], [], 0, 0, 0, 0) == "Overflow")
+        assert(replay_spaces_rest(name, 1, [1], 2, [1], [], 6, 2, 8, 4) == "Length")
+        assert(replay_spaces_rest(name, 1, [1, 2], 2, [1], [], 6, 2, 0, 4) == "Length")
+        assert(replay_spaces_rest(name, 1, [1, 2], 2, [1], [], 6, 2, 8, 0) == "Length")
+    }
+    assert(replay_spaces_rest("solve_general", 1, [1, 2], 2, [], [], 0, 2, 3, 2) == "Length")
+    assert(replay_spaces_rest("least_squares_exact", 1, [1, 2], 2, [], [], 6, 2, 8, 2) == "Length")
+    assert(replay_spaces_rest("least_squares_exact", 1, [1, 2], 2, [1], [], 5, 2, 8, 2) == "Length")
+    assert(replay_spaces_rest("projection_matrix", 1, [1, 2], 2, [], [], 3, 0, 14, 1) == "Length")
+    assert(replay_spaces_rest("least_squares_exact", 1, [1, 2], 2, [1], [], 6, 2, 8, 2) == "RankDeficient")
+    assert(replay_spaces_rest("least_squares_exact", 3, [1, 2, 2, 4, 3, 6], 2, [1, 2, 3], [], 6, 2, 8, 2) == "RankDeficient")
+    assert(replay_spaces_rest("projection_matrix", 1, [1, 2], 2, [], [], 4, 0, 14, 1) == "RankDeficient")
+    assert(replay_spaces_rest("rank_nullity", 1, [1], 2, [], [], 0, 0, 2, 0) == "Length")
+    assert(replay_spaces_rest("rank_nullity", 1, [1, 2], 2, [], [], 0, 0, 1, 0) == "Length")
+    assert(replay_spaces_rest("rank_nullity", 18446744073709551615, [], 2, [], [], 0, 0, 0, 0) == "Overflow")
+    for arg in 0u64..4u64 {
+        let a: [i64] = if arg == 0 { [] } else { [1] }
+        let b: [i64] = if arg == 1 { [] } else { [3] }
+        let x: [i64] = if arg == 2 { [] } else { [2, 1] }
+        assert(replay_spaces_rest("residual_exact", 1, a, 1, b, x, 0, 0, 0, if arg == 3 { 0 } else { 1 }) == "Length")
+    }
+}
+
+test "spaces signed accumulation narrowing and fraction overflow boundaries" {
+    let top: i64 = 9223372036854775807
+    let bottom: i64 = -9223372036854775807 - 1
+    assert((try spaces_i64(signed_from(top))) == .Ok(top))
+    assert((try spaces_i64(signed_from(bottom))) == .Ok(bottom))
+    assert((try spaces_i64(Word { high: 0, low: 9223372036854775808 })) == .Err(Error.Overflow { function: "spaces" }))
+    assert((try spaces_i64(signed_limit())) == .Err(Error.Overflow { function: "spaces" }))
+    for name in ["least_squares_exact", "projection_matrix"] {
+        assert(replay_spaces_rest(name, 1, [top], 1, [1], [], 2, 1, 4, 1) == "Overflow")
+        assert(replay_spaces_rest(name, 1, [bottom], 1, [1], [], 2, 1, 4, 1) == "Overflow")
+    }
+    assert(replay_spaces_rest("residual_exact", 1, [top], 1, [0], [top, 1], 0, 0, 0, 1) == "Overflow")
+    assert(replay_spaces_rest("residual_exact", 3, [0, 0, 0], 1, [top, top, top], [0, 1], 0, 0, 0, 3) == "Overflow")
+    assert(replay_spaces_rest("residual_exact", 18446744073709551615, [], 2, [], [], 0, 0, 0, 0) == "Overflow")
+}

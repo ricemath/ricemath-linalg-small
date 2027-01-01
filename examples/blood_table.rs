@@ -102,7 +102,7 @@ fn spaces_rest(fields: &[&str]) -> Result<String, Box<dyn core::error::Error>> {
     let pairs = ints(args[4])?;
     let x = pairs
         .chunks_exact(2)
-        .map(|v| Fraction::new(i128::from(v[0]), i128::from(v[1])))
+        .map(|v| Fraction::new(i128::from(v[0]), i128::from(v[1])).ok_or("invalid fraction input"))
         .collect::<Result<Vec<_>, _>>()?;
     let mut work = vec![0; fields[4].parse()?];
     let mut fw = vec![Fraction::ZERO; work.len()];
