@@ -12,6 +12,7 @@ use ricemath_linalg_small::inverse::{
 };
 use ricemath_linalg_small::polynomial::characteristic_polynomial;
 use ricemath_linalg_small::solve::{adjugate, solve};
+use ricemath_linalg_small::spaces::{column_space, nullspace, nullspace_integer, row_space};
 use std::io::{self, Write as _};
 
 mod blood_table {
@@ -60,7 +61,7 @@ fn row(input: &str) -> Result<String, Box<dyn core::error::Error>> {
         }
     };
     let a = parse(matrix)?;
-    let b = if matches!(*name, "rank" | "rref") {
+    let b = if matches!(*name, "rank" | "rref" | "nullspace" | "nullspace_integer" | "column_space" | "row_space") {
         Vec::new()
     } else {
         parse(rhs)?
@@ -70,6 +71,17 @@ fn row(input: &str) -> Result<String, Box<dyn core::error::Error>> {
     let mut fw = vec![Fraction::ZERO; work.len()];
     let mut fo = vec![Fraction::ZERO; out.len()];
     let result = match *name {
+        "nullspace" => nullspace(&a, n, rhs.parse()?, &mut fw, &mut fo)
+            .map(|v| format!("{v};{}", fractions(&fo))),
+        "nullspace_integer" => nullspace_integer(&a, n, rhs.parse()?, &mut fw, &mut out)
+            .map(|v| format!("{v};{}", list(&out))),
+        "column_space" => {
+            let mut values = vec![0_i64; out.len()];
+            column_space(&a, n, rhs.parse()?, &mut fw, &mut values)
+                .map(|v| format!("{v};{}", list(&values)))
+        }
+        "row_space" => row_space(&a, n, rhs.parse()?, &mut fw, &mut fo)
+            .map(|v| format!("{v};{}", fractions(&fo))),
         "inverse" => inverse(&a, n, &mut fw, &mut fo).map(|()| fractions(&fo)),
         "inverse_with_determinant" => {
             let mut dw = vec![0; rhs.parse()?];
@@ -132,6 +144,7 @@ fn main() -> Result<(), Box<dyn core::error::Error>> {
     for input in blood_table::INPUTS
         .iter()
         .chain(blood_table::INVERSE_INPUTS)
+        .chain(blood_table::SPACES_INPUTS)
     {
         writeln!(output, "{input}\t{}", row(input)?)?;
     }

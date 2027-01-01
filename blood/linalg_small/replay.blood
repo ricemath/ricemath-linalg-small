@@ -165,3 +165,41 @@ pub fn replay_inverse(name: str, n: u64, a: [i64], b: [i64], w: u64, o: u64) -> 
         match result { .Ok(value) => "${value}", .Err(e) => variant(e) }
     } else { "UnknownFunction" }
 }
+
+/// Replay the first four exact spaces APIs. Buffers above 512 give InvalidBuffer.
+/// API failures give their variant name; unknown names give UnknownFunction.
+/// Example: replay_spaces("nullspace_integer", 1, [3, 2], 2, 2, 2) gives "1;-2,3".
+pub fn replay_spaces(name: str, rows: u64, a: [i64], columns: u64, w: u64, o: u64) -> str {
+    if w > 512 || o > 512 { return "InvalidBuffer" }
+    let work = [fraction_zero(); 512]
+    if name == "nullspace" || name == "row_space" {
+        let out = [fraction_zero(); 512]
+        let result = if name == "nullspace" { try nullspace(a, rows, columns, mut work[0..w], mut out[0..o]) }
+            else { try row_space(a, rows, columns, mut work[0..w], mut out[0..o]) }
+        match result { .Ok(count) => "${count};${inverse_fractions(out[0..o])}", .Err(e) => variant(e) }
+    } else if name == "nullspace_integer" {
+        let out = [word_zero(); 512]
+        match try nullspace_integer(a, rows, columns, mut work[0..w], mut out[0..o]) {
+            .Ok(count) => "${count};${decimals(out[0..o])}", .Err(e) => variant(e),
+        }
+    } else if name == "column_space" {
+        let out = [0i64; 512]
+        match try column_space(a, rows, columns, mut work[0..w], mut out[0..o]) {
+            .Ok(count) => {
+                let text = "${count};"
+                for i in 0..o { if i > 0 { text.push(",") }; text.push("${out[i]}") }
+                text
+            }, .Err(e) => variant(e),
+        }
+    } else { "UnknownFunction" }
+}
+
+test "spaces replay dispatch and buffer errors" {
+    assert(replay_spaces("nullspace_integer", 1, [3, 2], 2, 2, 2) == "1;-2,3")
+    assert(replay_spaces("nullspace", 1, [3, 2], 2, 2, 2) == "1;-2/3,1/1")
+    assert(replay_spaces("row_space", 1, [3, 2], 2, 2, 2) == "1;1/1,2/3")
+    assert(replay_spaces("column_space", 1, [3, 2], 2, 2, 1) == "1;3")
+    assert(replay_spaces("nullspace", 0, [], 0, 513, 0) == "InvalidBuffer")
+    assert(replay_spaces("row_space", 0, [], 0, 0, 513) == "InvalidBuffer")
+    assert(replay_spaces("absent", 0, [], 0, 0, 0) == "UnknownFunction")
+}
