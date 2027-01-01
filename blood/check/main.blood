@@ -1,6 +1,70 @@
 namespace check
 
-// Replay is added by the next task. This entry reports no comparison success.
-pub fn main() -> i32 {
-    1
+priv fn integers(text: str) -> Vec<i64> fails { std.Malformed, std.Overflow } {
+    let values = Vec.new<i64>()
+    if !text.is_empty() {
+        for item in text.split(",") { values.push(std.num.parse_i64(item)?) }
+    }
+    values
+}
+priv fn compare(table: str) -> u64 fails { std.Malformed, std.Overflow } {
+    let expected = inputs()
+    let errors = ricemath_linalg_small.replay_errors()
+    for error in errors { expected.push(error.clone()) }
+    let seen = Vec.filled(expected.len(), false)
+    let count: u64 = 0
+    for line in table.lines() {
+        let fields = line.split("\t")
+        let is_error = fields.len() == 3 && fields[0] == "error"
+        if !is_error && fields.len() != 7 { return 0 }
+        let key = if is_error { line.clone() }
+            else { std.text.join(fields.slice(0, 6), "\t") }
+        let found = for i in 0..expected.len() {
+            if !seen[i] && expected[i] == key {
+                seen[i] = true
+                break true
+            }
+        } else { false }
+        if !found { return 0 }
+        if !is_error {
+            let a = integers(fields[2])?
+            let b = integers(fields[3])?
+            let n = std.num.parse_u64(fields[1])?
+            let w = std.num.parse_u64(fields[4])?
+            let o = std.num.parse_u64(fields[5])?
+            let value = ricemath_linalg_small.replay_value(fields[0], n, a, b, w, o)
+            if value != fields[6] { return 0 }
+        }
+        count += 1
+    }
+    if count != expected.len() { return 0 }
+    count
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        let result: Option<u64> = try {
+            let args = std.os.args()
+            if args.len() != 1 { 0u64 } else {
+                let table = std.sys.Fs.read_text(args[0])?
+                compare(table)?
+            }
+        }
+        match result {
+            .Some(count) if count > 0 => {
+                std.sys.Stdio.write_out("Compared ${count} lines\n") catch { _ => {
+                    std.sys.Stdio.eprintln("Blood replay could not write its result")
+                    return 1
+                } }
+                0
+            },
+            _ => {
+                std.sys.Stdio.write_out("ERROR: the Blood functions and the table differ or have incomplete case coverage\n") catch { _ => {
+                    std.sys.Stdio.eprintln("Blood replay could not write its result")
+                    return 1
+                } }
+                1
+            },
+        }
+    }
 }

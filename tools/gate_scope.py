@@ -234,6 +234,7 @@ def self_test() -> int:
             (["perl/a.pm", "CHANGELOG.md"], {"perl"}),
             (["perl/a.pm", "r/b.R"], {"perl", "r"}),
             (["blood/linalg_small/wide.blood"], {"blood"}),
+            (["docs/blood.md"], {"blood"}),
         )
         if kept(files) != want
     ]

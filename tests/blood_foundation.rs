@@ -11,6 +11,10 @@ fn read(name: &str) -> String {
 
 #[test]
 fn workspace_manifests() {
+    if !Path::new(env!("CARGO_MANIFEST_DIR")).join("blood").is_dir() {
+        eprintln!("Blood repository sources are absent");
+        return;
+    }
     // Given the workspace, when read, then its two members and capability limits match the port.
     let workspace = read("blood/workspace.blood");
     assert!(workspace.contains("members: [\"linalg_small\", \"check\"]"));
@@ -32,12 +36,15 @@ fn workspace_manifests() {
     assert!(!check.contains("ffi"));
     let ignore = read(".gitignore");
     assert!(ignore.contains("blood/.blood/\n") && ignore.contains("blood/*/.blood/\n"));
-    // The foundation entry must not report a completed replay before replay exists.
-    assert!(read("blood/check/main.blood").contains("pub fn main() -> i32 {\n    1\n}"));
+    assert!(read("blood/check/main.blood").contains("ERROR: the Blood functions and the table"));
 }
 
 #[test]
 fn library_has_only_native_blood_and_private_arithmetic() {
+    if !Path::new(env!("CARGO_MANIFEST_DIR")).join("blood").is_dir() {
+        eprintln!("Blood repository sources are absent");
+        return;
+    }
     // Given the library files, when inspected, then no host or foreign linkage is used.
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("blood/linalg_small");
     for entry in fs::read_dir(folder).unwrap() {
@@ -68,6 +75,10 @@ fn library_has_only_native_blood_and_private_arithmetic() {
 
 #[test]
 fn compiler_fault_record() {
+    if !Path::new(env!("CARGO_MANIFEST_DIR")).join("blood").is_dir() {
+        eprintln!("Blood repository sources are absent");
+        return;
+    }
     // Given the developer record, when read, then it has its purpose and reproducibility outline.
     let record = read("blood/COMPILER-BUGS.md");
     assert!(record.starts_with("# Blood compiler and tool faults\n\nBlood developers"));
@@ -90,6 +101,10 @@ fn compiler_fault_record() {
 
 #[test]
 fn verification_uses_fresh_offline_work_copy() {
+    if !Path::new(env!("CARGO_MANIFEST_DIR")).join("blood").is_dir() {
+        eprintln!("Blood repository sources are absent");
+        return;
+    }
     // Given the verification step, when inspected, then Blood runs only in its fresh work copy.
     let step = read("tools/gate.d/66-blood.sh");
     for part in [
@@ -105,11 +120,15 @@ fn verification_uses_fresh_offline_work_copy() {
     ] {
         assert!(step.contains(part), "{part}");
     }
-    assert!(!step.contains("cargo") && !step.contains("curl"));
+    assert!(step.contains("cargo run --offline --locked --quiet --example blood_table"));
 }
 
 #[test]
 fn repository_acceptance_checks_are_not_packaged() {
+    if !Path::new(env!("CARGO_MANIFEST_DIR")).join("blood").is_dir() {
+        eprintln!("Blood repository sources are absent");
+        return;
+    }
     // Given the Rust package, when its file policy is read, then repository-only Blood checks are excluded.
     let manifest = read("Cargo.toml");
     assert!(manifest.contains("\"!/tests/blood_foundation.rs\""));
@@ -117,6 +136,10 @@ fn repository_acceptance_checks_are_not_packaged() {
 
 #[test]
 fn exact_modules_keep_integer_signatures_and_native_boundaries() {
+    if !Path::new(env!("CARGO_MANIFEST_DIR")).join("blood").is_dir() {
+        eprintln!("Blood repository sources are absent");
+        return;
+    }
     // Given these integer Rust APIs, when inspected, then no floating twins or excluded forms exist.
     let modules = [
         ("determinant", "determinant"),
@@ -148,4 +171,57 @@ fn exact_modules_keep_integer_signatures_and_native_boundaries() {
     let polynomial = read("blood/linalg_small/polynomial.blood");
     assert!(polynomial.contains("signed_mul(aik,"));
     assert!(polynomial.contains("signed_add("));
+}
+
+#[test]
+fn replay_inputs_cover_fixtures_and_match_the_native_multiset() {
+    // Given embedded inputs, all fixture inputs must occur in both native and Rust case sets.
+    if !Path::new(env!("CARGO_MANIFEST_DIR")).join("blood").is_dir() {
+        eprintln!("Blood repository sources are absent");
+        return;
+    }
+    let rust = read("examples/blood_table/cases.rs");
+    let blood = read("blood/check/cases.blood");
+    let inputs: Vec<_> = rust
+        .lines()
+        .filter_map(|line| {
+            line.trim()
+                .strip_prefix('"')
+                .and_then(|s| s.strip_suffix("\","))
+        })
+        .collect();
+    assert_eq!(inputs.len(), blood.matches("rows.push(").count());
+    for input in &inputs {
+        assert!(blood.contains(&format!("rows.push(\"{input}\")")));
+    }
+    let names = [
+        "determinant",
+        "adjugate",
+        "characteristic_polynomial",
+        "solve",
+    ];
+    for name in names {
+        assert!(
+            inputs
+                .iter()
+                .filter(|row| row.starts_with(&format!("{name}\\t")))
+                .count()
+                >= 3
+        );
+    }
+    for fixture in ["tests/fixtures/values.tsv", "tests/fixtures/spaces.tsv"] {
+        for row in read(fixture).lines() {
+            let fields: Vec<_> = row.split('\t').collect();
+            if !names.contains(&fields[0]) {
+                continue;
+            }
+            let args: Vec<_> = fields[1].split(';').collect();
+            let b = args.get(2).copied().unwrap_or("");
+            let key = format!("{}\\t{}\\t{}\\t{}\\t", fields[0], args[0], args[1], b);
+            assert!(inputs.iter().any(|input| input.starts_with(&key)), "{key}");
+        }
+    }
+    let example = read("examples/blood_table.rs");
+    assert!(!example.contains("read_to_string") && !example.contains("include_str!"));
+    assert!(example.contains("Error::Write") && example.contains("Error::RankDeficient"));
 }

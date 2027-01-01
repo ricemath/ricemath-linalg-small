@@ -1,0 +1,89 @@
+//! Compute native Blood comparison rows from embedded inputs. No results are stored.
+//! The final two input columns are lengths of zeroed scratch and output buffers.
+//! All ported functions use integers; none has a floating-point form.
+use ricemath_linalg_small::Error;
+use ricemath_linalg_small::determinant::determinant;
+use ricemath_linalg_small::polynomial::characteristic_polynomial;
+use ricemath_linalg_small::solve::{adjugate, solve};
+use std::io::{self, Write as _};
+
+mod blood_table {
+    include!("blood_table/cases.rs");
+}
+
+fn error_name(error: Error) -> &'static str {
+    match error {
+        Error::InvalidInput { .. } => "InvalidInput",
+        Error::Length { .. } => "Length",
+        Error::Overflow { .. } => "Overflow",
+        Error::Singular => "Singular",
+        Error::RankDeficient => "RankDeficient",
+        Error::Write => "Write",
+        _ => "Unknown",
+    }
+}
+
+fn list<T: core::fmt::Display>(values: &[T]) -> String {
+    values
+        .iter()
+        .map(ToString::to_string)
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
+fn row(input: &str) -> Result<String, Box<dyn core::error::Error>> {
+    let fields: Vec<_> = input.split('\t').collect();
+    let [name, dimension, matrix, rhs, work_len, out_len] = fields.as_slice() else {
+        return Err("invalid embedded input".into());
+    };
+    let n = dimension.parse::<usize>()?;
+    let parse = |s: &str| -> Result<Vec<i64>, core::num::ParseIntError> {
+        if s.is_empty() {
+            Ok(Vec::new())
+        } else {
+            s.split(',').map(str::parse).collect()
+        }
+    };
+    let a = parse(matrix)?;
+    let b = parse(rhs)?;
+    let mut work = vec![0; work_len.parse()?];
+    let mut out = vec![0; out_len.parse()?];
+    let result = match *name {
+        "determinant" => determinant(&a, n, &mut work).map(|v| v.to_string()),
+        "characteristic_polynomial" => {
+            characteristic_polynomial(&a, n, &mut work, &mut out).map(|()| list(&out))
+        }
+        "adjugate" => adjugate(&a, n, &mut work, &mut out).map(|()| list(&out)),
+        "solve" => solve(&a, n, &b, &mut work, &mut out).map(|v| format!("{v};{}", list(&out))),
+        _ => return Err("unknown embedded function".into()),
+    };
+    Ok(result.unwrap_or_else(|e| error_name(e).to_owned()))
+}
+
+fn main() -> Result<(), Box<dyn core::error::Error>> {
+    let mut output = io::BufWriter::new(io::stdout().lock());
+    for input in blood_table::INPUTS {
+        writeln!(output, "{input}\t{}", row(input)?)?;
+    }
+    for error in [
+        Error::InvalidInput {
+            name: "a",
+            reason: "invalid",
+        },
+        Error::Length {
+            name: "a",
+            expected: 4,
+            found: 3,
+        },
+        Error::Overflow {
+            function: "determinant",
+        },
+        Error::Singular,
+        Error::RankDeficient,
+        Error::Write,
+    ] {
+        writeln!(output, "error\t{}\t{error}", error_name(error))?;
+    }
+    output.flush()?;
+    Ok(())
+}

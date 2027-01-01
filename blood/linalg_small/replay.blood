@@ -1,0 +1,82 @@
+namespace ricemath_linalg_small
+
+// Text adapters keep Word private at the package boundary. No reference results are stored.
+priv fn decimal(value: Word) -> str {
+    let negative = signed_negative(value)
+    let magnitude = signed_abs(value)
+    let digits = Vec.new<str>()
+    while magnitude != word_zero() {
+        let quotient = word_zero()
+        let remainder: u64 = 0
+        let bit: u64 = 128
+        while bit > 0 {
+            bit -= 1
+            remainder = remainder * 2 + word_bit(magnitude, bit)
+            if remainder >= 10 {
+                remainder -= 10
+                quotient = word_set(quotient, bit)
+            }
+        }
+        digits.push("${remainder}")
+        magnitude = quotient
+    }
+    if digits.is_empty() { return "0" }
+    let text = if negative { "-" } else { "" }
+    let i = digits.len()
+    while i > 0 {
+        i -= 1
+        text.push(digits[i])
+    }
+    text
+}
+priv fn decimals(values: [Word]) -> str {
+    let text = ""
+    for i in 0..values.len() {
+        if i > 0 { text.push(",") }
+        text.push(decimal(values[i]))
+    }
+    text
+}
+priv fn variant(e: Error) -> str {
+    match e {
+        .InvalidInput { .. } => "InvalidInput",
+        .Length { .. } => "Length",
+        .Overflow { .. } => "Overflow",
+        .Singular => "Singular",
+        .RankDeficient => "RankDeficient",
+        .Write => "Write",
+    }
+}
+
+/// Call a native integer API with zeroed buffers and return its decimal result or error name.
+/// Lengths above 512 are refused by the caller. This adapter stores no expected values.
+/// Example: replay_value("determinant", 0, [], [], 0, 0) gives "1".
+pub fn replay_value(name: str, n: u64, a: [i64], b: [i64], w: u64, o: u64) -> str {
+    let work = [word_zero(); 512]
+    let out = [word_zero(); 512]
+    if w > 512 || o > 512 { return "InvalidBuffer" }
+    if name == "determinant" {
+        match try determinant(a, n, mut work[0..w]) {
+            .Ok(v) => decimal(v), .Err(e) => variant(e),
+        }
+    } else if name == "solve" {
+        match try solve(a, n, b, mut work[0..w], mut out[0..o]) {
+            .Ok(v) => "${decimal(v)};${decimals(out[0..o])}", .Err(e) => variant(e),
+        }
+    } else {
+        let result = if name == "adjugate" { try adjugate(a, n, mut work[0..w], mut out[0..o]) }
+            else { try characteristic_polynomial(a, n, mut work[0..w], mut out[0..o]) }
+        match result { .Ok(()) => decimals(out[0..o]), .Err(e) => variant(e) }
+    }
+}
+
+/// Error reason rows, computed from the native error display implementation.
+pub fn replay_errors() -> Vec<str> {
+    let rows = Vec.new<str>()
+    let errors = [Error.InvalidInput { name: "a", reason: "invalid" },
+        Error.Length { name: "a", expected: 4, found: 3 },
+        Error.Overflow { function: "determinant" },
+        Error.Singular, Error.RankDeficient, Error.Write]
+    for error in errors { rows.push("error\t${variant(error)}\t${error}") }
+    rows
+}
