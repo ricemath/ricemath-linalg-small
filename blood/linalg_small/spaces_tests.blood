@@ -109,3 +109,9 @@ test "spaces length errors preserve output and reduce work only after input chec
         assert(out[i] == sentinel && words[i] == signed_from(7) && ints[i] == 7)
     }
 }
+
+test "spaces rank nullity includes empty rectangular matrices" {
+    let work = [word_zero(); 6]
+    assert((try rank_nullity([1, 2, 3, 2, 4, 6], 2, 3, mut work)) == .Ok((1, 2)))
+    assert((try rank_nullity([], 0, 3, mut work)) == .Ok((0, 3)))
+}
