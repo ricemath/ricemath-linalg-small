@@ -48,17 +48,19 @@ fn fractions(values: &[Fraction]) -> String {
 }
 
 fn spaces_row(fields: &[&str]) -> Result<String, Box<dyn core::error::Error>> {
-    let name = fields[0];
-    let n = fields[1].parse()?;
-    let a = fields[2]
+    let [name, rows, matrix, cols, w, o] = fields else {
+        return Err("invalid spaces input".into());
+    };
+    let n = rows.parse()?;
+    let a = matrix
         .split(',')
         .filter(|v| !v.is_empty())
         .map(str::parse)
         .collect::<Result<Vec<i64>, _>>()?;
-    let columns = fields[3].parse()?;
-    let mut fw = vec![Fraction::ZERO; fields[4].parse()?];
-    let mut fo = vec![Fraction::ZERO; fields[5].parse()?];
-    let result = match name {
+    let columns = cols.parse()?;
+    let mut fw = vec![Fraction::ZERO; w.parse()?];
+    let mut fo = vec![Fraction::ZERO; o.parse()?];
+    let result = match *name {
         "nullspace" => {
             nullspace(&a, n, columns, &mut fw, &mut fo).map(|v| format!("{v};{}", fractions(&fo)))
         }
@@ -148,17 +150,7 @@ fn row(input: &str) -> Result<String, Box<dyn core::error::Error>> {
             is_positive_definite_exact(&a, n, &mut fw).map(|v| v.to_string())
         }
         "rank" => rank(&a, n, rhs.parse()?, &mut work).map(|v| v.to_string()),
-        "rref" => {
-            let mut fractions = vec![Fraction::ZERO; out.len()];
-            rref(&a, n, rhs.parse()?, &mut fractions).map(|v| {
-                let entries = fractions
-                    .iter()
-                    .map(|x| format!("{}/{}", x.numer(), x.denom()))
-                    .collect::<Vec<_>>()
-                    .join(",");
-                format!("{v};{entries}")
-            })
-        }
+        "rref" => rref(&a, n, rhs.parse()?, &mut fo).map(|v| format!("{v};{}", fractions(&fo))),
         "determinant" => determinant(&a, n, &mut work).map(|v| v.to_string()),
         "characteristic_polynomial" => {
             characteristic_polynomial(&a, n, &mut work, &mut out).map(|()| list(&out))
