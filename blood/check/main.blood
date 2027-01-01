@@ -73,3 +73,15 @@ pub fn main() -> u8 {
         }
     }
 }
+
+test "echelon replay rejects unknown functions mismatches and absent cases" {
+    let missing: Option<u64> = try compare("")
+    assert(missing == .Some(0))
+    let unknown: Option<u64> = try compare("unknown\t0\t\t0\t0\t0\t0\n")
+    assert(unknown == .Some(0))
+    // These keys occur in the required input multiset; each incorrect value fails.
+    let rank_bad: Option<u64> = try compare("rank\t0\t\t0\t0\t0\t1\n")
+    assert(rank_bad == .Some(0))
+    let rref_bad: Option<u64> = try compare("rref\t0\t\t0\t0\t0\t1;\n")
+    assert(rref_bad == .Some(0))
+}

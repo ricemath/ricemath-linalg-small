@@ -1,5 +1,7 @@
 //! Compute native Blood comparison rows from embedded inputs. No results are stored.
 //! The final two input columns are lengths of zeroed scratch and output buffers.
+//! For echelon rows, dimension is rows and the rhs column is the column count.
+//! An rref result is rank followed by numerator/denominator entries, separated by a semicolon.
 //! All ported functions use integers; none has a floating-point form.
 use ricemath_linalg_small::Error;
 use ricemath_linalg_small::determinant::determinant;
