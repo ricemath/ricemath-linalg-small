@@ -3,6 +3,7 @@
 import argparse
 import re
 import shutil
+import sys
 import tempfile
 import tomllib
 from pathlib import Path
@@ -177,7 +178,9 @@ def main() -> int:
             for path in args.root.rglob("*.blood")
             if ".blood" not in path.parts
         )
-        if not summary(args.summary.read_text(), count):
+        output = sys.stdin.read() if str(args.summary) == "-" else args.summary.read_text()
+        print(output, end="")
+        if not summary(output, count):
             errors.append(f"{args.summary}: expected {count} fresh executed tests")
     for error in errors:
         print(error)

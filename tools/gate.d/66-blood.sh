@@ -2,6 +2,7 @@ set -euo pipefail
 
 step "Blood native packages, fresh tests and Rust reference replay"
 have blood || { printf 'MISSING TOOL: blood\n' >&2; exit 1; }
+node tools/test_blood_gate.mjs
 python3 -I tools/check_blood.py --self-test
 python3 - <<'PY'
 from pathlib import Path
@@ -18,13 +19,20 @@ cargo run --offline --locked --quiet --example blood_table > target/blood/table.
     ulimit -v 8388608
     export BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1
     nice -n 10 blood check
-    nice -n 10 blood test > ../test-output.txt 2>&1
-    cat ../test-output.txt
+)
+(
+    cd target/blood/work
+    ulimit -v 8388608
+    BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1 nice -n 10 blood test 2>&1
+) | python3 -I tools/check_blood.py --summary -
+(
+    cd target/blood/work
+    ulimit -v 8388608
+    export BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1
     nice -n 10 blood lint
     nice -n 10 blood build check.main -o ../replay
     nice -n 10 ../replay ../table.tsv
 )
-python3 -I tools/check_blood.py --summary target/blood/test-output.txt
 python3 - <<'PY'
 from pathlib import Path
 folder = Path('target/blood')
