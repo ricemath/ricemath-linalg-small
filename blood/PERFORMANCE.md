@@ -185,3 +185,149 @@ user-page source changed. Existing page and function-list checks passed.
 Line sampling remains blocked by kernel permissions. Hardware counters are
 unavailable in this environment. The benchmark gate uses no timing threshold.
 The library, fixture inputs, Petri net and reference cases are unchanged.
+
+## Allocation optimization trials
+
+The retained measurement artifacts from the prior task were absent. Before any
+library edit, two full unchanged benchmark runs were made in
+`target/blood-opt-before/work`. This isolated copy remains unchanged. It passed
+64 native tests and all 1133 replay comparisons. The compiler, OS, architecture,
+optimization and sampling options match the environment documented above.
+All commands used the offline variables, address-space limit and priority above.
+The installed effects, ownership, perf, style, naming and traps guides were read.
+
+The slowest unchanged medians were inverse_with_determinant, projection_matrix,
+residual_exact, inverse and matrix_power. Their public adapters all use decimal
+formatting. The fresh allocation profile again identified decimal digit storage
+as the largest library allocation site: 9185 allocations and 1.3 MiB.
+The optimization therefore starts with that shared measured cost. No kernel
+arithmetic order or public signature changes. Existing native numerical errors
+already use `fails` and `?`. No caller-supplied function needs a new service here.
+No new `needs` authority or status-value replacement is needed for formatting.
+
+Each implementation trial ran `blood test` and built and ran exact replay.
+The new boundary test first failed with `heap_budget_exceeded` in the original
+digit vector. It checks zero, both signs, every integer from -100 through 100,
+and both signed 128-bit limits. It permits at most one output allocation.
+
+| Trial | Observation | Decision |
+|---|---|---|
+| Fixed 39-byte digit array, ordinary string appends | 13.0K replay allocations, 2.3 MiB; 1133 comparisons; long outputs exceed the one-allocation test | Reject this output construction |
+| Fixed digits, capacity-40 Bytes for every nonzero output | 20.0K allocations, 2.8 MiB; 65 tests and 1133 comparisons pass | Reject unnecessary short-output allocations |
+| Inline text for at most 23 bytes, owned Bytes for longer output | Short text needs no heap; long text consumes its buffer into text; 65 tests and 1133 comparisons pass | Retain; keeps the existing division loop |
+| Pass a field slice to text.join | Type check refuses `[str]`, since join requires `Vec<str>` | Reject; ordinary API constraint |
+| Append six borrowed fields directly; move error rows | 11.5K replay allocations, 2.1 MiB in each of two profiles; 65 tests and 1133 comparisons pass | Retain |
+
+The last change removes the cloned vector used to construct each replay key.
+The original profile attributed 1127 vector allocations and 220.1 KiB to it,
+plus 689 cloned strings and 67.0 KiB. Direct appends allocate 1126 times and
+105.4 KiB for key output. These are borrowed reads; no expected value changes.
+The six error rows move into their final vector instead of being cloned.
+
+Rounded whole-replay allocations fall from 22.2K to 11.5K, about 48 percent.
+Allocated bytes fall from 3.6 to 2.1 MiB, about 42 percent. Buffer copies remain
+zero. Both final profiles report the same allocation totals and checksum
+`0xc2af16342c503387`. These allocation reductions exceed measurement noise.
+Final profile wall medians were 317.38 and 290.80 ms. The unchanged profile was
+273.20 ms. A timing improvement is not claimed. The changes are retained for
+the deterministic allocation reduction and explicit ownership, despite the
+noisy wall-time slowdown. No inline, cold, SIMD, overflow or arithmetic tuning
+was retained without supporting measurements.
+
+The unchanged profile used `--lines --alloc --runs 2 --warmup 1`; line sampling
+again exited 1 with `profiler_unavailable` and `perf_event_paranoid=4`.
+Allocation instrumentation completed. Final profiles omit `--lines` and exit 0.
+No system setting was changed. No line-timing conclusion is made.
+
+### Repeated timing results
+
+All entries are medians in ns/iteration. Each pair gives the full observed range,
+including all differences above ten percent. All 30 benchmark inputs, signatures,
+coverage and live checksums are unchanged. Sampling is ten samples, 50 ms warmup
+and 50 ms minimum. The before tag is in the unchanged work copy. The after tag
+is `blood/.blood/bench/after.jsonl`; neither artifact is committed.
+
+| Computation | Unchanged pair range | Retained pair range |
+|---|---:|---:|
+| adjugate | 1754.8–1838.5 | 893.8–1240.5 |
+| characteristic_polynomial | 3396.7–3940.2 | 2077.8–2259.2 |
+| column_space | 18812–33150 | 24971–28026 |
+| determinant | 1473.3–1489.8 | 1266.0–1414.0 |
+| identity | 3826.0–4855.2 | 4548.0–5021.1 |
+| inverse | 77807–84955 | 60697–110865 |
+| inverse_with_determinant | 73971–113725 | 56354–58759 |
+| is_positive_definite_exact | 22700–32859 | 21774–30616 |
+| is_symmetric | 2776.9–3871.8 | 2736.4–2772.4 |
+| least_squares_exact | 26225–26410 | 20273–30737 |
+| matrix_power | 76761–78132 | 56584–74394 |
+| multiply | 5200.4–5383.0 | 5244.5–5374.9 |
+| nullspace | 29536–30639 | 27654–47411 |
+| nullspace_integer | 29166–32358 | 19147–26984 |
+| projection_matrix | 69581–99454 | 60584–61169 |
+| rank | 545.7–922.5 | 1040.2–1117.6 |
+| rank_nullity | 7333.3–7436.4 | 6289.7–6930.4 |
+| replay_echelon | 17312–18794 | 10403–13361 |
+| replay_errors | 763.2–1094.5 | 964.6–1026.0 |
+| replay_inverse | 65135–97770 | 60329–77718 |
+| replay_spaces | 21778–33996 | 21005–21418 |
+| replay_spaces_rest | 54445–58614 | 39294–87980 |
+| replay_value | 1285.1–1397.2 | 1239.9–1410.0 |
+| residual_exact | 95252–96041 | 82686–95925 |
+| row_space | 27965–53978 | 27273–40090 |
+| rref | 13102–18805 | 19502–24336 |
+| solve | 5527.2–6770.2 | 6761.1–12540 |
+| solve_general | 49517–53806 | 36963–37356 |
+| trace | 4090.8–5112.1 | 2843.1–3598.8 |
+| transpose | 4063.7–5005.7 | 3841.6–4165.3 |
+
+These runs overlap other verification work. They are not a controlled speed
+experiment. No timing-only optimization is justified by this table.
+`blood bench --compare` was attempted with the saved before path and identical
+sampling options. It exited 1 with multiple `CHECKSUM_MISMATCH` messages.
+A minimal unchanged counter benchmark reproduces the adaptive-count issue.
+The new section in `COMPILER-BUGS.md`, “Benchmark comparison checks an
+iteration-dependent total”, gives complete source, manifest, commands and output.
+`blood bench --save after` succeeds. Exact replay remains the numerical check.
+
+### Verification after optimization
+
+Cargo workspace tests passed with
+`cargo test --workspace --offline -j 2 --no-fail-fast`.
+The focused Blood foundation importer tests also passed directly through Cargo.
+The mw-test wrapper was attempted, but passes unsupported `--collect-only` to
+Cargo and exits before running tests. No Rust process-starting test was added.
+The Blood step is run by itself, without starting the whole gate.
+New boundary coverage adds one native test; no existing test or comparison is
+removed, and there is still no `Not ported` entry. The allocation test's native
+body finishes well below one minute.
+
+Checks for pages, public names, language lists, number forms, C and PHP generation,
+MEX generation, bibliography, fixtures, source snapshots, notices, specs, guides,
+user text, install text and joined parts passed. Lint v1 passed.
+The user-page generator has no check mode; no user-page source changed.
+The whole gate and whole-gate coverage are not run, as instructed. Line sampling
+and hardware counters remain unavailable due to kernel permissions. The bench
+comparison verdict is blocked by the documented tool fault. No other missing
+tool or compiler fault was found.
+
+The numerical modules determinant, solve, polynomial, echelon, inverse, spaces,
+fraction and wide are untouched by these optimizations. The budget was not reached.
+Their mathematical error paths and overflow rules remain as before. No signature
+change requires an example, benchmark or README update. No source, fixture,
+Rust table case, other language, Petri net or service is changed by this task.
+The cumulative diff includes the preceding benchmark child; it remains below
+3000 changed lines and 30 files, with room for the final report child.
+
+The final isolated Blood step passed workspace and benchmark checks, all 65 tests
+freshly executed, zero lint findings, example output, all 1133 exact comparisons
+and rejection of all five corrupt tables. The decimal ASCII mask makes the
+already-valid byte bound explicit to lint; it does not change any stored digit.
+At final review the cumulative change set has 14 files and fewer than 1000
+changed lines, including the preceding benchmark child and this report.
+
+A second unchanged allocation profile after the final trials again reports
+22.2K allocations, 3.6 MiB, zero copies and the same stdout checksum.
+Its wall median is 306.25 ms, so the unchanged profile range is
+273.20–306.25 ms, a 12.1 percent difference. This overlaps the final range
+290.80–317.38 ms. The second unchanged run confirms the allocation reduction
+while reinforcing that no wall-time verdict is supported.

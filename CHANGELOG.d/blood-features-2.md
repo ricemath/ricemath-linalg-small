@@ -1,0 +1,1 @@
+- blood-features-2: remove decimal digit allocations with fixed byte storage and owned output buffers; borrow replay fields and move error rows; preserve all public signatures and exact replay results; record benchmark comparison fault.

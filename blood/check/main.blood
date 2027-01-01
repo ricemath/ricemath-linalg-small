@@ -10,7 +10,7 @@ priv fn integers(text: str) -> Vec<i64> fails { std.Malformed, std.Overflow } {
 priv fn compare(table: str) -> u64 fails { std.Malformed, std.Overflow } {
     let expected = inputs()
     let errors = ricemath_linalg_small.replay_errors()
-    for error in errors { expected.push(error.clone()) }
+    for error in move errors { expected.push(move error) }
     let seen = Vec.filled(expected.len(), false)
     let count: u64 = 0
     for line in table.lines() {
@@ -18,7 +18,14 @@ priv fn compare(table: str) -> u64 fails { std.Malformed, std.Overflow } {
         let is_error = fields.len() == 3 && fields[0] == "error"
         if !is_error && fields.len() != 7 { return 0 }
         let key = if is_error { line.clone() }
-            else { std.text.join(fields.slice(0, 6), "\t") }
+            else {
+                let text = ""
+                for i in 0..6u64 {
+                    if i > 0 { text.push("\t") }
+                    text.push(fields[i])
+                }
+                text
+            }
         let found = for i in 0..expected.len() {
             if !seen[i] && expected[i] == key {
                 seen[i] = true
