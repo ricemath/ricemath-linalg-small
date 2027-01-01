@@ -317,3 +317,10 @@ change requires an example, benchmark or README update. No source, fixture,
 Rust table case, other language, Petri net or service is changed by this task.
 The cumulative diff includes the preceding benchmark child; it remains below
 3000 changed lines and 30 files, with room for the final report child.
+
+The final isolated Blood step passed workspace and benchmark checks, all 65 tests
+freshly executed, zero lint findings, example output, all 1133 exact comparisons
+and rejection of all five corrupt tables. The decimal ASCII mask makes the
+already-valid byte bound explicit to lint; it does not change any stored digit.
+At final review the cumulative change set has 14 files and fewer than 1000
+changed lines, including the preceding benchmark child and this report.
