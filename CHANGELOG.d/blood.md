@@ -1,0 +1,1 @@
+- Add the Blood 0.0.25 workspace, error type and private exact wide arithmetic with native tests. Add an offline verification step. The check entry returns failure until table replay is implemented.
