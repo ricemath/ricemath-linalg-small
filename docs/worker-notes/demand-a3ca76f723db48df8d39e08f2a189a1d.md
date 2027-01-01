@@ -10,3 +10,5 @@ All 94 focused Rust tests passed. Static checks pass except lint inventory after
 Blood passes 49 native tests and 758 replay lines; five corrupt tables rejected. Restored user pages after a generator ignored --check, using unfiltered system Git for exact bytes.
 Native inverse and echelon replay passes; added zero-inner-product and scratch-size edge cases and overflow tests. All static generator and page checks passed; lint repair now passes.
 Added determinant-after-inverse overflow coverage, all three multiply shape overflows, and untouched transpose tails. Full gate and whole-suite tests remain reserved for merge checks.
+Finished all nine APIs: 51 native tests pass, 768 reference lines match, five corrupt tables fail, and 94 focused Rust tests pass. Combined scope: 1590 added lines and 6 new files.
+Unrun: full gate, workspace-wide Cargo tests and coverage, reserved for merge checks by this run. The mw-test wrapper failed on unsupported --collect-only; direct focused Cargo tests passed. All requested code is written.
