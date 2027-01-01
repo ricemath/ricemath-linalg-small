@@ -11,6 +11,7 @@ B = "https://github.com/ricemath/ricemath-linalg-small/blob/main/"
 MARK = "<!-- user-page -->"
 # (name, folder, page candidates, anchor)
 LANGS = [
+    ("Blood", "blood", ("blood/README.md",), "blood"),
     ("Rust", ".", ("README.md",), "rust"),
     ("Go", "go", ("go/README.md",), "go"),
     ("Python", "python", ("python/README.md",), "python"),
@@ -53,6 +54,7 @@ WAITING = {
     ),
 }
 PAGES = [
+    "blood/README.md",
     "README.md",
     "docs/pages/functions.md",
     "docs/pages/under-construction.md",

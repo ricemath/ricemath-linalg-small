@@ -14,6 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 RUST_PAGE = "docs/pages/functions.md"
 PAGES = [
+    "blood/README.md",
     "python/README.md",
     "wasm/js/README.md",
     "cobol/README.md",
@@ -27,6 +28,7 @@ NOT_LINE = re.compile(r"^Not in this language: (.*)\.$", re.MULTILINE)
 MARK = "<!-- user-page -->"
 NEEDED = ("README.md", "docs/pages/functions.md", "docs/pages/under-construction.md")
 FOLDERS = {
+    "blood": ("blood/README.md",),
     "capi": ("docs/c-api.md",),
     "wasm": ("wasm/js/README.md",),
     "python": ("python/README.md",),
