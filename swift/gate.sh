@@ -4,7 +4,7 @@ set -euo pipefail
 HERE="${BASH_SOURCE[0]%/*}"
 [ "$HERE" != "${BASH_SOURCE[0]}" ] || HERE=.
 cd "$HERE/.."
-command -v swift >/dev/null 2>&1 || { echo "SKIPPED: Swift: swift is not installed, nothing was tested"; exit 0; }
+command -v swift >/dev/null 2>&1 || { echo "MISSING TOOL: swift" >&2; exit 1; }
 cargo build --release --offline --locked -p ricemath-linalg-small-capi
 NATIVE="$PWD/target/release/libricemath_linalg_small_capi.so"
 [ -f "$NATIVE" ] || { echo "ERROR: $NATIVE was not built"; exit 1; }
