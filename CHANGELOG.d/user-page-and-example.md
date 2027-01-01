@@ -1,0 +1,1 @@
+- Add the Blood user page, workspace example, and checks for page output and public-name coverage.

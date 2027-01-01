@@ -11,6 +11,7 @@ B = "https://github.com/ricemath/ricemath-linalg-small/blob/main/"
 MARK = "<!-- user-page -->"
 # (name, folder, page candidates, anchor)
 LANGS = [
+    ("Blood", "blood", ("blood/README.md",), "blood"),
     ("Rust", ".", ("README.md",), "rust"),
     ("Go", "go", ("go/README.md",), "go"),
     ("Python", "python", ("python/README.md",), "python"),
@@ -53,6 +54,7 @@ WAITING = {
     ),
 }
 PAGES = [
+    "blood/README.md",
     "README.md",
     "docs/pages/functions.md",
     "docs/pages/under-construction.md",
@@ -119,7 +121,7 @@ def under_construction() -> str:
 
 def strip_tail(text: str) -> str:
     """Remove the old footer lines at the end of a page."""
-    lines = text.rstrip("\n").split("\n")
+    lines = text.replace(FOOTER.removesuffix(f"{MARK}\n"), "").rstrip("\n").split("\n")
     while lines:
         last = lines[-1].strip()
         if last in ("", MARK, "---") or re.match(

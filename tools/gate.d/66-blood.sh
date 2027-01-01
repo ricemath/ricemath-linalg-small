@@ -30,9 +30,12 @@ cargo run --offline --locked --quiet --example blood_table > target/blood/table.
     ulimit -v 8388608
     export BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1
     nice -n 10 blood lint
+    nice -n 10 blood build example.main -o ../example
+    nice -n 10 ../example > ../example.txt
     nice -n 10 blood build check.main -o ../replay
     nice -n 10 ../replay ../table.tsv
 )
+python3 -I tools/check_blood.py --example-output target/blood/example.txt
 python3 - <<'PY'
 from pathlib import Path
 folder = Path('target/blood')

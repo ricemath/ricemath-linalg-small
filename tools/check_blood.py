@@ -53,7 +53,7 @@ def validate(root: Path, version: str) -> list[str]:
     """Return file-specific errors for native-only sources and fixed manifests."""
     errors = []
     workspace = root / "workspace.blood"
-    expected = 'Workspace { members: ["linalg_small", "check"], toolchain: "0.0.25" }'
+    expected = 'Workspace { members: ["linalg_small", "check", "example"], toolchain: "0.0.25" }'
     if code(workspace.read_text()).strip() != expected:
         errors.append(f"{workspace}: incorrect workspace members or compiler pin")
     library = root / "linalg_small/package.blood"
@@ -77,7 +77,73 @@ def validate(root: Path, version: str) -> list[str]:
     )
     if re.sub(r"\s+", "", text) != re.sub(r"\s+", "", expected_check):
         errors.append(f"{check}: foreign linkage or unexpected manifest fields")
+    example = root / "example/package.blood"
+    expected_example = (
+        'Package { name: "example" entry: "example.main" '
+        'deps: [Dep { name: "ricemath_linalg_small" }] caps: [.Stdio] }'
+    )
+    if re.sub(r"\s+", "", code(example.read_text())) != re.sub(
+        r"\s+", "", expected_example
+    ):
+        errors.append(f"{example}: foreign linkage or unexpected manifest fields")
+    allowed = {library, check, example}
+    errors.extend(
+        f"{manifest}: unexpected package manifest"
+        for manifest in root.rglob("package.blood")
+        if ".blood" not in manifest.relative_to(root).parts and manifest not in allowed
+    )
     errors.extend(source_errors(root))
+    return errors
+
+
+def page_errors(root: Path, sources: Path, output: str | None = None) -> list[str]:
+    """Match the complete example and account for every public Rust function."""
+    page = (root / "README.md").read_text()
+    errors = []
+    blocks = re.findall(r"^```blood\n(.*?)^```$", page, re.MULTILINE | re.DOTALL)
+    expected = [
+        (root / f"example/{name}").read_text()
+        for name in ("package.blood", "main.blood")
+    ]
+    if blocks != expected:
+        errors.append(
+            "Blood page: example code or manifest differs from blood/example/"
+        )
+    outputs = re.findall(r"^```text\n(.*?)^```$", page, re.MULTILINE | re.DOTALL)
+    if len(outputs) != 1 or (output is not None and outputs != [output]):
+        errors.append("Blood page: example output differs from the page")
+    rust_names = set()
+    native_names = set()
+    not_lines = re.findall(r"^Not in this language: (.*)\.$", page, re.MULTILINE)
+    for path in sources.rglob("*.rs"):
+        rust_names.update(
+            re.findall(
+                r"^pub\s+(?:const\s+|async\s+)?fn\s+(\w+)",
+                code(path.read_text()),
+                re.MULTILINE,
+            )
+        )
+    for path in (root / "linalg_small").rglob("*.blood"):
+        source = path.read_text()
+        native_names.update(re.findall(r"^pub fn (\w+)\(", code(source), re.MULTILINE))
+        for name, reason in re.findall(
+            r"^// Not ported: (\w+): (.+)$", source, re.MULTILINE
+        ):
+            if not any(
+                re.search(rf"`{name}`[^\n]*{re.escape(reason)}", line)
+                for line in not_lines
+            ):
+                errors.append(f"Blood page: missing omission and reason for {name}")
+    omitted = {name for line in not_lines for name in re.findall(r"`(\w+)`", line)}
+    errors.extend(
+        f"Blood page: public Rust function {name} has no Blood twin or omission"
+        for name in sorted(rust_names - native_names - omitted)
+    )
+    errors.extend(
+        f"Blood page: missing shared-number omission {suffix}"
+        for suffix in ("_ratio", "_i64", "_u", "_propagate")
+        if suffix not in omitted
+    )
     return errors
 
 
@@ -218,6 +284,9 @@ def self_test(root: Path, version: str) -> None:
         ("linalg_small/package.blood", "caps: []", "test_deps: [], caps: []"),
         ("check/package.blood", "Package {", "Package { ffi: []"),
         ("check/package.blood", "Package {", 'Package { link: ["libc"]'),
+        ("example/package.blood", "Package {", "Package { ffi: []"),
+        ("example/package.blood", "Package {", 'Package { link: ["libc"]'),
+        ("example/main.blood", "namespace example", "extern fn bad()"),
         (
             "check/package.blood",
             "Package {",
@@ -266,6 +335,7 @@ def self_test(root: Path, version: str) -> None:
     ):
         assert gate_native_errors(gate + "\n" + added)
     coverage_self_test(root)
+    page_self_test(root)
     good = "picked=3 executed=3 passed=3 failed=0 skipped=0 refused=0"
     assert summary(good, 3)
     for bad in (
@@ -281,6 +351,59 @@ def self_test(root: Path, version: str) -> None:
         assert not summary(bad, 3)
     assert not summary(good, 0)
     print("Blood package and summary self-test: ok")
+
+
+def page_self_test(root: Path) -> None:
+    """Reject changed code, output, unlisted functions and missing omission reasons."""
+    sources = Path("src")
+    assert not page_errors(root, sources)
+    with tempfile.TemporaryDirectory() as directory:
+        copy = Path(directory) / "blood"
+        shutil.copytree(root, copy, ignore=shutil.ignore_patterns(".blood"))
+        page = copy / "README.md"
+        original = page.read_text()
+        for before, after in (
+            ("namespace example", "namespace different"),
+            ('name: "example"', 'name: "different"'),
+        ):
+            page.write_text(original.replace(before, after, 1))
+            assert any("code or manifest" in e for e in page_errors(copy, sources))
+        page.write_text(original)
+        match = re.search(r"^```text\n(.*?)^```$", original, re.MULTILINE | re.DOTALL)
+        assert match is not None
+        output = match[1]
+        assert not page_errors(copy, sources, output)
+        assert any(
+            "output differs" in e
+            for e in page_errors(copy, sources, output + "extra\n")
+        )
+        page.write_text(original.replace("determinant: -14", "determinant: 0", 1))
+        assert any("output differs" in e for e in page_errors(copy, sources, output))
+        page.write_text(original)
+        fake_sources = Path(directory) / "src"
+        fake_sources.mkdir()
+        (fake_sources / "new.rs").write_text("pub fn unlisted_function() {}\n")
+        assert any("unlisted_function" in e for e in page_errors(copy, fake_sources))
+        page.write_text(
+            original.replace(
+                "Not in this language: ",
+                "Not in this language: `unlisted_function`, ",
+                1,
+            )
+        )
+        assert not page_errors(copy, fake_sources)
+        path = copy / "linalg_small/determinant.blood"
+        path.write_text(
+            "// Not ported: unlisted_function: compiler limitation\n" + path.read_text()
+        )
+        assert any("omission and reason" in e for e in page_errors(copy, fake_sources))
+        page.write_text(
+            page.read_text().replace(
+                "`unlisted_function`,", "`unlisted_function` (compiler limitation),", 1
+            )
+        )
+        assert not page_errors(copy, fake_sources)
+    print("Blood page code, output and public-name self-test: ok")
 
 
 def coverage_self_test(root: Path) -> None:
@@ -322,11 +445,14 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path("blood"))
     parser.add_argument("--summary", type=Path)
+    parser.add_argument("--example-output", type=Path)
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
     version = tomllib.loads(Path("Cargo.toml").read_text())["package"]["version"]
     errors = validate(args.root, version)
     errors.extend(replay_coverage(args.root))
+    output = args.example_output.read_text() if args.example_output else None
+    errors.extend(page_errors(args.root, Path("src"), output))
     errors.extend(gate_native_errors(Path("tools/gate.d/66-blood.sh").read_text()))
     if args.summary:
         count = sum(

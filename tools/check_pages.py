@@ -14,6 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 RUST_PAGE = "docs/pages/functions.md"
 PAGES = [
+    "blood/README.md",
     "python/README.md",
     "wasm/js/README.md",
     "cobol/README.md",
@@ -27,6 +28,7 @@ NOT_LINE = re.compile(r"^Not in this language: (.*)\.$", re.MULTILINE)
 MARK = "<!-- user-page -->"
 NEEDED = ("README.md", "docs/pages/functions.md", "docs/pages/under-construction.md")
 FOLDERS = {
+    "blood": ("blood/README.md",),
     "capi": ("docs/c-api.md",),
     "wasm": ("wasm/js/README.md",),
     "python": ("python/README.md",),
@@ -83,6 +85,12 @@ def check_user_pages() -> list[str]:
         if path.is_file():
             text = path.read_text(encoding="utf-8")
             out += faults(name, text)
+            if not re.search(
+                r"^\*\*Languages:\*\* [^\n]*\[Blood\]\([^\n)]*/blood/README\.md\)",
+                text,
+                re.MULTILINE,
+            ):
+                out.append(f"{name}: missing Blood in the Languages line")
             if name in NEW_LANGS:
                 out += prep_faults(name, text, rust_functions((ROOT / RUST_PAGE).read_text()))
         else:
