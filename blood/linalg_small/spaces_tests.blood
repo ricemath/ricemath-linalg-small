@@ -90,3 +90,22 @@ test "spaces null entry pivot order and checked negation" {
     assert((try spaces_null_entry(m, 2, 2, 1, 1, 0)) == .Err(Error.Overflow { function: "spaces" }))
     assert((try spaces_null_entry(m, 2, 2, 1, 1, 1)) == .Ok(fraction_one()))
 }
+
+test "spaces length errors preserve output and reduce work only after input checks" {
+    let sentinel = fraction_int(signed_from(7))
+    let work = [sentinel; 6]
+    let out = [sentinel; 6]
+    let words = [signed_from(7); 6]
+    let ints = [7i64; 6]
+    assert((try nullspace([1, 2], 1, 3, mut work, mut out)) == .Err(Error.Length { name: "a", expected: 3, found: 2 }))
+    for i in 0..6 { assert(work[i] == sentinel && out[i] == sentinel) }
+    let a = [1i64, 2, 3]
+    assert((try nullspace(a, 1, 3, mut work, mut out[0..3])) == .Err(Error.Length { name: "out", expected: 6, found: 3 }))
+    assert(work[0] == fraction_one() && work[1] == fraction_int(signed_from(2)))
+    assert((try nullspace_integer(a, 1, 3, mut work, mut words[0..3])) == .Err(Error.Length { name: "out", expected: 6, found: 3 }))
+    assert((try column_space(a, 1, 3, mut work, mut ints[0..0])) == .Err(Error.Length { name: "out", expected: 1, found: 0 }))
+    assert((try row_space(a, 1, 3, mut work, mut out[0..2])) == .Err(Error.Length { name: "out", expected: 3, found: 2 }))
+    for i in 0..6 {
+        assert(out[i] == sentinel && words[i] == signed_from(7) && ints[i] == 7)
+    }
+}
