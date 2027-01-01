@@ -53,7 +53,10 @@ def validate(root: Path, version: str) -> list[str]:
     """Return file-specific errors for native-only sources and fixed manifests."""
     errors = []
     workspace = root / "workspace.blood"
-    expected = 'Workspace { members: ["linalg_small", "check", "example", "bench"], toolchain: "0.0.25" }'
+    expected = (
+        'Workspace { members: ["linalg_small", "check", "example", "bench"], '
+        'toolchain: "0.0.25" }'
+    )
     if code(workspace.read_text()).strip() != expected:
         errors.append(f"{workspace}: incorrect workspace members or compiler pin")
     library = root / "linalg_small/package.blood"
