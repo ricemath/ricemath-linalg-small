@@ -47,11 +47,53 @@ fn fractions(values: &[Fraction]) -> String {
         .join(",")
 }
 
+fn spaces_row(fields: &[&str]) -> Result<String, Box<dyn core::error::Error>> {
+    let name = fields[0];
+    let n = fields[1].parse()?;
+    let a = fields[2]
+        .split(',')
+        .filter(|v| !v.is_empty())
+        .map(str::parse)
+        .collect::<Result<Vec<i64>, _>>()?;
+    let columns = fields[3].parse()?;
+    let mut fw = vec![Fraction::ZERO; fields[4].parse()?];
+    let mut fo = vec![Fraction::ZERO; fields[5].parse()?];
+    let result = match name {
+        "nullspace" => {
+            nullspace(&a, n, columns, &mut fw, &mut fo).map(|v| format!("{v};{}", fractions(&fo)))
+        }
+        "nullspace_integer" => {
+            let mut out = vec![0; fo.len()];
+            nullspace_integer(&a, n, columns, &mut fw, &mut out)
+                .map(|v| format!("{v};{}", list(&out)))
+        }
+        "column_space" => {
+            let mut out = vec![0; fo.len()];
+            column_space(&a, n, columns, &mut fw, &mut out).map(|v| format!("{v};{}", list(&out)))
+        }
+        "row_space" => {
+            row_space(&a, n, columns, &mut fw, &mut fo).map(|v| format!("{v};{}", fractions(&fo)))
+        }
+        _ => return Err("unknown spaces function".into()),
+    };
+    Ok(result.unwrap_or_else(|e| error_name(e).to_owned()))
+}
+
 fn row(input: &str) -> Result<String, Box<dyn core::error::Error>> {
     let fields: Vec<_> = input.split('\t').collect();
     let [name, dimension, matrix, rhs, work_len, out_len] = fields.as_slice() else {
         return Err("invalid embedded input".into());
     };
+    if [
+        "nullspace",
+        "nullspace_integer",
+        "column_space",
+        "row_space",
+    ]
+    .contains(name)
+    {
+        return spaces_row(&fields);
+    }
     let n = dimension.parse::<usize>()?;
     let parse = |s: &str| -> Result<Vec<i64>, core::num::ParseIntError> {
         if s.is_empty() {
@@ -61,10 +103,7 @@ fn row(input: &str) -> Result<String, Box<dyn core::error::Error>> {
         }
     };
     let a = parse(matrix)?;
-    let b = if matches!(
-        *name,
-        "rank" | "rref" | "nullspace" | "nullspace_integer" | "column_space" | "row_space"
-    ) {
+    let b = if matches!(*name, "rank" | "rref") {
         Vec::new()
     } else {
         parse(rhs)?
@@ -74,17 +113,6 @@ fn row(input: &str) -> Result<String, Box<dyn core::error::Error>> {
     let mut fw = vec![Fraction::ZERO; work.len()];
     let mut fo = vec![Fraction::ZERO; out.len()];
     let result = match *name {
-        "nullspace" => nullspace(&a, n, rhs.parse()?, &mut fw, &mut fo)
-            .map(|v| format!("{v};{}", fractions(&fo))),
-        "nullspace_integer" => nullspace_integer(&a, n, rhs.parse()?, &mut fw, &mut out)
-            .map(|v| format!("{v};{}", list(&out))),
-        "column_space" => {
-            let mut values = vec![0_i64; out.len()];
-            column_space(&a, n, rhs.parse()?, &mut fw, &mut values)
-                .map(|v| format!("{v};{}", list(&values)))
-        }
-        "row_space" => row_space(&a, n, rhs.parse()?, &mut fw, &mut fo)
-            .map(|v| format!("{v};{}", fractions(&fo))),
         "inverse" => inverse(&a, n, &mut fw, &mut fo).map(|()| fractions(&fo)),
         "inverse_with_determinant" => {
             let mut dw = vec![0; rhs.parse()?];
