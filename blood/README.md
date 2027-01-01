@@ -205,6 +205,10 @@ All names are in `ricemath_linalg_small`. In the descriptions below, `Word` and 
 
 **In plain words:** The exact inverse of a square matrix, as fractions.
 
+**Call:** `inverse(a, n, work, out)`
+
+**Result and input shape:** The first n*n items of out hold the inverse as reduced fractions. A singular input fails with Singular.
+
 **Inputs:** `a`: `n * n` `i64` entries. `n`: size, above 0. `work`: at least `2 * n * n` `Fraction` items. `out`: at least `n * n` `Fraction` items.
 
 **It fails when:** `Length`; `InvalidInput` for `n = 0`; `Singular`; `Overflow`.
@@ -214,6 +218,10 @@ All names are in `ricemath_linalg_small`. In the descriptions below, `Word` and 
 ### inverse_with_determinant
 
 **In plain words:** The inverse and the determinant.
+
+**Call:** `inverse_with_determinant(a, n, work, det_work, out)`
+
+**Result and input shape:** The return value is the determinant as a Word. The first n*n items of out hold the inverse.
 
 **Inputs:** As `inverse`, plus `det_work`: at least `n * n` `Word` items.
 
@@ -225,6 +233,10 @@ All names are in `ricemath_linalg_small`. In the descriptions below, `Word` and 
 
 **In plain words:** A square matrix to an integer power; a negative power uses the inverse.
 
+**Call:** `matrix_power(a, n, power, work, out)`
+
+**Result and input shape:** a has n*n i64 entries. n is above 0. The first n*n items of out hold A to the given integer power.
+
 **Inputs:** `power`: an `i64`. `work`: at least `5 * n * n` `Fraction` items. `out`: at least `n * n` `Fraction` items.
 
 **It fails when:** `Length`; `InvalidInput`; `Singular` (negative power); `Overflow`.
@@ -234,6 +246,10 @@ All names are in `ricemath_linalg_small`. In the descriptions below, `Word` and 
 ### trace
 
 **In plain words:** The sum of the diagonal.
+
+**Call:** `trace(a, n)`
+
+**Result and input shape:** n is the square size. The return value is the diagonal sum as a Word.
 
 **Inputs:** `a`: `n * n` entries.
 
@@ -245,6 +261,10 @@ All names are in `ricemath_linalg_small`. In the descriptions below, `Word` and 
 
 **In plain words:** The transpose.
 
+**Call:** `transpose(a, rows, columns, out)`
+
+**Result and input shape:** a has rows*columns i64 entries. rows and columns are counts. out holds the transposed matrix, row by row, with columns rows and rows columns.
+
 **Inputs:** `out`: at least `rows * columns` `i64` items.
 
 **It fails when:** `Length`.
@@ -254,6 +274,10 @@ All names are in `ricemath_linalg_small`. In the descriptions below, `Word` and 
 ### multiply
 
 **In plain words:** The product of an `r` by `k` and a `k` by `c` matrix, in `i128`.
+
+**Call:** `multiply(a, b, shape, out)`
+
+**Result and input shape:** shape is (r, k, c). a has r*k i64 entries and b has k*c i64 entries. out holds the r*c product as Words, row by row.
 
 **Inputs:** `out`: at least `r * c` `Word` items.
 
@@ -265,6 +289,10 @@ All names are in `ricemath_linalg_small`. In the descriptions below, `Word` and 
 
 **In plain words:** The identity matrix.
 
+**Call:** `identity(n, out)`
+
+**Result and input shape:** n is the square size, above 0. The first n*n items of out hold the identity matrix.
+
 **Inputs:** `out`: at least `n * n` `i64` items.
 
 **It fails when:** `Length`.
@@ -274,6 +302,10 @@ All names are in `ricemath_linalg_small`. In the descriptions below, `Word` and 
 ### is_symmetric
 
 **In plain words:** Whether a square matrix equals its transpose.
+
+**Call:** `is_symmetric(a, n)`
+
+**Result and input shape:** n is the square size. The return value is true exactly when each pair of entries mirrored across the diagonal is equal.
 
 **Inputs:** `a`: `n * n` entries.
 
@@ -285,6 +317,10 @@ All names are in `ricemath_linalg_small`. In the descriptions below, `Word` and 
 
 **In plain words:** Whether a matrix is symmetric positive definite, with no tolerance.
 
+**Call:** `is_positive_definite_exact(a, n, work)`
+
+**Result and input shape:** a has n*n i64 entries and n is above 0. The return value is true exactly when the matrix is symmetric positive definite.
+
 **Inputs:** `work`: at least `n * n` `Fraction` items.
 
 **It fails when:** `Length`; `InvalidInput` for `n = 0`; `Overflow`.
@@ -294,6 +330,10 @@ All names are in `ricemath_linalg_small`. In the descriptions below, `Word` and 
 ### nullspace
 
 **In plain words:** A basis of the null space, as fractions. Gives the nullity.
+
+**Call:** `nullspace(a, rows, columns, work, out)`
+
+**Result and input shape:** a has rows*columns i64 entries. The return value is nullity. out holds that many basis vectors, each with columns reduced fractions.
 
 **Inputs:** `work`: at least `rows * columns` `Fraction` items. `out`: at least `nullity * columns` `Fraction` items, one vector after another.
 
@@ -305,6 +345,10 @@ All names are in `ricemath_linalg_small`. In the descriptions below, `Word` and 
 
 **In plain words:** The null space basis with whole numbers.
 
+**Call:** `nullspace_integer(a, rows, columns, work, out)`
+
+**Result and input shape:** a has rows*columns i64 entries. work needs rows*columns Fraction items. The return value is nullity. out holds a primitive integer basis, each vector with columns Words.
+
 **Inputs:** `out`: at least `nullity * columns` `Word` items.
 
 **It fails when:** As `nullspace`.
@@ -314,6 +358,10 @@ All names are in `ricemath_linalg_small`. In the descriptions below, `Word` and 
 ### column_space
 
 **In plain words:** A basis of the column space: the pivot columns of `a`. Gives the rank.
+
+**Call:** `column_space(a, rows, columns, work, out)`
+
+**Result and input shape:** a has rows*columns i64 entries. work needs rows*columns Fraction items. The return value is rank. out holds rank independent columns of the original matrix, one vector after another.
 
 **Inputs:** `out`: at least `rank * rows` `i64` items.
 
@@ -325,6 +373,10 @@ All names are in `ricemath_linalg_small`. In the descriptions below, `Word` and 
 
 **In plain words:** A basis of the row space: the non-zero rows of the reduced form. Gives the rank.
 
+**Call:** `row_space(a, rows, columns, work, out)`
+
+**Result and input shape:** a has rows*columns i64 entries. work needs rows*columns Fraction items. The return value is rank. out holds rank basis rows as reduced fractions.
+
 **Inputs:** `out`: at least `rank * columns` `Fraction` items.
 
 **It fails when:** As `nullspace`.
@@ -334,6 +386,10 @@ All names are in `ricemath_linalg_small`. In the descriptions below, `Word` and 
 ### rank_nullity
 
 **In plain words:** The rank and the nullity.
+
+**Call:** `rank_nullity(a, rows, columns, work)`
+
+**Result and input shape:** a has rows*columns i64 entries. The return value is the pair (rank, nullity), whose sum is columns.
 
 **Inputs:** `work`: at least `rows * columns` `Word` items.
 
@@ -345,6 +401,10 @@ All names are in `ricemath_linalg_small`. In the descriptions below, `Word` and 
 
 **In plain words:** The general solution of `A x = b`: a particular solution (free unknowns 0) and a null space basis, or `Inconsistent`.
 
+**Call:** `solve_general(a, rows, columns, b, work, particular, out)`
+
+**Result and input shape:** a has rows*columns i64 entries and b has rows i64 entries. The return value is GeneralSolution.Inconsistent or GeneralSolution.Solution { nullity }. A solution writes one particular vector of columns fractions and nullity basis vectors to out.
+
 **Inputs:** `work`: at least `rows * (columns + 1)` `Fraction` items. `particular`: `columns` items. `out`: `nullity * columns` items.
 
 **It fails when:** `Length`; `InvalidInput` for an empty matrix; `Overflow`.
@@ -354,6 +414,10 @@ All names are in `ricemath_linalg_small`. In the descriptions below, `Word` and 
 ### least_squares_exact
 
 **In plain words:** The exact least-squares solution from the normal equations `A'A x = A'b`.
+
+**Call:** `least_squares_exact(a, rows, columns, b, gram, work, out)`
+
+**Result and input shape:** a has rows*columns i64 entries and b has rows i64 entries. rows must be at least columns, and columns must be above 0. out holds columns exact fractions that minimize the squared residual. Dependent columns fail with RankDeficient.
 
 **Inputs:** `gram`: at least `columns * columns + columns` `i64` items. `work`: at least `columns * (columns + 2)` `Word` items. `out`: `columns` `Fraction` items.
 
@@ -365,6 +429,10 @@ All names are in `ricemath_linalg_small`. In the descriptions below, `Word` and 
 
 **In plain words:** The residual `b - A x` and its squared norm.
 
+**Call:** `residual_exact(a, rows, columns, b, x, out)`
+
+**Result and input shape:** a has rows*columns i64 entries, b has rows i64 entries, and x has columns Fractions. out holds b-A*x as rows fractions. The return value is its squared norm as a reduced Fraction.
+
 **Inputs:** `out`: at least `rows` `Fraction` items.
 
 **It fails when:** `Length`; `Overflow`.
@@ -374,6 +442,10 @@ All names are in `ricemath_linalg_small`. In the descriptions below, `Word` and 
 ### projection_matrix
 
 **In plain words:** The projection matrix `A (A'A)^-1 A'`.
+
+**Call:** `projection_matrix(a, rows, columns, gram, work, out)`
+
+**Result and input shape:** a has rows*columns i64 entries. rows must be at least columns, and columns must be above 0. out holds the rows*rows orthogonal projection onto the column space as fractions. Dependent columns fail with RankDeficient.
 
 **Inputs:** `gram`: `columns * columns` `i64` items. `work`: at least `3 * columns * columns + rows * columns` `Fraction` items. `out`: `rows * rows` items.
 
