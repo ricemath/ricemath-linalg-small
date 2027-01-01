@@ -50,7 +50,7 @@ test "Fraction errors keep the rref reason and checked intermediate order" {
     let one = fraction_one()
     let min = fraction_int(signed_limit())
     let max = fraction_int(word_sub(signed_limit(), word_one()).0)
-    let error = .Err(Error.Overflow { function: "rref" })
+    let error: Result<Fraction, Error> = .Err(Error.Overflow { function: "rref" })
     assert(fraction_product_result(one, zero, true) == error)
     assert(fraction_product_result(zero, zero, true) == error)
     assert(fraction_product_result(min, fraction_int(signed_from(-1)), false) == error)
