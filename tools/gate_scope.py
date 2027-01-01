@@ -59,6 +59,11 @@ CORE = re.compile(
 )
 # Steps that need the packages of all languages together.
 TOGETHER = re.compile(r"\b(every|each|all) (language )?bindings?\b")
+# Files of tests/ are for the Rust steps; pages and text files that no language step reads.
+TEXT = "~"
+TEXT_FILES = ("AGENTS.md", "README.md", "docs/")
+# Lint files with a name that is not the name of their language.
+LINT_NAMES = {"python": ("ruff",)}
 NEUTRAL = ("CHANGELOG.d/", "PROVENANCE.d/", "CHANGELOG.md", "docs/language-coverage.md")
 STEP = re.compile(r'^step "([^"]*)"')
 SETUP = re.compile(r"\s*(#.*|(export\s+)?[A-Za-z_]\w*=.*|export( \w+)+)?$")
@@ -68,16 +73,25 @@ END = re.compile(
 
 
 def owner(name: str) -> str | None:
-    """Return the language of a changed file, "" for a neutral file and None for each other file."""
+    """Return the language of a changed file.
+
+    "" is a neutral file, TEXT a file of no language step, None each other file.
+    """
     if name.startswith(NEUTRAL):
         return ""
     for lang, (_, folders, stems) in LANGUAGES.items():
         if name.startswith(folders):
             return lang
-        for stem in stems:
-            own = rf"(docs/{stem}\.md|docs/{stem}/.+|tools/{stem}/.+|tools/gen_{stem}\.\w+)"
+        for stem in (*stems, *LINT_NAMES.get(lang, ())):
+            own = (
+                rf"(docs/{stem}\.md|docs/{stem}/.+|tools/{stem}/.+|tools/gen_{stem}\.\w+"
+                rf"|tools/gate\.d/\d\d-{stem}([-_.].*)?|tools/(language_gaps|lint)/{stem}([-_.].*)?"
+                rf"|tools/(language_gaps|lint)/.+/{stem}([-_.].*)?)"
+            )
             if re.fullmatch(own, name):
                 return lang
+    if name.startswith(("tests/", "docs/")) or name in TEXT_FILES:
+        return TEXT
     return None
 
 
@@ -86,7 +100,7 @@ def kept(changed: list[str]) -> set[str] | None:
     owners = [owner(name) for name in changed]
     if None in owners or not any(owners):
         return None
-    langs = {str(x) for x in owners if x}
+    langs = {str(x) for x in owners if x and x != TEXT}
     langs |= {lang for lang, uses in NEEDS.items() if langs & set(uses)}
     for _ in NEEDS:
         langs |= {use for lang in langs for use in NEEDS.get(lang, ())}
@@ -235,6 +249,19 @@ def self_test() -> int:
             (["perl/a.pm", "r/b.R"], {"perl", "r"}),
             (["blood/linalg_small/wide.blood"], {"blood"}),
             (["docs/blood.md"], {"blood"}),
+            (["tests/a.rs"], set()),
+            (["tests/a.rs", "php/x.php"], {"php"}),
+            (["tests/a.rs", "src/lib.rs"], None),
+            (["capi/a.rs"], None),
+            (["tools/gate.d/66-blood.sh"], {"blood"}),
+            (["tools/gate.d/12-number-forms.sh"], None),
+            (["tools/lint/ruff.toml"], {"python"}),
+            (["tools/language_gaps/php.txt"], {"php"}),
+            (["README.md", "AGENTS.md", "docs/guide.md"], set()),
+            (["docs/guide.md", "perl/a.pm"], {"perl"}),
+            (["kotlin/a.kt"], {"kotlin", "java"}),
+            (["mystery.bin"], None),
+            (["tests/a.rs", "mystery.bin"], None),
         )
         if kept(files) != want
     ]
