@@ -73,6 +73,46 @@ def validate(root: Path, version: str) -> list[str]:
     return errors
 
 
+def replay_coverage(root: Path) -> list[str]:
+    """Require both input multisets and fixture inputs for each echelon and inverse API."""
+    errors = []
+    repository = Path(__file__).resolve().parent.parent
+    rust = (repository / "examples/blood_table/cases.rs").read_text()
+    native = (root / "check/cases.blood").read_text()
+    rows = re.findall(r'^    "(.*)",$', rust, re.MULTILINE)
+    native_rows = re.findall(r'rows.push\("(.*)"\)', native)
+    if sorted(rows) != sorted(native_rows):
+        errors.append("Blood and Rust replay input multisets differ")
+    names = []
+    for module in ("echelon", "inverse"):
+        source = (repository / f"src/{module}.rs").read_text()
+        blood = (root / f"linalg_small/{module}.blood").read_text()
+        for name in re.findall(r"^pub fn (\w+)\(", source, re.MULTILINE):
+            if f"pub fn {name}(" not in blood:
+                header = blood.split("pub fn", 1)[0]
+                if not re.search(rf"^// Not ported: {name}: .+", header, re.MULTILINE):
+                    errors.append(f"{module}: missing port or omission reason for {name}")
+                continue
+            names.append(name)
+            if sum(row.startswith(name + r"\t") for row in rows) < 3:
+                errors.append(f"{name}: fewer than three replay cases")
+    for fixture in ("spaces", "values"):
+        for line in (repository / f"tests/fixtures/{fixture}.tsv").read_text().splitlines():
+            fields = line.split("\t")
+            name = "is_positive_definite_exact" if fields[0] == "positive_definite" else fields[0]
+            if name not in names:
+                continue
+            args = fields[1].split(";")
+            # Echelon fixture shape is rows, columns, matrix; inverse is n, matrix.
+            if name in ("rank", "rref"):
+                key = r"\t".join((name, args[0], args[2], args[1])) + r"\t"
+            else:
+                key = r"\t".join((name, args[0], args[1])) + r"\t"
+            if not any(row.startswith(key) for row in rows):
+                errors.append(f"{name}: missing fixture input {key}")
+    return errors
+
+
 def source_errors(root: Path) -> list[str]:
     """Check declarations, calls and system access in each source."""
     errors = []
@@ -172,6 +212,7 @@ def main() -> int:
     args = parser.parse_args()
     version = tomllib.loads(Path("Cargo.toml").read_text())["package"]["version"]
     errors = validate(args.root, version)
+    errors.extend(replay_coverage(args.root))
     if args.summary:
         count = sum(
             len(re.findall(r'^\s*test "', code(path.read_text()), re.MULTILINE))

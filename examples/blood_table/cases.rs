@@ -622,7 +622,7 @@ pub(super) const INPUTS: &[&str] = &[
 ];
 
 // Inverse inputs only; Rust computes all expected values at run time.
-pub const INVERSE_INPUTS: &[&str] = &[
+pub(crate) const INVERSE_INPUTS: &[&str] = &[
     "inverse\t1\t3\t\t2\t1",
     "inverse\t2\t-7,-1,-4,0\t\t8\t4",
     "inverse\t3\t-4,-7,2,9,-1,-9,4,5,4\t\t18\t9",
