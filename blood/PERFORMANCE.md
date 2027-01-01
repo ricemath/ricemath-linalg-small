@@ -324,3 +324,10 @@ and rejection of all five corrupt tables. The decimal ASCII mask makes the
 already-valid byte bound explicit to lint; it does not change any stored digit.
 At final review the cumulative change set has 14 files and fewer than 1000
 changed lines, including the preceding benchmark child and this report.
+
+A second unchanged allocation profile after the final trials again reports
+22.2K allocations, 3.6 MiB, zero copies and the same stdout checksum.
+Its wall median is 306.25 ms, so the unchanged profile range is
+273.20–306.25 ms, a 12.1 percent difference. This overlaps the final range
+290.80–317.38 ms. The second unchanged run confirms the allocation reduction
+while reinforcing that no wall-time verdict is supported.
