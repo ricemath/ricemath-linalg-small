@@ -96,6 +96,13 @@ def replay_coverage(root: Path) -> list[str]:
             names.append(name)
             if sum(row.startswith(name + r"\t") for row in rows) < 3:
                 errors.append(f"{name}: fewer than three replay cases")
+    errors.extend(fixture_coverage(repository, names, rows))
+    return errors
+
+
+def fixture_coverage(repository: Path, names: list[str], rows: list[str]) -> list[str]:
+    """Check embedded matrix inputs against the permitted fixture files."""
+    errors = []
     for fixture in ("spaces", "values"):
         for line in (repository / f"tests/fixtures/{fixture}.tsv").read_text().splitlines():
             fields = line.split("\t")
