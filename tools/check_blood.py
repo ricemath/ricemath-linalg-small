@@ -84,7 +84,7 @@ def replay_coverage(root: Path) -> list[str]:
     if sorted(rows) != sorted(native_rows):
         errors.append("Blood and Rust replay input multisets differ")
     names = []
-    for module in ("echelon", "inverse"):
+    for module in ("echelon", "inverse", "spaces"):
         source = (repository / f"src/{module}.rs").read_text()
         blood = (root / f"linalg_small/{module}.blood").read_text()
         for name in re.findall(r"^pub fn (\w+)\(", source, re.MULTILINE):
@@ -106,12 +106,17 @@ def fixture_coverage(repository: Path, names: list[str], rows: list[str]) -> lis
     for fixture in ("spaces", "values"):
         for line in (repository / f"tests/fixtures/{fixture}.tsv").read_text().splitlines():
             fields = line.split("\t")
-            name = "is_positive_definite_exact" if fields[0] == "positive_definite" else fields[0]
+            name = {"positive_definite": "is_positive_definite_exact", "least_squares": "least_squares_exact"}.get(fields[0], fields[0])
             if name not in names:
                 continue
             args = fields[1].split(";")
             # Echelon fixture shape is rows, columns, matrix; inverse is n, matrix.
-            if name in ("rank", "rref"):
+            if name in ("rank_nullity", "least_squares_exact"):
+                descriptor = args[1] + ";"
+                if name == "least_squares_exact":
+                    descriptor += args[3] + ";"
+                key = r"\t".join((name, args[0], args[2], descriptor))
+            elif name in ("nullspace", "nullspace_integer", "column_space", "row_space", "rank", "rref"):
                 key = r"\t".join((name, args[0], args[2], args[1])) + r"\t"
             else:
                 key = r"\t".join((name, args[0], args[1])) + r"\t"
