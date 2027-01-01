@@ -30,3 +30,13 @@ test "determinant full integer range and overflow" {
     // This 256-bit intermediate cancels before it is narrowed to a Word.
     assert(det_result([top, top - 1, top - 1, top - 2], 2, mut work) == .Ok(signed_from(-1)))
 }
+
+test "determinant 256 bit elimination intermediate and unused work tail" {
+    let value: i64 = 1i64 << 40
+    let work = [signed_from(7); 10]
+    let cube = word_set(word_zero(), 120)
+    assert(det_result([value, 0, 0, 0, value, 0, 0, 0, value], 3, mut work) == .Ok(cube))
+    assert(work[9] == signed_from(7))
+    assert(det_result([1, 2, 3], 2, mut work) == .Err(Error.Length { name: "a", expected: 4, found: 3 }))
+    assert(det_result([1, 2, 3, 4], 2, mut work[0..3]) == .Err(Error.Length { name: "work", expected: 4, found: 3 }))
+}

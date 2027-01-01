@@ -89,7 +89,7 @@ test "solve and adjugate exact identities for sizes one through seven" {
     let adj = [word_zero(); 49]
     let out = [word_zero(); 7]
     for n in 1u64..=7u64 {
-        for trial in 0..8u64 {
+        for trial in 0..60u64 {
             for i in 0..n * n { a[i] = module_next(mut state) }
             for i in 0..n { b[i] = module_next(mut state) }
             let matrix = a[0..n * n]
@@ -128,4 +128,22 @@ test "solve and adjugate exact identities for sizes one through seven" {
             }
         }
     }
+}
+
+test "solve and adjugate short buffers and unused tails" {
+    let work = [signed_from(7); 7]
+    let out = [signed_from(7); 5]
+    let a = [1i64, 0, 0, 1]
+    assert(solve_result([1, 2, 3], 2, [1, 1], mut work, mut out) == .Err(Error.Length { name: "a", expected: 4, found: 3 }))
+    assert(solve_result(a, 2, [1], mut work, mut out) == .Err(Error.Length { name: "b", expected: 2, found: 1 }))
+    assert(solve_result(a, 2, [1, 1], mut work[0..5], mut out) == .Err(Error.Length { name: "work", expected: 6, found: 5 }))
+    assert(solve_result(a, 2, [1, 1], mut work, mut out[0..1]) == .Err(Error.Length { name: "out", expected: 2, found: 1 }))
+    assert(adj_result([1, 2, 3], 2, mut work, mut out) == .Err(Error.Length { name: "a", expected: 4, found: 3 }))
+    assert(adj_result(a, 2, mut work[0..3], mut out) == .Err(Error.Length { name: "work", expected: 4, found: 3 }))
+    assert(adj_result(a, 2, mut work, mut out[0..3]) == .Err(Error.Length { name: "out", expected: 4, found: 3 }))
+    assert(work == [signed_from(7); 7] && out == [signed_from(7); 5])
+    assert(solve_result(a, 2, [1, 1], mut work, mut out) == .Ok(word_one()))
+    assert(work[6] == signed_from(7) && out[2] == signed_from(7))
+    adjugate(a, 2, mut work, mut out)?
+    assert(out[4] == signed_from(7))
 }

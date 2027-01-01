@@ -41,17 +41,17 @@ test "polynomial Cayley Hamilton and determinant for sizes zero through seven" {
     let state: u64 = 12345
     let a = [0i64; 49]
     let work = [word_zero(); 98]
-    let coefficients = [word_zero(); 8]
+    let coeff = [word_zero(); 8]
     let acc = [word_zero(); 49]
     let product = [word_zero(); 49]
     for n in 0u64..=7u64 {
         for trial in 0..8u64 {
             for i in 0..n * n { a[i] = polynomial_next(mut state) }
-            characteristic_polynomial(a[0..n * n], n, mut work, mut coefficients)?
-            assert(coefficients[0] == word_one())
+            characteristic_polynomial(a[0..n * n], n, mut work, mut coeff)?
+            assert(coeff[0] == word_one())
             let det = determinant(a[0..n * n], n, mut work)?
             let expected = if n % 2 == 0 { det } else { module_value(signed_neg(det), "test")? }
-            assert(coefficients[n] == expected)
+            assert(coeff[n] == expected)
             for i in 0..n * n { acc[i] = word_zero() }
             for c in 0..=n {
                 for i in 0..n {
@@ -65,7 +65,7 @@ test "polynomial Cayley Hamilton and determinant for sizes zero through seven" {
                     }
                 }
                 for i in 0..n * n { acc[i] = product[i] }
-                for i in 0..n { acc[i * n + i] = module_value(signed_add(acc[i * n + i], coefficients[c]), "test")? }
+                for i in 0..n { acc[i * n + i] = module_value(signed_add(acc[i * n + i], coeff[c]), "test")? }
             }
             for i in 0..n * n { assert(acc[i] == word_zero()) }
         }
@@ -77,4 +77,15 @@ test "polynomial Cayley Hamilton and determinant for sizes zero through seven" {
 priv fn polynomial_next(mut state: u64) -> i64 {
     state = state * 6364136223846793005 + 1442695040888963407
     (state >> 60).to_i64() - 8
+}
+
+test "polynomial short buffers and unused tails" {
+    let work = [signed_from(7); 9]
+    let out = [signed_from(7); 4]
+    assert(poly_result([1, 2, 3], 2, mut work, mut out) == .Err(Error.Length { name: "a", expected: 4, found: 3 }))
+    assert(poly_result([1, 1, 1, 1], 2, mut work[0..7], mut out) == .Err(Error.Length { name: "work", expected: 8, found: 7 }))
+    assert(poly_result([1, 1, 1, 1], 2, mut work, mut out[0..2]) == .Err(Error.Length { name: "out", expected: 3, found: 2 }))
+    assert(work == [signed_from(7); 9] && out == [signed_from(7); 4])
+    characteristic_polynomial([1, 2, 3, 4], 2, mut work, mut out)?
+    assert(out[3] == signed_from(7) && work[8] == signed_from(7))
 }
