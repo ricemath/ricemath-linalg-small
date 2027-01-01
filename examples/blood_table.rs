@@ -12,7 +12,10 @@ use ricemath_linalg_small::inverse::{
 };
 use ricemath_linalg_small::polynomial::characteristic_polynomial;
 use ricemath_linalg_small::solve::{adjugate, solve};
-use ricemath_linalg_small::spaces::{column_space, nullspace, nullspace_integer, row_space};
+use ricemath_linalg_small::spaces::{
+    GeneralSolution, column_space, least_squares_exact, nullspace, nullspace_integer,
+    projection_matrix, rank_nullity, residual_exact, row_space, solve_general,
+};
 use std::io::{self, Write as _};
 
 mod blood_table {
@@ -81,20 +84,78 @@ fn spaces_row(fields: &[&str]) -> Result<String, Box<dyn core::error::Error>> {
     Ok(result.unwrap_or_else(|e| error_name(e).to_owned()))
 }
 
+// Remaining spaces rows encode columns;rhs;gram length;particular length;x pairs.
+fn spaces_rest(fields: &[&str]) -> Result<String, Box<dyn core::error::Error>> {
+    let [name, rows, matrix, descriptor, w, o] = fields else {
+        return Err("invalid spaces input".into());
+    };
+    let n = rows.parse()?;
+    let ints = |text: &str| -> Result<Vec<i64>, core::num::ParseIntError> {
+        text.split(',')
+            .filter(|x| !x.is_empty())
+            .map(str::parse)
+            .collect()
+    };
+    let a = ints(matrix)?;
+    let args: Vec<_> = descriptor.split(';').collect();
+    let [columns, rhs, g, p, entries] = args.as_slice() else {
+        return Err("invalid spaces descriptor".into());
+    };
+    let c = columns.parse()?;
+    let b = ints(rhs)?;
+    let mut gram = vec![0; g.parse()?];
+    let mut particular = vec![Fraction::ZERO; p.parse()?];
+    let pairs = ints(entries)?;
+    let x = pairs
+        .chunks_exact(2)
+        .map(|v| {
+            let [numerator, denominator] = v else {
+                return Err("invalid fraction pair");
+            };
+            Fraction::new(i128::from(*numerator), i128::from(*denominator))
+                .ok_or("invalid fraction input")
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    let mut work = vec![0; w.parse()?];
+    let mut fw = vec![Fraction::ZERO; work.len()];
+    let mut out = vec![Fraction::ZERO; o.parse()?];
+    let result = match *name {
+        "rank_nullity" => rank_nullity(&a, n, c, &mut work).map(|(r, k)| format!("{r},{k}")),
+        "solve_general" => {
+            solve_general(&a, n, c, &b, &mut fw, &mut particular, &mut out).map(|v| match v {
+                GeneralSolution::Inconsistent => "Inconsistent".to_owned(),
+                GeneralSolution::Solution { nullity } => {
+                    format!("{nullity};{};{}", fractions(&particular), fractions(&out))
+                }
+            })
+        }
+        "least_squares_exact" => least_squares_exact(&a, n, c, &b, &mut gram, &mut work, &mut out)
+            .map(|()| fractions(&out)),
+        "residual_exact" => residual_exact(&a, n, c, &b, &x, &mut out)
+            .map(|v| format!("{}/{};{}", v.numer(), v.denom(), fractions(&out))),
+        "projection_matrix" => {
+            projection_matrix(&a, n, c, &mut gram, &mut fw, &mut out).map(|()| fractions(&out))
+        }
+        _ => return Err("unknown spaces function".into()),
+    };
+    Ok(result.unwrap_or_else(|e| error_name(e).to_owned()))
+}
+
 fn row(input: &str) -> Result<String, Box<dyn core::error::Error>> {
     let fields: Vec<_> = input.split('\t').collect();
     let [name, dimension, matrix, rhs, work_len, out_len] = fields.as_slice() else {
         return Err("invalid embedded input".into());
     };
-    if [
-        "nullspace",
-        "nullspace_integer",
-        "column_space",
-        "row_space",
-    ]
-    .contains(name)
-    {
-        return spaces_row(&fields);
+    match *name {
+        "rank_nullity"
+        | "solve_general"
+        | "least_squares_exact"
+        | "residual_exact"
+        | "projection_matrix" => return spaces_rest(&fields),
+        "nullspace" | "nullspace_integer" | "column_space" | "row_space" => {
+            return spaces_row(&fields);
+        }
+        _ => {}
     }
     let n = dimension.parse::<usize>()?;
     let parse = |s: &str| -> Result<Vec<i64>, core::num::ParseIntError> {
@@ -168,6 +229,7 @@ fn main() -> Result<(), Box<dyn core::error::Error>> {
         .iter()
         .chain(blood_table::INVERSE_INPUTS)
         .chain(blood_table::SPACES_INPUTS)
+        .chain(blood_table::SPACES_REST_INPUTS)
     {
         writeln!(output, "{input}\t{}", row(input)?)?;
     }

@@ -203,3 +203,44 @@ test "spaces replay dispatch and buffer errors" {
     assert(replay_spaces("row_space", 0, [], 0, 0, 513) == "InvalidBuffer")
     assert(replay_spaces("absent", 0, [], 0, 0, 0) == "UnknownFunction")
 }
+
+/// Replay remaining exact spaces APIs. Extra inputs are integer fraction pairs.
+/// Buffers above 512 give InvalidBuffer; API errors give the variant name.
+/// Example: rank_nullity on [1], 1, 1 gives "1,0".
+pub fn replay_spaces_rest(name: str, rows: u64, a: [i64], columns: u64, b: [i64], pairs: [i64], g: u64, p: u64, w: u64, o: u64) -> str {
+    if g > 512 || p > 512 || w > 512 || o > 512 || pairs.len() > 1024 || pairs.len() % 2 != 0 { return "InvalidBuffer" }
+    let words = [word_zero(); 512]
+    let work = [fraction_zero(); 512]
+    let out = [fraction_zero(); 512]
+    let gram = [0i64; 512]
+    let particular = [fraction_zero(); 512]
+    if name == "rank_nullity" {
+        match try rank_nullity(a, rows, columns, mut words[0..w]) {
+            .Ok(value) => "${value.0},${value.1}", .Err(e) => variant(e),
+        }
+    } else if name == "solve_general" {
+        match try solve_general(a, rows, columns, b, mut work[0..w], mut particular[0..p], mut out[0..o]) {
+            .Ok(.Inconsistent) => "Inconsistent",
+            .Ok(.Solution { nullity }) => "${nullity};${inverse_fractions(particular[0..p])};${inverse_fractions(out[0..o])}",
+            .Err(e) => variant(e),
+        }
+    } else if name == "least_squares_exact" {
+        match try least_squares_exact(a, rows, columns, b, mut gram[0..g], mut words[0..w], mut out[0..o]) {
+            .Ok(()) => inverse_fractions(out[0..o]), .Err(e) => variant(e),
+        }
+    } else if name == "residual_exact" {
+        let x = [fraction_zero(); 512]
+        for i in 0..pairs.len() / 2 {
+            match try fraction_ratio(signed_from(pairs[2 * i]), signed_from(pairs[2 * i + 1])) {
+                .Ok(value) => { x[i] = value }, .Err(e) => { return variant(e) },
+            }
+        }
+        match try residual_exact(a, rows, columns, b, x[0..pairs.len() / 2], mut out[0..o]) {
+            .Ok(value) => "${decimal(value.num)}/${decimal(value.den)};${inverse_fractions(out[0..o])}", .Err(e) => variant(e),
+        }
+    } else if name == "projection_matrix" {
+        match try projection_matrix(a, rows, columns, mut gram[0..g], mut work[0..w], mut out[0..o]) {
+            .Ok(()) => inverse_fractions(out[0..o]), .Err(e) => variant(e),
+        }
+    } else { "UnknownFunction" }
+}

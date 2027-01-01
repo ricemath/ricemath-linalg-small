@@ -57,7 +57,9 @@ def validate(root: Path, version: str) -> list[str]:
     if code(workspace.read_text()).strip() != expected:
         errors.append(f"{workspace}: incorrect workspace members or compiler pin")
     library = root / "linalg_small/package.blood"
-    expected = f'Package {{ name: "ricemath_linalg_small", version: "{version}", caps: [] }}'
+    expected = (
+        f'Package {{ name: "ricemath_linalg_small", version: "{version}", caps: [] }}'
+    )
     if code(library.read_text()).strip() != expected:
         errors.append(f"{library}: version, capabilities or dependencies differ")
     check = root / "check/package.blood"
@@ -69,12 +71,18 @@ def validate(root: Path, version: str) -> list[str]:
     ):
         if field not in text:
             errors.extend([f"{check}: missing {field}"])
+    expected_check = (
+        'Package { name: "check" entry: "check.main" '
+        'deps: [Dep { name: "ricemath_linalg_small" }] caps: [.Env, .Fs, .Stdio] }'
+    )
+    if re.sub(r"\s+", "", text) != re.sub(r"\s+", "", expected_check):
+        errors.append(f"{check}: foreign linkage or unexpected manifest fields")
     errors.extend(source_errors(root))
     return errors
 
 
 def replay_coverage(root: Path) -> list[str]:
-    """Require both input multisets and fixture inputs for each echelon and inverse API."""
+    """Require equal input multisets and fixture inputs for each exact matrix API."""
     errors = []
     repository = Path(__file__).resolve().parent.parent
     rust = (repository / "examples/blood_table/cases.rs").read_text()
@@ -84,14 +92,16 @@ def replay_coverage(root: Path) -> list[str]:
     if sorted(rows) != sorted(native_rows):
         errors.append("Blood and Rust replay input multisets differ")
     names = []
-    for module in ("echelon", "inverse"):
+    for module in ("echelon", "inverse", "spaces"):
         source = (repository / f"src/{module}.rs").read_text()
         blood = (root / f"linalg_small/{module}.blood").read_text()
         for name in re.findall(r"^pub fn (\w+)\(", source, re.MULTILINE):
             if f"pub fn {name}(" not in blood:
                 header = blood.split("pub fn", 1)[0]
                 if not re.search(rf"^// Not ported: {name}: .+", header, re.MULTILINE):
-                    errors.append(f"{module}: missing port or omission reason for {name}")
+                    errors.append(
+                        f"{module}: missing port or omission reason for {name}"
+                    )
                 continue
             names.append(name)
             if sum(row.startswith(name + r"\t") for row in rows) < 3:
@@ -104,14 +114,31 @@ def fixture_coverage(repository: Path, names: list[str], rows: list[str]) -> lis
     """Check embedded matrix inputs against the permitted fixture files."""
     errors = []
     for fixture in ("spaces", "values"):
-        for line in (repository / f"tests/fixtures/{fixture}.tsv").read_text().splitlines():
+        for line in (
+            (repository / f"tests/fixtures/{fixture}.tsv").read_text().splitlines()
+        ):
             fields = line.split("\t")
-            name = "is_positive_definite_exact" if fields[0] == "positive_definite" else fields[0]
+            name = {
+                "positive_definite": "is_positive_definite_exact",
+                "least_squares": "least_squares_exact",
+            }.get(fields[0], fields[0])
             if name not in names:
                 continue
             args = fields[1].split(";")
             # Echelon fixture shape is rows, columns, matrix; inverse is n, matrix.
-            if name in ("rank", "rref"):
+            if name in ("rank_nullity", "least_squares_exact"):
+                descriptor = args[1] + ";"
+                if name == "least_squares_exact":
+                    descriptor += args[3] + ";"
+                key = r"\t".join((name, args[0], args[2], descriptor))
+            elif name in (
+                "nullspace",
+                "nullspace_integer",
+                "column_space",
+                "row_space",
+                "rank",
+                "rref",
+            ):
                 key = r"\t".join((name, args[0], args[2], args[1])) + r"\t"
             else:
                 key = r"\t".join((name, args[0], args[1])) + r"\t"
@@ -143,6 +170,19 @@ def source_errors(root: Path) -> list[str]:
     return errors
 
 
+def gate_native_errors(text: str) -> list[str]:
+    """Reject foreign builds, linker inputs and library search paths in the Blood step."""
+    forbidden = (
+        r"\b(?:cc|gcc|g\+\+|clang|clang\+\+|rustc)\b|"
+        r"\bcargo\s+(?:build|rustc)\b|"
+        r"\b(?:LD_LIBRARY_PATH|DYLD_LIBRARY_PATH|LIBRARY_PATH|RUSTFLAGS)\b|"
+        r"\.(?:so|a|dylib|dll)\b|(?:^|\s)-l\S+"
+    )
+    if re.search(forbidden, text, re.MULTILINE):
+        return ["Blood gate: foreign build, linkage or library path"]
+    return []
+
+
 def summary(text: str, count: int) -> bool:
     """Accept only a fresh, positive and complete native test run."""
     matches = re.findall(
@@ -168,16 +208,38 @@ def self_test(root: Path, version: str) -> None:
     """Given isolated invalid copies, reject every breach and accept comments."""
     mutations = [
         ("workspace.blood", '"0.0.25"', '"0.0.24"'),
-        ("linalg_small/package.blood", 'version: "' + version + '"', 'version: "9.0.0"'),
+        (
+            "linalg_small/package.blood",
+            'version: "' + version + '"',
+            'version: "9.0.0"',
+        ),
         ("linalg_small/package.blood", "caps: []", "caps: [.Fs]"),
         ("linalg_small/package.blood", "caps: []", "deps: [], caps: []"),
         ("linalg_small/package.blood", "caps: []", "test_deps: [], caps: []"),
         ("check/package.blood", "Package {", "Package { ffi: []"),
-        ("linalg_small/determinant.blood", "namespace ricemath_linalg_small", "extern fn bad()"),
-        ("linalg_small/determinant.blood", "namespace ricemath_linalg_small", "std.sys.Fs.read()"),
+        ("check/package.blood", "Package {", 'Package { link: ["libc"]'),
+        (
+            "check/package.blood",
+            "Package {",
+            'Package { deps: [Dep { name: "foreign" }]',
+        ),
+        (
+            "linalg_small/determinant.blood",
+            "namespace ricemath_linalg_small",
+            "extern fn bad()",
+        ),
+        (
+            "linalg_small/determinant.blood",
+            "namespace ricemath_linalg_small",
+            "std.sys.Fs.read()",
+        ),
     ]
     mutations.extend(
-        ("linalg_small/determinant.blood", "namespace ricemath_linalg_small", f"std.{name} (0)")
+        (
+            "linalg_small/determinant.blood",
+            "namespace ricemath_linalg_small",
+            f"std.{name} (0)",
+        )
         for name in FORBIDDEN
     )
     assert not validate(root, version)
@@ -193,6 +255,16 @@ def self_test(root: Path, version: str) -> None:
         path = copy / "linalg_small/determinant.blood"
         path.write_text(path.read_text() + "\n// extern fn ffi: std.sys.Fs exp(0)\n")
         assert not validate(copy, version)
+    gate = Path("tools/gate.d/66-blood.sh").read_text()
+    assert not gate_native_errors(gate)
+    for added in (
+        "cc input.c -o library",
+        "cargo build --manifest-path capi/Cargo.toml",
+        "export LD_LIBRARY_PATH=target",
+        "blood build -lm",
+        "blood build libnative.a",
+    ):
+        assert gate_native_errors(gate + "\n" + added)
     coverage_self_test(root)
     good = "picked=3 executed=3 passed=3 failed=0 skipped=0 refused=0"
     assert summary(good, 3)
@@ -220,7 +292,8 @@ def coverage_self_test(root: Path) -> None:
         path = copy / "check/cases.blood"
         original = path.read_text()
         remaining = [
-            line for line in original.splitlines()
+            line
+            for line in original.splitlines()
             if not line.startswith('    rows.push("trace')
         ]
         path.write_text("\n".join(remaining))
@@ -229,6 +302,19 @@ def coverage_self_test(root: Path) -> None:
         path = copy / "linalg_small/inverse.blood"
         path.write_text(path.read_text().replace("pub fn trace(", "priv fn trace("))
         assert any("trace" in error for error in replay_coverage(copy))
+        path.write_text(path.read_text().replace("priv fn trace(", "pub fn trace("))
+        path = copy / "linalg_small/spaces.blood"
+        original = path.read_text()
+        for name in (
+            "rank_nullity",
+            "solve_general",
+            "least_squares_exact",
+            "residual_exact",
+            "projection_matrix",
+        ):
+            path.write_text(original.replace(f"pub fn {name}(", f"priv fn {name}("))
+            assert any(name in error for error in replay_coverage(copy)), name
+        path.write_text(original)
 
 
 def main() -> int:
@@ -241,13 +327,16 @@ def main() -> int:
     version = tomllib.loads(Path("Cargo.toml").read_text())["package"]["version"]
     errors = validate(args.root, version)
     errors.extend(replay_coverage(args.root))
+    errors.extend(gate_native_errors(Path("tools/gate.d/66-blood.sh").read_text()))
     if args.summary:
         count = sum(
             len(re.findall(r'^\s*test "', code(path.read_text()), re.MULTILINE))
             for path in args.root.rglob("*.blood")
             if ".blood" not in path.parts
         )
-        output = sys.stdin.read() if str(args.summary) == "-" else args.summary.read_text()
+        output = (
+            sys.stdin.read() if str(args.summary) == "-" else args.summary.read_text()
+        )
         print(output, end="")
         if not summary(output, count):
             errors.append(f"{args.summary}: expected {count} fresh executed tests")
