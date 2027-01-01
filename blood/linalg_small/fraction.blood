@@ -1,0 +1,75 @@
+namespace ricemath_linalg_small
+
+// Private subset of num_core::Fraction used by echelon.rs and inverse.rs.
+// Fields have no defaults, as in Rust; zero and one use explicit constructors.
+@derive(Copy, Eq, Show)
+priv struct Fraction { num: Word, den: Word }
+priv fn fraction_int(n: Word) -> Fraction { Fraction { num: n, den: word_one() } }
+priv fn fraction_new(num: Word, den: Word) -> Option<Fraction> {
+    if den == word_zero() { return .None }
+    let n = signed_abs(num)
+    let d = signed_abs(den)
+    let g = word_gcd(n, d)
+    let rn = word_div(n, g)?
+    let rd = word_div(d, g)?
+    if rn == word_zero() { return .Some(fraction_int(word_zero())) }
+    if !word_less(rd, signed_limit()) { return .None }
+    let value = signed_value(rn, signed_negative(num) != signed_negative(den))?
+    .Some(Fraction { num: value, den: rd })
+}
+priv fn fraction_zero() -> Fraction { fraction_int(word_zero()) }
+priv fn fraction_one() -> Fraction { fraction_int(word_one()) }
+priv fn fraction_numer(a: Fraction) -> Word { a.num }
+priv fn fraction_denom(a: Fraction) -> Word { a.den }
+priv fn fraction_is_zero(a: Fraction) -> bool { a.num == word_zero() }
+
+// The shared constructor gives None. Matrix helpers map it to the Rust rref error.
+priv fn fraction_ratio(n: Word, d: Word) -> Fraction fails { Error } {
+    let .Some(value) = fraction_new(n, d) else { fail .Overflow { function: "rref" } }
+    value
+}
+
+// Divide a signed value by a positive unsigned magnitude, including abs(MIN).
+priv fn fraction_divide(value: Word, divisor: Word) -> Word fails { Error } {
+    let magnitude = module_value(word_div(signed_abs(value), divisor), "rref")?
+    module_value(signed_value(magnitude, signed_negative(value)), "rref")?
+}
+
+// Follow echelon::product, including signed intermediate products before ratio.
+// This intentionally does not substitute num_core's more permissive checked_mul.
+priv fn fraction_product(a: Fraction, b: Fraction, invert: bool) -> Fraction fails { Error } {
+    let n = if invert { b.den } else { b.num }
+    let d = if invert { b.num } else { b.den }
+    if d == word_zero() { fail .Overflow { function: "rref" } }
+    let left = word_gcd(signed_abs(a.num), signed_abs(d))
+    let right = word_gcd(signed_abs(n), signed_abs(a.den))
+    let an = fraction_divide(a.num, left)?
+    let bn = fraction_divide(n, right)?
+    let numerator = module_value(signed_mul(an, bn), "rref")?
+    let ad = fraction_divide(a.den, right)?
+    let bd = fraction_divide(d, left)?
+    let denominator = module_value(signed_mul(ad, bd), "rref")?
+    fraction_ratio(numerator, denominator)?
+}
+
+// Keep the checked numerator operations before cancellation, as in echelon::difference.
+priv fn fraction_difference(a: Fraction, b: Fraction) -> Fraction fails { Error } {
+    let common = word_gcd(signed_abs(a.den), signed_abs(b.den))
+    let common_signed = module_value(signed_value(common, false), "rref")?
+    let b_rest = module_value(signed_div(b.den, common_signed), "rref")?
+    let left = module_value(signed_mul(a.num, b_rest), "rref")?
+    let a_rest = module_value(signed_div(a.den, common_signed), "rref")?
+    let right = module_value(signed_mul(b.num, a_rest), "rref")?
+    let numerator = module_value(signed_sub(left, right), "rref")?
+    let cancel = word_gcd(signed_abs(numerator), common)
+    let b_reduced = fraction_divide(b.den, cancel)?
+    let denominator = module_value(signed_mul(a_rest, b_reduced), "rref")?
+    fraction_ratio(fraction_divide(numerator, cancel)?, denominator)?
+}
+
+// Rust sum checks the negation first, even when a mathematical sum could fit.
+priv fn fraction_sum(a: Fraction, b: Fraction) -> Fraction fails { Error } {
+    let n = module_value(signed_neg(b.num), "rref")?
+    let negated = fraction_ratio(n, b.den)?
+    fraction_difference(a, negated)?
+}

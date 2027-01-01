@@ -111,6 +111,12 @@ priv fn signed_add(a: Word, b: Word) -> Option<Word> {
     if signed_negative(a) == signed_negative(b) && signed_negative(sum) != signed_negative(a) { .None }
     else { .Some(sum) }
 }
+// Subtract directly: negating MIN first would reject MIN - MIN.
+priv fn signed_sub(a: Word, b: Word) -> Option<Word> {
+    let result = word_sub(a, b).0
+    if signed_negative(a) != signed_negative(b) && signed_negative(result) != signed_negative(a) { .None }
+    else { .Some(result) }
+}
 priv fn signed_mul(a: Word, b: Word) -> Option<Word> {
     let p = mul_wide(signed_abs(a), signed_abs(b))
     if p.0 != word_zero() { return .None }
@@ -263,22 +269,6 @@ priv fn triple_quotient(a: Triple, divisor: Triple) -> Option<Word> {
     if triple_zero(rest) { .Some(q) } else { .None }
 }
 
-// Only the construction, constants and fields needed by the wide module are ported.
-@derive(Copy, Eq, Show)
-priv struct Fraction { num: Word, den: Word }
-priv fn fraction_int(n: Word) -> Fraction { Fraction { num: n, den: word_one() } }
-priv fn fraction_new(num: Word, den: Word) -> Option<Fraction> {
-    if den == word_zero() { return .None }
-    let n = signed_abs(num)
-    let d = signed_abs(den)
-    let g = word_gcd(n, d)
-    let rn = word_div(n, g)?
-    let rd = word_div(d, g)?
-    if rn == word_zero() { return .Some(fraction_int(word_zero())) }
-    if !word_less(rd, signed_limit()) { return .None }
-    let value = signed_value(rn, signed_negative(num) != signed_negative(den))?
-    .Some(Fraction { num: value, den: rd })
-}
 priv fn fraction_step(a: Fraction, b: Fraction, c: Fraction) -> Option<Fraction> {
     let left = triple_times(triple_times(triple_new(signed_abs(a.num)), signed_abs(b.den)), signed_abs(c.den))
     let right = triple_times(triple_times(triple_new(signed_abs(b.num)), signed_abs(c.num)), signed_abs(a.den))

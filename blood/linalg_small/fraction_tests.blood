@@ -69,7 +69,7 @@ test "Fraction errors keep the rref reason and checked intermediate order" {
     assert(fraction_difference_result(half_max, negative_half) == error)
     // A negative denominator product can be MIN before ratio moves the sign.
     let half = Fraction { num: word_one(), den: signed_from(2) }
-    let negative_large = fraction_int(word_half(signed_limit()))
+    let negative_large = fraction_int(word_sub(word_zero(), word_half(signed_limit())).0)
     assert(fraction_product_result(half, negative_large, true) == error)
 }
 
