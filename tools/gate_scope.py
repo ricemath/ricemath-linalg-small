@@ -20,6 +20,7 @@ GATE = ROOT / "tools/gate.sh"
 WHOLE = 3
 # Language: the start of its step titles, its folders, and the names of its pages and tools.
 LANGUAGES = {
+    "blood": (r"Blood", ("blood/",), ("blood",)),
     "wasm": (r"WebAssembly|wasm", ("wasm/",), ("wasm",)),
     "excel": (r"Excel(?! XLL)", ("excel/",), ("excel",)),
     "xll": (
@@ -232,6 +233,7 @@ def self_test() -> int:
             ([], None),
             (["perl/a.pm", "CHANGELOG.md"], {"perl"}),
             (["perl/a.pm", "r/b.R"], {"perl", "r"}),
+            (["blood/linalg_small/wide.blood"], {"blood"}),
         )
         if kept(files) != want
     ]

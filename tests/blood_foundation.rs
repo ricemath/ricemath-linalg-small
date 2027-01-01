@@ -1,0 +1,116 @@
+//! Static acceptance checks. Native arithmetic tests run only in the Blood verification step.
+//! These checks read repository files and are excluded from the Rust crate archive.
+
+use std::fs;
+use std::path::Path;
+
+#[cfg(test)]
+fn read(name: &str) -> String {
+    fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(name)).unwrap()
+}
+
+#[test]
+fn workspace_manifests() {
+    // Given the workspace, when read, then its two members and capability limits match the port.
+    let workspace = read("blood/workspace.blood");
+    assert!(workspace.contains("members: [\"linalg_small\", \"check\"]"));
+    assert!(workspace.contains("toolchain: \"0.0.25\""));
+    let package = read("blood/linalg_small/package.blood");
+    assert_eq!(
+        package.trim(),
+        "Package { name: \"ricemath_linalg_small\", version: \"0.1.0\", caps: [] }"
+    );
+    assert!(read("Cargo.toml").contains("version = \"0.1.0\""));
+    let check = read("blood/check/package.blood");
+    for field in [
+        "entry: \"check.main\"",
+        "deps: [Dep { name: \"ricemath_linalg_small\" }]",
+        "caps: [.Env, .Fs, .Stdio]",
+    ] {
+        assert!(check.contains(field), "{field}");
+    }
+    assert!(!check.contains("ffi"));
+    let ignore = read(".gitignore");
+    assert!(ignore.contains("blood/.blood/\n") && ignore.contains("blood/*/.blood/\n"));
+    // The foundation entry must not report a completed replay before replay exists.
+    assert!(read("blood/check/main.blood").contains("pub fn main() -> i32 {\n    1\n}"));
+}
+
+#[test]
+fn library_has_only_native_blood_and_private_arithmetic() {
+    // Given the library files, when inspected, then no host or foreign linkage is used.
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("blood/linalg_small");
+    for entry in fs::read_dir(folder).unwrap() {
+        let path = entry.unwrap().path();
+        assert_eq!(path.extension().unwrap(), "blood");
+        if path.file_name().unwrap() == "package.blood" {
+            continue;
+        }
+        let source = fs::read_to_string(&path).unwrap();
+        assert!(source.starts_with("namespace ricemath_linalg_small\n"));
+        for line in source.lines().filter(|line| !line.trim().starts_with("//")) {
+            for forbidden in ["extern ", "ffi", "std.sys."] {
+                assert!(!line.contains(forbidden), "{}: {line}", path.display());
+            }
+            for name in [
+                "exp", "exp2", "expm1", "ln", "log1p", "log2", "log10", "pow", "sin", "cos",
+                "sin_cos", "tan", "asin", "acos", "atan", "atan2", "sinh", "cosh", "tanh", "cbrt",
+                "hypot", "erf", "erfc",
+            ] {
+                assert!(!line.contains(&format!(".{name}(")), "{line}");
+            }
+        }
+    }
+    let wide = read("blood/linalg_small/wide.blood");
+    assert!(!wide.contains("pub "));
+    assert!(wide.contains("priv struct Word { high: u64, low: u64 }"));
+}
+
+#[test]
+fn compiler_fault_record() {
+    // Given the developer record, when read, then it has its purpose and reproducibility outline.
+    let record = read("blood/COMPILER-BUGS.md");
+    assert!(record.starts_with("# Blood compiler and tool faults\n\nBlood developers"));
+    assert!(!record.contains("<!-- user-page -->"));
+    for part in [
+        "small complete program",
+        "package.blood",
+        "Exact commands",
+        "blood --version",
+        "OS version",
+        "processor architecture",
+        "Expected output",
+        "actual output with full messages",
+        "Workaround",
+        "sizes tried",
+    ] {
+        assert!(record.contains(part), "{part}");
+    }
+}
+
+#[test]
+fn verification_uses_fresh_offline_work_copy() {
+    // Given the verification step, when inspected, then Blood runs only in its fresh work copy.
+    let step = read("tools/gate.d/66-blood.sh");
+    for part in [
+        "shutil.rmtree(work)",
+        "ignore=shutil.ignore_patterns('.blood')",
+        "cd target/blood/work",
+        "ulimit -v 8388608",
+        "BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1",
+        "nice -n 10 blood check",
+        "nice -n 10 blood test",
+        "nice -n 10 blood lint",
+        "MISSING TOOL: blood",
+    ] {
+        assert!(step.contains(part), "{part}");
+    }
+    assert!(!step.contains("cargo") && !step.contains("curl"));
+}
+
+#[test]
+fn repository_acceptance_checks_are_not_packaged() {
+    // Given the Rust package, when its file policy is read, then repository-only Blood checks are excluded.
+    let manifest = read("Cargo.toml");
+    assert!(manifest.contains("\"!/tests/blood_foundation.rs\""));
+}

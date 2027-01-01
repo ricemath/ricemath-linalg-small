@@ -1,0 +1,29 @@
+namespace ricemath_linalg_small
+
+/// Why a function gave no result. Fields have no defaults, as in the Rust type.
+@derive(Eq)
+pub enum Error {
+    InvalidInput { name: str, reason: str }
+    Length { name: str, expected: u64, found: u64 }
+    Overflow { function: str }
+    Singular
+    RankDeficient
+    Write
+}
+
+priv fn error_text(e: Error) -> str {
+    match e {
+        .InvalidInput { name, reason } => "${name}: ${reason}",
+        .Length { name, expected, found } => "${name}: length ${found}, expected ${expected}",
+        .Overflow { function } => "${function}: the value does not fit",
+        .Singular => "a: the matrix is singular",
+        .RankDeficient => "a: the matrix does not have full column rank",
+        .Write => "the writer reported an error",
+    }
+}
+
+impl std.Show for Error {
+    fn show(e: Error, mut s: str) {
+        s.push(error_text(e))
+    }
+}

@@ -1,0 +1,299 @@
+namespace ricemath_linalg_small
+
+// A private unsigned 128-bit word. Signed values use the same two's-complement bits.
+@derive(Copy, Eq, Show)
+priv struct Word { high: u64, low: u64 }
+priv fn word_zero() -> Word { Word { high: 0, low: 0 } }
+priv fn word_one() -> Word { Word { high: 0, low: 1 } }
+priv fn word_less(a: Word, b: Word) -> bool {
+    a.high < b.high || (a.high == b.high && a.low < b.low)
+}
+@overflow(wrap)
+priv fn word_add(a: Word, b: Word) -> (Word, bool) {
+    let low = a.low + b.low
+    let carry: u64 = if low < a.low { 1 } else { 0 }
+    let high = a.high + b.high
+    let result = high + carry
+    (Word { high: result, low }, high < a.high || result < high)
+}
+@overflow(wrap)
+priv fn word_sub(a: Word, b: Word) -> (Word, bool) {
+    let borrow: u64 = if a.low < b.low { 1 } else { 0 }
+    (Word { high: a.high - b.high - borrow, low: a.low - b.low }, word_less(a, b))
+}
+priv fn word_bit(a: Word, bit: u64) -> u64 {
+    if bit >= 64 { (a.high >> (bit - 64)) & 1 } else { (a.low >> bit) & 1 }
+}
+priv fn word_set(a: Word, bit: u64) -> Word {
+    if bit >= 64 { Word { high: a.high | (1u64 << (bit - 64)), low: a.low } }
+    else { Word { high: a.high, low: a.low | (1u64 << bit) } }
+}
+priv fn word_half(a: Word) -> Word {
+    Word { high: a.high >> 1, low: (a.low >> 1) | (a.high << 63) }
+}
+priv fn word_twice(a: Word) -> Word {
+    Word { high: (a.high << 1) | (a.low >> 63), low: a.low << 1 }
+}
+priv fn word_div(a: Word, b: Word) -> Option<Word> {
+    if b == word_zero() { return .None }
+    let rest = word_zero()
+    let q = word_zero()
+    let i: u64 = 128
+    while i > 0 {
+        i -= 1
+        let carry = rest.high >> 63
+        rest = word_twice(rest)
+        rest.low |= word_bit(a, i)
+        if carry == 1 || !word_less(rest, b) {
+            rest = word_sub(rest, b).0
+            q = word_set(q, i)
+        }
+    }
+    .Some(q)
+}
+priv fn word_rem(a: Word, b: Word) -> Option<Word> {
+    let q = word_div(a, b)?
+    .Some(word_sub(a, mul_wide(q, b).1).0)
+}
+priv fn word_gcd(a: Word, b: Word) -> Word {
+    let x = a
+    let y = b
+    while y != word_zero() {
+        let r = word_rem(x, y) ?? word_zero()
+        x = y
+        y = r
+    }
+    x
+}
+// Multiplication uses 32-bit halves so each elementary product fits in u64.
+@overflow(wrap)
+priv fn mul64(a: u64, b: u64) -> Word {
+    let mask: u64 = 4294967295
+    let a0 = a & mask
+    let a1 = a >> 32
+    let b0 = b & mask
+    let b1 = b >> 32
+    let p00 = a0 * b0
+    let p01 = a0 * b1
+    let p10 = a1 * b0
+    let p11 = a1 * b1
+    let mid = (p00 >> 32) + (p01 & mask) + (p10 & mask)
+    Word { high: p11 + (p01 >> 32) + (p10 >> 32) + (mid >> 32), low: (p00 & mask) | (mid << 32) }
+}
+priv fn mul_wide(a: Word, b: Word) -> (Word, Word) {
+    let p00 = mul64(a.low, b.low)
+    let p01 = mul64(a.low, b.high)
+    let p10 = mul64(a.high, b.low)
+    let p11 = mul64(a.high, b.high)
+    let mid = word_add(word_add(Word { high: 0, low: p00.high }, Word { high: 0, low: p01.low }).0, Word { high: 0, low: p10.low }).0
+    let high = word_add(word_add(word_add(p11, Word { high: 0, low: p01.high }).0, Word { high: 0, low: p10.high }).0, Word { high: 0, low: mid.high }).0
+    (high, Word { high: mid.low, low: p00.low })
+}
+priv fn signed_negative(a: Word) -> bool { a.high >> 63 == 1 }
+priv fn signed_abs(a: Word) -> Word {
+    if signed_negative(a) { word_sub(word_zero(), a).0 } else { a }
+}
+priv fn signed_from(a: i64) -> Word {
+    Word { high: if a < 0 { 18446744073709551615 } else { 0 }, low: a.to_u64() }
+}
+priv fn signed_limit() -> Word { Word { high: 9223372036854775808, low: 0 } }
+priv fn signed_value(magnitude: Word, negative: bool) -> Option<Word> {
+    if negative && magnitude == signed_limit() { return .Some(magnitude) }
+    if !word_less(magnitude, signed_limit()) { return .None }
+    .Some(if negative { word_sub(word_zero(), magnitude).0 } else { magnitude })
+}
+// Checked signed operations for determinant, polynomial and solve consumers.
+priv fn signed_neg(a: Word) -> Option<Word> {
+    if a == signed_limit() { .None } else { .Some(word_sub(word_zero(), a).0) }
+}
+priv fn signed_add(a: Word, b: Word) -> Option<Word> {
+    let sum = word_add(a, b).0
+    if signed_negative(a) == signed_negative(b) && signed_negative(sum) != signed_negative(a) { .None }
+    else { .Some(sum) }
+}
+priv fn signed_mul(a: Word, b: Word) -> Option<Word> {
+    let p = mul_wide(signed_abs(a), signed_abs(b))
+    if p.0 != word_zero() { return .None }
+    signed_value(p.1, signed_negative(a) != signed_negative(b))
+}
+priv fn signed_div(a: Word, b: Word) -> Option<Word> {
+    let q = word_div(signed_abs(a), signed_abs(b))?
+    signed_value(q, signed_negative(a) != signed_negative(b))
+}
+
+@derive(Copy, Eq, Show)
+priv struct Wide { negative: bool, high: Word, low: Word }
+priv fn product(a: Word, b: Word) -> Wide {
+    let p = mul_wide(signed_abs(a), signed_abs(b))
+    Wide { negative: signed_negative(a) != signed_negative(b), high: p.0, low: p.1 }
+}
+priv fn subtract(a: Wide, b: Wide) -> Wide {
+    let b_negative = !b.negative
+    if a.negative == b_negative {
+        let sum = word_add(a.low, b.low)
+        let high = word_add(word_add(a.high, b.high).0, if sum.1 { word_one() } else { word_zero() }).0
+        return Wide { negative: a.negative, high, low: sum.0 }
+    }
+    let a_bigger = !word_less(a.high, b.high) && (a.high != b.high || !word_less(a.low, b.low))
+    let big = if a_bigger { a } else { b }
+    let small = if a_bigger { b } else { a }
+    let diff = word_sub(big.low, small.low)
+    let high = word_sub(word_sub(big.high, small.high).0, if diff.1 { word_one() } else { word_zero() }).0
+    Wide { negative: if a_bigger { a.negative } else { b_negative }, high, low: diff.0 }
+}
+priv fn divide(w: Wide, d: Word) -> Option<Word> {
+    if d == word_zero() { return .None }
+    if w.high == word_zero() { return word_div(w.low, d) }
+    let rest = word_zero()
+    let q = word_zero()
+    let i: u64 = 256
+    while i > 0 {
+        i -= 1
+        let bit = if i >= 128 { word_bit(w.high, i - 128) } else { word_bit(w.low, i) }
+        let carry = rest.high >> 63
+        rest = word_twice(rest)
+        rest.low |= bit
+        if carry == 1 || !word_less(rest, d) {
+            rest = word_sub(rest, d).0
+            if i >= 128 { return .None }
+            q = word_set(q, i)
+        }
+    }
+    .Some(q)
+}
+priv fn step(x: Word, pivot: Word, factor: Word, p: Word, previous: Word) -> Option<Word> {
+    let diff = subtract(product(x, pivot), product(factor, p))
+    let q = divide(diff, signed_abs(previous))?
+    signed_value(q, diff.negative != signed_negative(previous))
+}
+
+// Three 128-bit limbs, in the same arithmetic order as the Rust rational step.
+@derive(Copy, Eq, Show)
+priv struct Triple { low: Word, middle: Word, high: Word }
+priv fn triple_new(value: Word) -> Triple {
+    Triple { low: value, middle: word_zero(), high: word_zero() }
+}
+priv fn triple_zero(a: Triple) -> bool { a == triple_new(word_zero()) }
+priv fn triple_less(a: Triple, b: Triple) -> bool {
+    if a.high != b.high { word_less(a.high, b.high) }
+    else if a.middle != b.middle { word_less(a.middle, b.middle) }
+    else { word_less(a.low, b.low) }
+}
+priv fn triple_times(a: Triple, factor: Word) -> Triple {
+    let low = mul_wide(a.low, factor)
+    let mid = mul_wide(a.middle, factor)
+    let sum = word_add(mid.1, low.0)
+    let carry = word_add(mid.0, if sum.1 { word_one() } else { word_zero() }).0
+    let high = mul_wide(a.high, factor)
+    Triple { low: low.1, middle: sum.0, high: word_add(high.1, carry).0 }
+}
+priv fn triple_plus(a: Triple, b: Triple) -> Triple {
+    let low = word_add(a.low, b.low)
+    let mid = word_add(a.middle, b.middle)
+    let mid2 = word_add(mid.0, if low.1 { word_one() } else { word_zero() })
+    let high = word_add(a.high, b.high).0
+    Triple { low: low.0, middle: mid2.0, high: word_add(high, if mid.1 || mid2.1 { word_one() } else { word_zero() }).0 }
+}
+priv fn triple_minus(a: Triple, b: Triple) -> Triple {
+    let low = word_sub(a.low, b.low)
+    let mid = word_sub(a.middle, b.middle)
+    let mid2 = word_sub(mid.0, if low.1 { word_one() } else { word_zero() })
+    let high = word_sub(a.high, b.high).0
+    Triple { low: low.0, middle: mid2.0, high: word_sub(high, if mid.1 || mid2.1 { word_one() } else { word_zero() }).0 }
+}
+priv fn triple_half(a: Triple) -> Triple {
+    let low = word_half(a.low)
+    let mid = word_half(a.middle)
+    Triple {
+        low: Word { high: low.high | (a.middle.low << 63), low: low.low },
+        middle: Word { high: mid.high | (a.high.low << 63), low: mid.low },
+        high: word_half(a.high),
+    }
+}
+priv fn triple_twice(a: Triple) -> Triple {
+    let mid = word_twice(a.middle)
+    let high = word_twice(a.high)
+    Triple {
+        low: word_twice(a.low),
+        middle: Word { high: mid.high, low: mid.low | (a.low.high >> 63) },
+        high: Word { high: high.high, low: high.low | (a.middle.high >> 63) },
+    }
+}
+priv fn triple_even(a: Triple) -> bool { a.low.low & 1 == 0 }
+priv fn triple_gcd(a: Triple, b: Triple) -> Triple {
+    if triple_zero(a) { return b }
+    let x = a
+    let y = b
+    let common: u64 = 0
+    while triple_even(x) && triple_even(y) {
+        x = triple_half(x)
+        y = triple_half(y)
+        common += 1
+    }
+    while triple_even(x) { x = triple_half(x) }
+    while !triple_zero(y) {
+        while triple_even(y) { y = triple_half(y) }
+        if triple_less(y, x) {
+            let temp = x
+            x = y
+            y = temp
+        }
+        y = triple_minus(y, x)
+    }
+    for i in 0..common { x = triple_twice(x) }
+    x
+}
+priv fn triple_quotient(a: Triple, divisor: Triple) -> Option<Word> {
+    if triple_zero(divisor) { return .None }
+    let rest = triple_new(word_zero())
+    let q = word_zero()
+    let position: u64 = 384
+    while position > 0 {
+        position -= 1
+        let bit = if position >= 256 { word_bit(a.high, position - 256) }
+            else if position >= 128 { word_bit(a.middle, position - 128) }
+            else { word_bit(a.low, position) }
+        rest = triple_plus(triple_twice(rest), triple_new(Word { high: 0, low: bit }))
+        if !triple_less(rest, divisor) {
+            rest = triple_minus(rest, divisor)
+            if position >= 128 { return .None }
+            q = word_set(q, position)
+        }
+    }
+    if triple_zero(rest) { .Some(q) } else { .None }
+}
+
+// Only the construction, constants and fields needed by the wide module are ported.
+@derive(Copy, Eq, Show)
+priv struct Fraction { num: Word, den: Word }
+priv fn fraction_int(n: Word) -> Fraction { Fraction { num: n, den: word_one() } }
+priv fn fraction_new(num: Word, den: Word) -> Option<Fraction> {
+    if den == word_zero() { return .None }
+    let n = signed_abs(num)
+    let d = signed_abs(den)
+    let g = word_gcd(n, d)
+    let rn = word_div(n, g)?
+    let rd = word_div(d, g)?
+    if rn == word_zero() { return .Some(fraction_int(word_zero())) }
+    if !word_less(rd, signed_limit()) { return .None }
+    let value = signed_value(rn, signed_negative(num) != signed_negative(den))?
+    .Some(Fraction { num: value, den: rd })
+}
+priv fn fraction_step(a: Fraction, b: Fraction, c: Fraction) -> Option<Fraction> {
+    let left = triple_times(triple_times(triple_new(signed_abs(a.num)), signed_abs(b.den)), signed_abs(c.den))
+    let right = triple_times(triple_times(triple_new(signed_abs(b.num)), signed_abs(c.num)), signed_abs(a.den))
+    let left_negative = signed_negative(a.num)
+    let right_negative = signed_negative(b.num) == signed_negative(c.num)
+    let numerator = if left_negative == right_negative { triple_plus(left, right) }
+        else if triple_less(left, right) { triple_minus(right, left) }
+        else { triple_minus(left, right) }
+    let negative = if left_negative == right_negative { left_negative }
+        else if triple_less(left, right) { right_negative } else { left_negative }
+    let denominator = triple_times(triple_times(triple_new(signed_abs(a.den)), signed_abs(b.den)), signed_abs(c.den))
+    let common = triple_gcd(numerator, denominator)
+    let magnitude = triple_quotient(numerator, common)?
+    let n = signed_value(magnitude, negative)?
+    let d = triple_quotient(denominator, common)?
+    if !word_less(d, signed_limit()) { return .None }
+    fraction_new(n, d)
+}
