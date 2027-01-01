@@ -2,20 +2,45 @@
 
 import argparse
 import re
+import shutil
 import tempfile
 import tomllib
 from pathlib import Path
 
-FORBIDDEN = (
-    "exp exp2 expm1 ln log1p log2 log10 pow sin cos sin_cos tan asin acos atan atan2 "
-    "sinh cosh tanh cbrt hypot erf erfc"
-).split()
+FORBIDDEN = [
+    "exp",
+    "exp2",
+    "expm1",
+    "ln",
+    "log1p",
+    "log2",
+    "log10",
+    "pow",
+    "sin",
+    "cos",
+    "sin_cos",
+    "tan",
+    "asin",
+    "acos",
+    "atan",
+    "atan2",
+    "sinh",
+    "cosh",
+    "tanh",
+    "cbrt",
+    "hypot",
+    "erf",
+    "erfc",
+]
 
 
 def code(text: str) -> str:
     """Remove line comments while preserving quoted strings and line positions."""
-    return re.sub(r'"(?:\\.|[^"\\])*"|//[^\n]*',
-                  lambda match: "" if match[0].startswith("//") else match[0], text)
+    return re.sub(
+        r'"(?:\\.|[^"\\])*"|//[^\n]*',
+        lambda match: "" if match[0].startswith("//") else match[0],
+        text,
+    )
 
 
 def tokens(text: str) -> str:
@@ -36,10 +61,20 @@ def validate(root: Path, version: str) -> list[str]:
         errors.append(f"{library}: version, capabilities or dependencies differ")
     check = root / "check/package.blood"
     text = code(check.read_text())
-    for field in ('entry: "check.main"', 'deps: [Dep { name: "ricemath_linalg_small" }]',
-                  'caps: [.Env, .Fs, .Stdio]'):
+    for field in (
+        'entry: "check.main"',
+        'deps: [Dep { name: "ricemath_linalg_small" }]',
+        "caps: [.Env, .Fs, .Stdio]",
+    ):
         if field not in text:
-            errors.append(f"{check}: missing {field}")
+            errors.extend([f"{check}: missing {field}"])
+    errors.extend(source_errors(root))
+    return errors
+
+
+def source_errors(root: Path) -> list[str]:
+    """Check declarations, calls and system access in each source."""
+    errors = []
     for path in sorted(root.rglob("*.blood")):
         if ".blood" in path.relative_to(root).parts:
             continue
@@ -49,7 +84,11 @@ def validate(root: Path, version: str) -> list[str]:
         if path.name == "package.blood" and re.search(r"\bffi\s*:", source):
             errors.append(f"{path}: ffi entry")
         if "linalg_small" in path.relative_to(root).parts:
-            if not path.stem.endswith(("_tests", "_spec")) and path.stem != "tests" and re.search(r"\bstd\s*\.\s*sys\s*\.", source):
+            if (
+                not path.stem.endswith(("_tests", "_spec"))
+                and path.stem != "tests"
+                and re.search(r"\bstd\s*\.\s*sys\s*\.", source)
+            ):
                 errors.append(f"{path}: system access")
             if re.search(r"\b(?:" + "|".join(FORBIDDEN) + r")\s*\(", source):
                 errors.append(f"{path}: forbidden math call")
@@ -62,15 +101,23 @@ def summary(text: str, count: int) -> bool:
         r"picked=(\d+) executed=(\d+) passed=(\d+) failed=(\d+) skipped=(\d+) refused=(\d+)",
         text,
     )
-    return count > 0 and len(matches) == 1 and tuple(map(int, matches[0])) == (
-        count, count, count, 0, 0, 0,
+    return (
+        count > 0
+        and len(matches) == 1
+        and tuple(map(int, matches[0]))
+        == (
+            count,
+            count,
+            count,
+            0,
+            0,
+            0,
+        )
     )
 
 
 def self_test(root: Path, version: str) -> None:
     """Given isolated invalid copies, reject every breach and accept comments."""
-    import shutil
-
     mutations = [
         ("workspace.blood", '"0.0.25"', '"0.0.24"'),
         ("linalg_small/package.blood", 'version: "' + version + '"', 'version: "9.0.0"'),
@@ -81,7 +128,10 @@ def self_test(root: Path, version: str) -> None:
         ("linalg_small/determinant.blood", "namespace ricemath_linalg_small", "extern fn bad()"),
         ("linalg_small/determinant.blood", "namespace ricemath_linalg_small", "std.sys.Fs.read()"),
     ]
-    mutations.extend(("linalg_small/determinant.blood", "namespace ricemath_linalg_small", f"std.{name} (0)") for name in FORBIDDEN)
+    mutations.extend(
+        ("linalg_small/determinant.blood", "namespace ricemath_linalg_small", f"std.{name} (0)")
+        for name in FORBIDDEN
+    )
     assert not validate(root, version)
     with tempfile.TemporaryDirectory() as directory:
         copy = Path(directory) / "blood"
@@ -93,13 +143,20 @@ def self_test(root: Path, version: str) -> None:
             assert any(str(path) in error for error in validate(copy, version)), name
             path.write_text(original)
         path = copy / "linalg_small/determinant.blood"
-        path.write_text(path.read_text() + '\n// extern fn ffi: std.sys.Fs exp(0)\n')
+        path.write_text(path.read_text() + "\n// extern fn ffi: std.sys.Fs exp(0)\n")
         assert not validate(copy, version)
     good = "picked=3 executed=3 passed=3 failed=0 skipped=0 refused=0"
     assert summary(good, 3)
-    for bad in ("", "executed=0 cached=3", good + good, good.replace("executed=3", "executed=0"),
-                good.replace("passed=3", "passed=2"), good.replace("failed=0", "failed=1"),
-                good.replace("skipped=0", "skipped=1"), good.replace("refused=0", "refused=1")):
+    for bad in (
+        "",
+        "executed=0 cached=3",
+        good + good,
+        good.replace("executed=3", "executed=0"),
+        good.replace("passed=3", "passed=2"),
+        good.replace("failed=0", "failed=1"),
+        good.replace("skipped=0", "skipped=1"),
+        good.replace("refused=0", "refused=1"),
+    ):
         assert not summary(bad, 3)
     assert not summary(good, 0)
     print("Blood package and summary self-test: ok")
@@ -115,8 +172,11 @@ def main() -> int:
     version = tomllib.loads(Path("Cargo.toml").read_text())["package"]["version"]
     errors = validate(args.root, version)
     if args.summary:
-        count = sum(len(re.findall(r'^\s*test "', code(path.read_text()), re.MULTILINE))
-                    for path in args.root.rglob("*.blood") if ".blood" not in path.parts)
+        count = sum(
+            len(re.findall(r'^\s*test "', code(path.read_text()), re.MULTILINE))
+            for path in args.root.rglob("*.blood")
+            if ".blood" not in path.parts
+        )
         if not summary(args.summary.read_text(), count):
             errors.append(f"{args.summary}: expected {count} fresh executed tests")
     for error in errors:
