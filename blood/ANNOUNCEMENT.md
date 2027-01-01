@@ -17,7 +17,7 @@ No web page was read in this run. Each venue below is marked `not read in this r
 
 - **Name:** Blood project repository.
 - **Link:** https://github.com/anomalyco/blood
-- **What it is:** The source repository of the Blood language and compiler. Its README, contribution rules, discussions and package list are the pages to check first.
+- **What it is:** The source repository of the Blood language and compiler. Its README, contribution rules, discussions and package list are the pages to check before any other.
 - **Who may post:** not read in this run.
 - **Posting rules:** not read in this run.
 - **Account needed:** not read in this run.
