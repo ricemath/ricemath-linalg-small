@@ -3,6 +3,7 @@
 //! All ported functions use integers; none has a floating-point form.
 use ricemath_linalg_small::Error;
 use ricemath_linalg_small::determinant::determinant;
+use ricemath_linalg_small::echelon::{Fraction, rank, rref};
 use ricemath_linalg_small::polynomial::characteristic_polynomial;
 use ricemath_linalg_small::solve::{adjugate, solve};
 use std::io::{self, Write as _};
@@ -45,10 +46,26 @@ fn row(input: &str) -> Result<String, Box<dyn core::error::Error>> {
         }
     };
     let a = parse(matrix)?;
-    let b = parse(rhs)?;
+    let b = if matches!(*name, "rank" | "rref") {
+        Vec::new()
+    } else {
+        parse(rhs)?
+    };
     let mut work = vec![0; work_len.parse()?];
     let mut out = vec![0; out_len.parse()?];
     let result = match *name {
+        "rank" => rank(&a, n, rhs.parse()?, &mut work).map(|v| v.to_string()),
+        "rref" => {
+            let mut fractions = vec![Fraction::ZERO; out.len()];
+            rref(&a, n, rhs.parse()?, &mut fractions).map(|v| {
+                let entries = fractions
+                    .iter()
+                    .map(|x| format!("{}/{}", x.numer(), x.denom()))
+                    .collect::<Vec<_>>()
+                    .join(",");
+                format!("{v};{entries}")
+            })
+        }
         "determinant" => determinant(&a, n, &mut work).map(|v| v.to_string()),
         "characteristic_polynomial" => {
             characteristic_polynomial(&a, n, &mut work, &mut out).map(|()| list(&out))

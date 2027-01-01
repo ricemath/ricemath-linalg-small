@@ -28,11 +28,16 @@ priv fn compare(table: str) -> u64 fails { std.Malformed, std.Overflow } {
         if !found { return 0 }
         if !is_error {
             let a = integers(fields[2])?
-            let b = integers(fields[3])?
             let n = std.num.parse_u64(fields[1])?
             let w = std.num.parse_u64(fields[4])?
             let o = std.num.parse_u64(fields[5])?
-            let value = ricemath_linalg_small.replay_value(fields[0], n, a, b, w, o)
+            let value = if fields[0] == "rank" || fields[0] == "rref" {
+                let columns = std.num.parse_u64(fields[3])?
+                ricemath_linalg_small.replay_echelon(fields[0], n, a, columns, w, o)
+            } else {
+                let b = integers(fields[3])?
+                ricemath_linalg_small.replay_value(fields[0], n, a, b, w, o)
+            }
             if value != fields[6] { return 0 }
         }
         count += 1

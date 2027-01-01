@@ -80,3 +80,38 @@ pub fn replay_errors() -> Vec<str> {
     for error in errors { rows.push("error\t${variant(error)}\t${error}") }
     rows
 }
+
+/// Call the exact rectangular APIs and encode rank and numerator/denominator pairs.
+/// Invalid buffer lengths give InvalidBuffer; API failures give their variant name.
+/// Example: replay_echelon("rref", 1, [2, 1], 2, 0, 2) gives "1;1/1,1/2".
+pub fn replay_echelon(name: str, rows: u64, a: [i64], columns: u64, w: u64, o: u64) -> str {
+    if w > 512 || o > 512 { return "InvalidBuffer" }
+    if name == "rank" {
+        let work = [word_zero(); 512]
+        match try rank(a, rows, columns, mut work[0..w]) {
+            .Ok(value) => "${value}", .Err(e) => variant(e),
+        }
+    } else if name == "rref" {
+        let out = [fraction_zero(); 512]
+        match try rref(a, rows, columns, mut out[0..o]) {
+            .Ok(value) => {
+                let text = "${value};"
+                for i in 0..o {
+                    if i > 0 { text.push(",") }
+                    text.push("${decimal(out[i].num)}/${decimal(out[i].den)}")
+                }
+                text
+            },
+            .Err(e) => variant(e),
+        }
+    } else { "UnknownFunction" }
+}
+
+test "echelon replay adapter dispatch and rational encoding" {
+    assert(replay_echelon("rank", 1, [2, 1], 2, 2, 0) == "1")
+    assert(replay_echelon("rref", 1, [2, 1], 2, 0, 2) == "1;1/1,1/2")
+    assert(replay_echelon("rref", 1, [2, 1], 2, 0, 1) == "Length")
+    assert(replay_echelon("rank", 0, [], 0, 513, 0) == "InvalidBuffer")
+    assert(replay_echelon("rref", 0, [], 0, 0, 513) == "InvalidBuffer")
+    assert(replay_echelon("unknown", 0, [], 0, 0, 0) == "UnknownFunction")
+}

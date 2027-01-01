@@ -66,7 +66,7 @@ test "echelon integer extremes and arithmetic overflow" {
     let a = [top, 1, 2, 3, 1, top - 1, 5, 7, 2, 3, top - 2, 11, 4, 6, 8, top - 3]
     assert(rank_result(a, 4, 4, mut work) == .Err(Error.Overflow { function: "rank" }))
     assert(rref_result(a, 4, 4, mut out) == .Err(Error.Overflow { function: "rref" }))
-    let rectangular = [1, top, 0, 0, 0, 1, top, 0, 0, 0, 1, top]
+    let rectangular = [1i64, top, 0, 0, 0, 1, top, 0, 0, 0, 1, top]
     assert(rref_result(rectangular, 3, 4, mut out) == .Err(Error.Overflow { function: "rref" }))
     // The Rust extreme grid accepts either a result or a checked overflow.
     for n in 1u64..5u64 {
