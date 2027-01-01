@@ -1,0 +1,120 @@
+namespace ricemath_linalg_small
+
+// Exact spaces follow src/spaces.rs. Fraction and Word have no field defaults.
+priv fn spaces_check_matrix(a: [i64], rows: u64, columns: u64, work_len: u64) -> u64 fails { Error } {
+    if rows == 0 || columns == 0 { fail .InvalidInput { name: "a", reason: "must not be empty" } }
+    let size = module_size_mul(rows, columns, "spaces")?
+    module_length("a", a.len() == size, size, a.len())?
+    module_length("work", work_len >= size, size, work_len)?
+    size
+}
+
+priv fn spaces_pivot_col(row: [Fraction], ncols: u64) -> Option<u64> {
+    for c in 0..ncols { if !fraction_is_zero(row[c]) { return .Some(c) } }
+    .None
+}
+priv fn spaces_pivot_row(m: [Fraction], stride: u64, ncols: u64, count: u64, col: u64) -> Option<u64> {
+    for i in 0..count {
+        if spaces_pivot_col(m[i * stride..m.len()], ncols) == .Some(col) { return .Some(i) }
+    }
+    .None
+}
+priv fn spaces_null_entry(m: [Fraction], stride: u64, ncols: u64, count: u64, f: u64, k: u64) -> Fraction fails { Error } {
+    if k == f { return fraction_one() }
+    match spaces_pivot_row(m, stride, ncols, count, k) {
+        .Some(i) => {
+            let x = m[i * stride + f]
+            let numerator = module_value(signed_neg(x.num), "spaces")?
+            fraction_ratio(numerator, x.den)?
+        },
+        .None => fraction_zero(),
+    }
+}
+priv fn spaces_null_basis(m: [Fraction], stride: u64, ncols: u64, count: u64, mut out: [Fraction]) -> u64 fails { Error } {
+    let nullity = ncols - count
+    let need = module_size_mul(nullity, ncols, "spaces")?
+    module_length("out", out.len() >= need, need, out.len())?
+    let v: u64 = 0
+    for f in 0..ncols {
+        if spaces_pivot_row(m, stride, ncols, count, f) != .None { continue }
+        for k in 0..ncols { out[v * ncols + k] = spaces_null_entry(m, stride, ncols, count, f, k)? }
+        v += 1
+    }
+    nullity
+}
+
+/// Exact null basis, one vector per free column; returns nullity.
+/// Fails with InvalidInput for empty a, Length for a/work/out, or checked Overflow.
+/// Example: [1, 2, 3, 2, 4, 6], 2, 3 gives [-2, 1, 0], [-3, 0, 1].
+pub fn nullspace(a: [i64], rows: u64, columns: u64, mut work: [Fraction], mut out: [Fraction]) -> u64 fails { Error } {
+    let size = spaces_check_matrix(a, rows, columns, work.len())?
+    let count = rref(a, rows, columns, mut work)?
+    spaces_null_basis(work[0..size], columns, columns, count, mut out)?
+}
+
+/// Primitive integer null basis with positive free entry; returns nullity.
+/// Fails as nullspace, including Overflow for unsigned LCM or signed scaled entries.
+/// Example: [3, 2], 1, 2 gives [-2, 3].
+pub fn nullspace_integer(a: [i64], rows: u64, columns: u64, mut work: [Fraction], mut out: [Word]) -> u64 fails { Error } {
+    let size = spaces_check_matrix(a, rows, columns, work.len())?
+    let count = rref(a, rows, columns, mut work)?
+    let m = work[0..size]
+    let nullity = columns - count
+    let need = module_size_mul(nullity, columns, "spaces")?
+    module_length("out", out.len() >= need, need, out.len())?
+    let v: u64 = 0
+    for f in 0..columns {
+        if spaces_pivot_row(m, columns, columns, count, f) != .None { continue }
+        let lcm = word_one()
+        for k in 0..columns {
+            let e = spaces_null_entry(m, columns, columns, count, f, k)?
+            let d = signed_abs(e.den)
+            let quotient = module_value(word_div(lcm, word_gcd(lcm, d)), "spaces")?
+            let p = mul_wide(quotient, d)
+            if p.0 != word_zero() { fail .Overflow { function: "spaces" } }
+            lcm = p.1
+        }
+        lcm = module_value(signed_value(lcm, false), "spaces")?
+        let g = word_zero()
+        for k in 0..columns {
+            let e = spaces_null_entry(m, columns, columns, count, f, k)?
+            let scale = module_value(signed_div(lcm, e.den), "spaces")?
+            let x = module_value(signed_mul(e.num, scale), "spaces")?
+            g = word_gcd(g, signed_abs(x))
+            out[v * columns + k] = x
+        }
+        g = module_value(signed_value(g, false), "spaces")?
+        for k in 0..columns { out[v * columns + k] = module_value(signed_div(out[v * columns + k], g), "spaces")? }
+        v += 1
+    }
+    nullity
+}
+
+/// Original pivot columns, stored as consecutive vectors; returns rank.
+/// Fails with InvalidInput for empty a, Length for a/work/out, or checked Overflow.
+/// Example: [0, 1, 2, 0, 2, 4], 2, 3 gives [1, 2].
+pub fn column_space(a: [i64], rows: u64, columns: u64, mut work: [Fraction], mut out: [i64]) -> u64 fails { Error } {
+    let size = spaces_check_matrix(a, rows, columns, work.len())?
+    let count = rref(a, rows, columns, mut work)?
+    let m = work[0..size]
+    let need = module_size_mul(count, rows, "spaces")?
+    module_length("out", out.len() >= need, need, out.len())?
+    for i in 0..count {
+        let .Some(c) = spaces_pivot_col(m[i * columns..m.len()], columns) else { fail .Overflow { function: "spaces" } }
+        for r in 0..rows { out[i * rows + r] = a[r * columns + c] }
+    }
+    count
+}
+
+/// Nonzero reduced echelon rows, stored consecutively; returns rank.
+/// Fails with InvalidInput for empty a, Length for a/work/out, or checked Overflow.
+/// Example: [0, 1, 2, 0, 2, 4], 2, 3 gives [0, 1, 2].
+pub fn row_space(a: [i64], rows: u64, columns: u64, mut work: [Fraction], mut out: [Fraction]) -> u64 fails { Error } {
+    let size = spaces_check_matrix(a, rows, columns, work.len())?
+    let count = rref(a, rows, columns, mut work)?
+    let m = work[0..size]
+    let need = count * columns
+    module_length("out", out.len() >= need, need, out.len())?
+    for i in 0..need { out[i] = m[i] }
+    count
+}
