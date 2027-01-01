@@ -1,0 +1,16 @@
+namespace ricemath_linalg_small
+
+// Given a signed boundary, decimal formatting needs only its output string allocation.
+@budget(max_heap_allocs: 1)
+priv fn bounded_decimal(value: Word) -> str { decimal(value) }
+
+test "decimal formatting covers signed boundaries without digit allocations" {
+    assert(bounded_decimal(word_zero()) == "0")
+    assert(bounded_decimal(word_one()) == "1")
+    assert(bounded_decimal(signed_from(-10)) == "-10")
+    assert(bounded_decimal(signed_limit()) == "-170141183460469231731687303715884105728")
+    assert(bounded_decimal(word_sub(signed_limit(), word_one()).0) == "170141183460469231731687303715884105727")
+    for value in -100i64..101i64 {
+        assert(bounded_decimal(signed_from(value)) == "${value}")
+    }
+}
