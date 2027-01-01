@@ -1,0 +1,94 @@
+namespace ricemath_linalg_small
+
+priv fn fraction_product_result(a: Fraction, b: Fraction, invert: bool) -> Result<Fraction, Error> {
+    try fraction_product(a, b, invert)
+}
+priv fn fraction_difference_result(a: Fraction, b: Fraction) -> Result<Fraction, Error> {
+    try fraction_difference(a, b)
+}
+priv fn fraction_sum_result(a: Fraction, b: Fraction) -> Result<Fraction, Error> {
+    try fraction_sum(a, b)
+}
+
+test "Fraction constants fields and Rust integer edges" {
+    let zero = fraction_zero()
+    let one = fraction_one()
+    assert(zero == fraction_int(word_zero()))
+    assert(one == fraction_int(word_one()))
+    assert(fraction_is_zero(zero) && !fraction_is_zero(one))
+    let min = fraction_int(signed_limit())
+    assert(fraction_numer(min) == signed_limit())
+    assert(fraction_denom(min) == word_one())
+    let bottom: i64 = -9223372036854775807 - 1
+    assert(fraction_numer(fraction_int(signed_from(bottom))) == Word { high: 18446744073709551615, low: 9223372036854775808 })
+    assert(fraction_new(word_zero(), word_zero()) == .None)
+    assert(fraction_new(word_zero(), signed_limit()) == .Some(zero))
+    assert(fraction_new(word_one(), signed_limit()) == .None)
+    assert(fraction_new(signed_limit(), signed_limit()) == .Some(one))
+    assert(fraction_new(signed_limit(), signed_from(-1)) == .None)
+    assert(fraction_new(signed_from(6), signed_from(-4)) == .Some(Fraction { num: signed_from(-3), den: signed_from(2) }))
+}
+
+test "Fraction cross cancellation product division and signs" {
+    let a = Fraction { num: signed_from(-2), den: signed_from(3) }
+    let b = Fraction { num: signed_from(9), den: signed_from(4) }
+    assert(fraction_product_result(a, b, false) == .Ok(Fraction { num: signed_from(-3), den: signed_from(2) }))
+    assert(fraction_product_result(a, b, true) == .Ok(Fraction { num: signed_from(-8), den: signed_from(27) }))
+    assert(fraction_product_result(b, a, true) == .Ok(Fraction { num: signed_from(-27), den: signed_from(8) }))
+    let max = word_sub(signed_limit(), word_one()).0
+    let large = Fraction { num: max, den: signed_from(3) }
+    let reciprocal = Fraction { num: signed_from(3), den: max }
+    assert(fraction_product_result(large, reciprocal, false) == .Ok(fraction_one()))
+    let min = fraction_int(signed_limit())
+    assert(fraction_product_result(min, min, true) == .Ok(fraction_one()))
+    assert(fraction_product_result(min, fraction_one(), false) == .Ok(min))
+    assert(fraction_product_result(fraction_zero(), min, true) == .Ok(fraction_zero()))
+}
+
+test "Fraction errors keep the rref reason and checked intermediate order" {
+    let zero = fraction_zero()
+    let one = fraction_one()
+    let min = fraction_int(signed_limit())
+    let max = fraction_int(word_sub(signed_limit(), word_one()).0)
+    let error = .Err(Error.Overflow { function: "rref" })
+    assert(fraction_product_result(one, zero, true) == error)
+    assert(fraction_product_result(zero, zero, true) == error)
+    assert(fraction_product_result(min, fraction_int(signed_from(-1)), false) == error)
+    assert(fraction_product_result(max, fraction_int(signed_from(2)), false) == error)
+    let tiny = Fraction { num: word_one(), den: max.num }
+    assert(fraction_product_result(tiny, tiny, false) == error)
+    assert(fraction_difference_result(min, one) == error)
+    assert(fraction_difference_result(max, fraction_int(signed_from(-1))) == error)
+    // sum negates b first, even when the final mathematical sum would fit.
+    assert(fraction_sum_result(min, min) == error)
+    assert(fraction_sum_result(zero, min) == error)
+    assert(fraction_sum_result(max, one) == error)
+    // The intermediate numerator overflows before cancellation by the shared gcd.
+    let half_max = Fraction { num: max.num, den: signed_from(2) }
+    let negative_half = Fraction { num: signed_from(-1), den: signed_from(2) }
+    assert(fraction_difference_result(half_max, negative_half) == error)
+    // A negative denominator product can be MIN before ratio moves the sign.
+    let half = Fraction { num: word_one(), den: signed_from(2) }
+    let negative_large = fraction_int(word_half(signed_limit()))
+    assert(fraction_product_result(half, negative_large, true) == error)
+}
+
+test "Fraction differences cancel shared denominator before multiplication" {
+    let a = Fraction { num: signed_from(1), den: signed_from(6) }
+    let b = Fraction { num: signed_from(1), den: signed_from(3) }
+    assert(fraction_difference_result(a, b) == .Ok(Fraction { num: signed_from(-1), den: signed_from(6) }))
+    assert(fraction_sum_result(a, b) == .Ok(Fraction { num: word_one(), den: signed_from(2) }))
+    let max = word_sub(signed_limit(), word_one()).0
+    let large_den = Fraction { num: word_one(), den: max }
+    assert(fraction_difference_result(large_den, large_den) == .Ok(fraction_zero()))
+    assert(fraction_sum_result(large_den, large_den) == .Ok(Fraction { num: signed_from(2), den: max }))
+    let min = fraction_int(signed_limit())
+    assert(fraction_difference_result(min, min) == .Ok(fraction_zero()))
+    assert(fraction_difference_result(fraction_int(signed_from(-1)), min) == .Ok(fraction_int(max)))
+    // 1/(2*k) - 1/(3*k) = 1/(6*k); forming the uncancelled denominator overflows.
+    let k = Word { high: 1152921504606846976, low: 0 }
+    let two_k = signed_mul(k, signed_from(2)) ?? word_zero()
+    let three_k = signed_mul(k, signed_from(3)) ?? word_zero()
+    let six_k = signed_mul(k, signed_from(6)) ?? word_zero()
+    assert(fraction_difference_result(Fraction { num: word_one(), den: two_k }, Fraction { num: word_one(), den: three_k }) == .Ok(Fraction { num: word_one(), den: six_k }))
+}
