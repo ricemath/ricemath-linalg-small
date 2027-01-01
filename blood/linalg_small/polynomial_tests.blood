@@ -46,7 +46,7 @@ test "polynomial Cayley Hamilton and determinant for sizes zero through seven" {
     let product = [word_zero(); 49]
     for n in 0u64..=7u64 {
         for trial in 0..8u64 {
-            for i in 0..n * n { a[i] = module_next(mut state) }
+            for i in 0..n * n { a[i] = polynomial_next(mut state) }
             characteristic_polynomial(a[0..n * n], n, mut work, mut coefficients)?
             assert(coefficients[0] == word_one())
             let det = determinant(a[0..n * n], n, mut work)?
@@ -70,4 +70,11 @@ test "polynomial Cayley Hamilton and determinant for sizes zero through seven" {
             for i in 0..n * n { assert(acc[i] == word_zero()) }
         }
     }
+}
+
+// Same generator and wrapping operations as the Rust polynomial property test.
+@overflow(wrap)
+priv fn polynomial_next(mut state: u64) -> i64 {
+    state = state * 6364136223846793005 + 1442695040888963407
+    (state >> 60).to_i64() - 8
 }

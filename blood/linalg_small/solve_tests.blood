@@ -107,7 +107,10 @@ test "solve and adjugate exact identities for sizes one through seven" {
             }
             let result = solve_result(matrix, n, b[0..n], mut work, mut out)
             match result {
-                .Err(e) => { assert(e == Error.Singular); assert(d == word_zero()) },
+                .Err(e) => {
+                    assert(e == Error.Singular)
+                    assert(d == word_zero())
+                },
                 .Ok(den) => {
                     assert(!signed_negative(den) && den != word_zero())
                     let g = den
