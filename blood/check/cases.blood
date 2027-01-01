@@ -624,3 +624,14 @@ priv fn inputs() -> Vec<str> {
     rows.push("rref\t3\t1,9223372036854775807,0,0,0,1,9223372036854775807,0,0,0,1,9223372036854775807\t4\t16\t16")
     rows
 }
+
+test "replay includes every ported matrix function at least three times" {
+    let cases = inputs()
+    for name in ["determinant", "adjugate", "characteristic_polynomial", "solve", "rank", "rref"] {
+        let count: u64 = 0
+        for input in cases {
+            if input.split("\t")[0] == name { count += 1 }
+        }
+        assert(count >= 3)
+    }
+}

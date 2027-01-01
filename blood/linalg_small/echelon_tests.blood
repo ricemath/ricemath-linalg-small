@@ -80,3 +80,17 @@ test "echelon integer extremes and arithmetic overflow" {
         }
     }
 }
+
+test "echelon row reduction retries overflow with wide fraction step" {
+    let max = word_sub(signed_limit(), word_one()).0
+    let large = fraction_int(max)
+    let m = [fraction_one(), fraction_int(signed_from(2)), large, large]
+    assert(fraction_product_result(large, m[1], false) == .Err(Error.Overflow { function: "rref" }))
+    reduce_row(mut m, 1, 0, 2, 0)?
+    assert(m[2] == fraction_zero())
+    assert(m[3] == fraction_int(word_sub(word_zero(), max).0))
+    // Failure of both paths keeps the same Rust error.
+    let m = [fraction_one(), fraction_one(), fraction_one(), fraction_int(signed_limit())]
+    let result: Result<(), Error> = try reduce_row(mut m, 1, 0, 2, 0)
+    assert(result == .Err(Error.Overflow { function: "rref" }))
+}
