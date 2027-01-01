@@ -1,6 +1,11 @@
 {
   "name": "@ricemath/linalg-small",
   "version": "0.1.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ricemath/ricemath-linalg-small.git",
+    "directory": "wasm/js"
+  },
   "type": "module",
   "license": "MIT OR Apache-2.0",
   "types": "./index.d.ts",
