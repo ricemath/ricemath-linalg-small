@@ -88,7 +88,7 @@ def owner(name: str) -> str | None:
             )
             if re.fullmatch(own, name):
                 return lang
-    if name.startswith("tests/") or name in TEXT_FILES or name.startswith("docs/"):
+    if name.startswith(("tests/", "docs/")) or name in TEXT_FILES:
         return TEXT
     return None
 
