@@ -1,0 +1,1 @@
+- Keep repository-only Blood acceptance checks out of the Rust crate archive. Run these checks in the repository.
