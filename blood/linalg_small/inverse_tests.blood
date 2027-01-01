@@ -1,0 +1,42 @@
+namespace ricemath_linalg_small
+
+test "inverse normal values singular and validation order" {
+    let w = [fraction_zero(); 20]
+    let o = [fraction_zero(); 5]
+    let d = [word_zero(); 4]
+    inverse([2, 1, 5, 3], 2, mut w, mut o)?
+    assert(o[0] == fraction_int(signed_from(3)))
+    assert(o[1] == fraction_int(signed_from(-1)))
+    assert(o[4] == fraction_zero())
+    assert(inverse_with_determinant([2, 1, 5, 3], 2, mut w, mut d, mut o)? == word_one())
+    let empty: Result<(), Error> = try inverse([], 0, mut w, mut o)
+    assert(empty == .Err(Error.InvalidInput { name: "n", reason: "must not be empty" }))
+    let singular: Result<(), Error> = try inverse([1, 2, 2, 4], 2, mut w, mut o)
+    assert(singular == .Err(Error.Singular))
+}
+
+test "inverse powers trace transpose product identity symmetry and definiteness" {
+    let w = [fraction_zero(); 20]
+    let o = [fraction_zero(); 4]
+    matrix_power([1, 1, 1, 0], 2, 10, mut w, mut o)?
+    assert(o[0] == fraction_int(signed_from(89)))
+    matrix_power([1, 2, 3, 4], 2, -1, mut w, mut o)?
+    assert(o[0] == fraction_int(signed_from(-2)))
+    matrix_power([1, 2, 3, 4], 2, 0, mut w, mut o)?
+    assert(o[0] == fraction_one() && o[1] == fraction_zero())
+    let t = [0i64; 6]
+    transpose([1, 2, 3, 4, 5, 6], 2, 3, mut t)?
+    assert(t == [1, 4, 2, 5, 3, 6])
+    let m = [word_zero(); 4]
+    multiply([1, 2, 3, 4], [5, 6, 7, 8], (2, 2, 2), mut m)?
+    assert(m[0] == signed_from(19) && m[3] == signed_from(50))
+    assert(trace([1, 2, 3, 4], 2)? == signed_from(5))
+    assert(trace([], 0)? == word_zero())
+    identity(2, mut t)?
+    assert(t[0] == 1 && t[1] == 0 && t[2] == 0 && t[3] == 1)
+    assert(is_symmetric([1, 2, 2, 1], 2)?)
+    assert(!is_symmetric([1, 2, 3, 4], 2)?)
+    assert(is_positive_definite_exact([2, -1, -1, 2], 2, mut w)?)
+    assert(!is_positive_definite_exact([1, 2, 2, 1], 2, mut w)?)
+    assert(!is_positive_definite_exact([1, 2, 3, 4], 2, mut w[0..0])?)
+}

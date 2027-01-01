@@ -1,0 +1,147 @@
+namespace ricemath_linalg_small
+
+priv fn inverse_nonempty(n: u64) fails { Error } {
+    if n == 0 { fail .InvalidInput { name: "n", reason: "must not be empty" } }
+}
+priv fn inverse_size(n: u64) -> u64 fails { Error } { module_size_mul(n, n, "inverse")? }
+
+/// Exact inverse from [A | I], in the Rust pivot and check order.
+/// Fails with InvalidInput, Length, Singular or Overflow. Example: [2,1,5,3] gives [3,-1,-5,2].
+pub fn inverse(a: [i64], n: u64, mut work: [Fraction], mut out: [Fraction]) fails { Error } {
+    inverse_nonempty(n)?
+    let size = inverse_size(n)?
+    let wide = module_size_mul(size, 2, "inverse")?
+    module_length("a", a.len() == size, size, a.len())?
+    module_length("work", work.len() >= wide, wide, work.len())?
+    module_length("out", out.len() >= size, size, out.len())?
+    let width = 2 * n
+    for i in 0..n {
+        for j in 0..width {
+            work[i * width + j] = if j < n { fraction_int(signed_from(a[i * n + j])) }
+                else if j - n == i { fraction_one() } else { fraction_zero() }
+        }
+    }
+    reduce_in_place(mut work[0..wide], n, width)?
+    for i in 0..n { if work[i * width + i] != fraction_one() { fail .Singular } }
+    for i in 0..n { for j in 0..n { out[i * n + j] = work[i * width + n + j] } }
+}
+
+/// Inverse followed by determinant; errors occur in that order.
+/// Example: [2,1,5,3] gives determinant 1 and the inverse in out.
+pub fn inverse_with_determinant(a: [i64], n: u64, mut work: [Fraction], mut det_work: [Word], mut out: [Fraction]) -> Word fails { Error } {
+    inverse(a, n, mut work, mut out)?
+    determinant(a, n, mut det_work)?
+}
+priv fn inverse_mul_ratio(a: [Fraction], b: [Fraction], n: u64, mut out: [Fraction]) fails { Error } {
+    for i in 0..n { for j in 0..n {
+        let acc = fraction_zero()
+        for t in 0..n { acc = fraction_sum(acc, fraction_product(a[i * n + t], b[t * n + j], false)?)? }
+        out[i * n + j] = acc
+    } }
+}
+
+/// Integer matrix power by repeated squaring; negative powers first use inverse.
+/// Fails with InvalidInput, Length, Singular or Overflow. Example: [2], power 3 gives [8].
+pub fn matrix_power(a: [i64], n: u64, power: i64, mut work: [Fraction], mut out: [Fraction]) fails { Error } {
+    inverse_nonempty(n)?
+    let size = inverse_size(n)?
+    let total = module_size_mul(size, 5, "inverse")?
+    module_length("a", a.len() == size, size, a.len())?
+    module_length("work", work.len() >= total, total, work.len())?
+    module_length("out", out.len() >= size, size, out.len())?
+    if power < 0 {
+        inverse(a, n, mut work[3 * size..work.len()], mut work[0..size])?
+    } else { for i in 0..size { work[i] = fraction_int(signed_from(a[i])) } }
+    for i in 0..size { work[size + i] = if i / n == i % n { fraction_one() } else { fraction_zero() } }
+    let e = signed_abs(signed_from(power)).low
+    while e > 0 {
+        if e & 1 == 1 {
+            inverse_mul_ratio(work[size..2 * size], work[0..size], n, mut work[2 * size..3 * size])?
+            for i in 0..size { work[size + i] = work[2 * size + i] }
+        }
+        e >>= 1
+        if e > 0 {
+            inverse_mul_ratio(work[0..size], work[0..size], n, mut work[2 * size..3 * size])?
+            for i in 0..size { work[i] = work[2 * size + i] }
+        }
+    }
+    for i in 0..size { out[i] = work[size + i] }
+}
+
+/// Sum diagonal entries exactly. Length and shape overflow fail; empty trace is 0.
+/// Example: [1,2,3,4], 2 gives 5.
+pub fn trace(a: [i64], n: u64) -> Word fails { Error } {
+    let size = inverse_size(n)?
+    module_length("a", a.len() == size, size, a.len())?
+    let acc = word_zero()
+    for i in 0..n { acc = module_value(signed_add(acc, signed_from(a[i * n + i])), "inverse")? }
+    acc
+}
+
+/// Transpose a rectangular matrix; fails with Length or shape Overflow.
+/// Example: [1,2,3,4,5,6], 2, 3 gives [1,4,2,5,3,6].
+pub fn transpose(a: [i64], rows: u64, columns: u64, mut out: [i64]) fails { Error } {
+    let size = module_size_mul(rows, columns, "inverse")?
+    module_length("a", a.len() == size, size, a.len())?
+    module_length("out", out.len() >= size, size, out.len())?
+    for i in 0..size { out[(i % columns) * rows + i / columns] = a[i] }
+}
+
+/// Multiply integer matrices, accumulating checked signed two-word sums.
+/// Fails with Length or Overflow. Example: [2] times [3] gives [6].
+pub fn multiply(a: [i64], b: [i64], shape: (u64, u64, u64), mut out: [Word]) fails { Error } {
+    let r = shape.0
+    let k = shape.1
+    let c = shape.2
+    let sa = module_size_mul(r, k, "inverse")?
+    let sb = module_size_mul(k, c, "inverse")?
+    let so = module_size_mul(r, c, "inverse")?
+    module_length("a", a.len() == sa, sa, a.len())?
+    module_length("b", b.len() == sb, sb, b.len())?
+    module_length("out", out.len() >= so, so, out.len())?
+    for i in 0..r { for j in 0..c {
+        let acc = word_zero()
+        for t in 0..k {
+            let product = module_value(signed_mul(signed_from(a[i * k + t]), signed_from(b[t * c + j])), "inverse")?
+            acc = module_value(signed_add(acc, product), "inverse")?
+        }
+        out[i * c + j] = acc
+    } }
+}
+
+/// Write the identity prefix; Length and shape Overflow fail. Example: n=2 gives [1,0,0,1].
+pub fn identity(n: u64, mut out: [i64]) fails { Error } {
+    let size = inverse_size(n)?
+    module_length("out", out.len() >= size, size, out.len())?
+    for i in 0..size { out[i] = if i / n == i % n { 1 } else { 0 } }
+}
+
+/// Test equality with the transpose. Fails with Length or shape Overflow.
+/// Example: [1,2,2,1], 2 gives true; the empty matrix is symmetric.
+pub fn is_symmetric(a: [i64], n: u64) -> bool fails { Error } {
+    let size = inverse_size(n)?
+    module_length("a", a.len() == size, size, a.len())?
+    for i in 0..n { for j in 0..i { if a[i * n + j] != a[j * n + i] { return false } } }
+    true
+}
+
+/// Exact symmetric positive definiteness by elimination without row exchange.
+/// Fails with InvalidInput, Length or Overflow. Example: [2,-1,-1,2], 2 gives true.
+pub fn is_positive_definite_exact(a: [i64], n: u64, mut work: [Fraction]) -> bool fails { Error } {
+    inverse_nonempty(n)?
+    if !is_symmetric(a, n)? { return false }
+    let size = n * n
+    module_length("work", work.len() >= size, size, work.len())?
+    for i in 0..size { work[i] = fraction_int(signed_from(a[i])) }
+    for k in 0..n {
+        let pivot = work[k * n + k]
+        if signed_negative(pivot.num) || pivot.num == word_zero() { return false }
+        for row in k + 1..n {
+            let factor = fraction_product(work[row * n + k], pivot, true)?
+            for j in k..n {
+                work[row * n + j] = fraction_difference(work[row * n + j], fraction_product(factor, work[k * n + j], false)?)?
+            }
+        }
+    }
+    true
+}
