@@ -55,3 +55,21 @@ test "solve row swap and zero right side" {
     assert(solve_result([-2], 1, [0], mut work, mut out) == .Ok(word_one()))
     assert(out[0] == word_zero())
 }
+
+test "solve and adjugate Rust huge edge inputs" {
+    let top: i64 = 9223372036854775807
+    let bottom: i64 = -9223372036854775807 - 1
+    let work = [word_zero(); 25]
+    let out = [signed_from(7); 16]
+    let big = [top, bottom, bottom, top, 1, 1, 1, 1, 1]
+    let big_result = solve_result(big, 3, [bottom; 3], mut work, mut out)
+    assert(big_result == .Err(Error.Overflow { function: "solve" }))
+    assert(out == [signed_from(7); 16])
+    assert(adj_result(big, 3, mut work, mut out) == .Ok(()))
+    let wide = [top, 1, 2, 3, 1, top - 1, 5, 7, 2, 3, top - 2, 11, 4, 6, 8, top - 3]
+    assert(solve_result(wide, 4, [1; 4], mut work, mut out) == .Err(Error.Overflow { function: "solve" }))
+    let diagonal = [top, 0, 0, 0, 0, top, 0, 0, 0, 0, top, 0, 0, 0, 0, top]
+    assert(adj_result(diagonal, 4, mut work, mut out) == .Err(Error.Overflow { function: "adjugate" }))
+    assert(solve_result([bottom], 1, [1], mut work, mut out) == .Ok(Word { high: 0, low: 9223372036854775808 }))
+    assert(out[0] == signed_from(-1))
+}

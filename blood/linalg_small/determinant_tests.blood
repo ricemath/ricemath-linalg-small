@@ -18,3 +18,15 @@ test "determinant check order and exact length fields" {
     assert(det_result([1, 2, 3, 4], 2, mut empty) == .Err(Error.Length { name: "work", expected: 4, found: 0 }))
     assert(det_result([], 18446744073709551615, mut empty) == .Err(Error.Overflow { function: "determinant" }))
 }
+
+test "determinant full integer range and overflow" {
+    let work = [word_zero(); 16]
+    let top: i64 = 9223372036854775807
+    let bottom: i64 = -9223372036854775807 - 1
+    assert(det_result([bottom], 1, mut work) == .Ok(signed_from(bottom)))
+    let square = module_value(signed_mul(signed_from(top), signed_from(top)), "test")?
+    assert(det_result([top, 0, 0, top], 2, mut work) == .Ok(square))
+    assert(det_result([top, 0, 0, 0, top, 0, 0, 0, top], 3, mut work) == .Err(Error.Overflow { function: "determinant" }))
+    // This 256-bit intermediate cancels before it is narrowed to a Word.
+    assert(det_result([top, top - 1, top - 1, top - 2], 2, mut work) == .Ok(signed_from(-1)))
+}

@@ -23,3 +23,16 @@ test "polynomial ordered length and dimension errors" {
     assert(poly_result([], 0, mut work, mut empty) == .Err(Error.Length { name: "out", expected: 1, found: 0 }))
     assert(poly_result([], 18446744073709551615, mut work, mut out) == .Err(Error.Overflow { function: "characteristic_polynomial" }))
 }
+
+test "polynomial Rust huge edge inputs and doubled dimension overflow" {
+    let top: i64 = 9223372036854775807
+    let bottom: i64 = -9223372036854775807 - 1
+    let work = [word_zero(); 200]
+    let out = [signed_from(7); 11]
+    assert(poly_result([top, bottom, bottom, top, 1, 1, 1, 1, 1], 3, mut work, mut out) == .Err(Error.Overflow { function: "characteristic_polynomial" }))
+    assert(poly_result([top; 100], 10, mut work, mut out) == .Err(Error.Overflow { function: "characteristic_polynomial" }))
+    assert(poly_result([], 3037000500, mut work, mut out) == .Err(Error.Overflow { function: "characteristic_polynomial" }))
+    assert(poly_result([bottom], 1, mut work, mut out) == .Ok(()))
+    assert(out[0] == word_one())
+    assert(out[1] == Word { high: 0, low: 9223372036854775808 })
+}
