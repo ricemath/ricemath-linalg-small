@@ -92,3 +92,58 @@ test "Fraction differences cancel shared denominator before multiplication" {
     let six_k = signed_mul(k, signed_from(6)) ?? word_zero()
     assert(fraction_difference_result(Fraction { num: word_one(), den: two_k }, Fraction { num: word_one(), den: three_k }) == .Ok(Fraction { num: word_one(), den: six_k }))
 }
+
+// Use native i64 Euclid steps as an independent oracle for the small input grid.
+priv fn fraction_small_expected(n: i64, d: i64) -> Fraction {
+    let x = if n < 0 { -n } else { n }
+    let y = if d < 0 { -d } else { d }
+    while y != 0 {
+        let remainder = x % y
+        x = y
+        y = remainder
+    }
+    let sign: i64 = if d < 0 { -1 } else { 1 }
+    Fraction { num: signed_from(n / x * sign), den: signed_from(d / x * sign) }
+}
+
+test "Fraction small grid matches native exact arithmetic" {
+    for n in -4i64..5i64 {
+        for d in -4i64..5i64 {
+            if d == 0 { assert(fraction_new(signed_from(n), signed_from(d)) == .None) }
+            else { assert(fraction_new(signed_from(n), signed_from(d)) == .Some(fraction_small_expected(n, d))) }
+        }
+    }
+    for an in -3i64..4i64 {
+        for ad in 1i64..4i64 {
+            let a = fraction_small_expected(an, ad)
+            for bn in -3i64..4i64 {
+                for bd in 1i64..4i64 {
+                    let b = fraction_small_expected(bn, bd)
+                    assert(fraction_product_result(a, b, false) == .Ok(fraction_small_expected(an * bn, ad * bd)))
+                    assert(fraction_difference_result(a, b) == .Ok(fraction_small_expected(an * bd - bn * ad, ad * bd)))
+                    assert(fraction_sum_result(a, b) == .Ok(fraction_small_expected(an * bd + bn * ad, ad * bd)))
+                    if bn != 0 { assert(fraction_product_result(a, b, true) == .Ok(fraction_small_expected(an * bd, ad * bn))) }
+                    else { assert(fraction_product_result(a, b, true) == .Err(Error.Overflow { function: "rref" })) }
+                }
+            }
+        }
+    }
+}
+
+test "Fraction difference rejects overflowing products and denominator" {
+    let max = word_sub(signed_limit(), word_one()).0
+    let almost_max = word_sub(max, word_one()).0
+    let one = fraction_one()
+    let large = fraction_int(max)
+    let tiny = Fraction { num: word_one(), den: max }
+    let nearby = Fraction { num: word_one(), den: almost_max }
+    let half = Fraction { num: word_one(), den: signed_from(2) }
+    let error: Result<Fraction, Error> = .Err(Error.Overflow { function: "rref" })
+    assert(fraction_difference_result(large, half) == error)
+    assert(fraction_difference_result(half, large) == error)
+    assert(fraction_difference_result(tiny, nearby) == error)
+    assert(fraction_product_result(one, fraction_int(signed_limit()), true) == error)
+    // A signed denominator MIN is allowed as an intermediate and reduces to 2^126.
+    let two = fraction_int(signed_from(2))
+    assert(fraction_product_result(two, fraction_int(signed_limit()), true) == .Ok(Fraction { num: signed_from(-1), den: word_half(signed_limit()) }))
+}
