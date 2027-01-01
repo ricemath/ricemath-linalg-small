@@ -85,6 +85,8 @@ def check_user_pages() -> list[str]:
         if path.is_file():
             text = path.read_text(encoding="utf-8")
             out += faults(name, text)
+            if not re.search(r"\[Blood\]\([^\n)]*/blood/README\.md\)", text):
+                out.append(f"{name}: missing Blood in the Languages line")
             if name in NEW_LANGS:
                 out += prep_faults(name, text, rust_functions((ROOT / RUST_PAGE).read_text()))
         else:

@@ -53,9 +53,7 @@ def validate(root: Path, version: str) -> list[str]:
     """Return file-specific errors for native-only sources and fixed manifests."""
     errors = []
     workspace = root / "workspace.blood"
-    expected = (
-        'Workspace { members: ["linalg_small", "check", "example"], toolchain: "0.0.25" }'
-    )
+    expected = 'Workspace { members: ["linalg_small", "check", "example"], toolchain: "0.0.25" }'
     if code(workspace.read_text()).strip() != expected:
         errors.append(f"{workspace}: incorrect workspace members or compiler pin")
     library = root / "linalg_small/package.blood"
@@ -89,9 +87,11 @@ def validate(root: Path, version: str) -> list[str]:
     ):
         errors.append(f"{example}: foreign linkage or unexpected manifest fields")
     allowed = {library, check, example}
-    for manifest in root.rglob("package.blood"):
-        if ".blood" not in manifest.relative_to(root).parts and manifest not in allowed:
-            errors.append(f"{manifest}: unexpected package manifest")
+    errors.extend(
+        f"{manifest}: unexpected package manifest"
+        for manifest in root.rglob("package.blood")
+        if ".blood" not in manifest.relative_to(root).parts and manifest not in allowed
+    )
     errors.extend(source_errors(root))
     return errors
 
@@ -106,7 +106,9 @@ def page_errors(root: Path, sources: Path, output: str | None = None) -> list[st
         for name in ("package.blood", "main.blood")
     ]
     if blocks != expected:
-        errors.append("Blood page: example code or manifest differs from blood/example/")
+        errors.append(
+            "Blood page: example code or manifest differs from blood/example/"
+        )
     outputs = re.findall(r"^```text\n(.*?)^```$", page, re.MULTILINE | re.DOTALL)
     if len(outputs) != 1 or (output is not None and outputs != [output]):
         errors.append("Blood page: example output differs from the page")
@@ -114,21 +116,31 @@ def page_errors(root: Path, sources: Path, output: str | None = None) -> list[st
     native_names = set()
     for path in sources.rglob("*.rs"):
         rust_names.update(
-            re.findall(r"^pub\s+(?:const\s+|async\s+)?fn\s+(\w+)", code(path.read_text()), re.MULTILINE)
+            re.findall(
+                r"^pub\s+(?:const\s+|async\s+)?fn\s+(\w+)",
+                code(path.read_text()),
+                re.MULTILINE,
+            )
         )
     for path in (root / "linalg_small").rglob("*.blood"):
         source = path.read_text()
         native_names.update(re.findall(r"^pub fn (\w+)\(", code(source), re.MULTILINE))
-        for name, reason in re.findall(r"^// Not ported: (\w+): (.+)$", source, re.MULTILINE):
+        for name, reason in re.findall(
+            r"^// Not ported: (\w+): (.+)$", source, re.MULTILINE
+        ):
             if not re.search(rf"`{name}`[^\n]*{re.escape(reason)}", page):
                 errors.append(f"Blood page: missing omission and reason for {name}")
     not_lines = re.findall(r"^Not in this language: (.*)\.$", page, re.MULTILINE)
     omitted = {name for line in not_lines for name in re.findall(r"`(\w+)`", line)}
-    for name in sorted(rust_names - native_names - omitted):
-        errors.append(f"Blood page: public Rust function {name} has no Blood twin or omission")
-    for suffix in ("_ratio", "_i64", "_u", "_propagate"):
-        if suffix not in omitted:
-            errors.append(f"Blood page: missing shared-number omission {suffix}")
+    errors.extend(
+        f"Blood page: public Rust function {name} has no Blood twin or omission"
+        for name in sorted(rust_names - native_names - omitted)
+    )
+    errors.extend(
+        f"Blood page: missing shared-number omission {suffix}"
+        for suffix in ("_ratio", "_i64", "_u", "_propagate")
+        if suffix not in omitted
+    )
     return errors
 
 
@@ -354,9 +366,14 @@ def page_self_test(root: Path) -> None:
             page.write_text(original.replace(before, after, 1))
             assert any("code or manifest" in e for e in page_errors(copy, sources))
         page.write_text(original)
-        output = re.search(r"^```text\n(.*?)^```$", original, re.MULTILINE | re.DOTALL)[1]
+        output = re.search(r"^```text\n(.*?)^```$", original, re.MULTILINE | re.DOTALL)[
+            1
+        ]
         assert not page_errors(copy, sources, output)
-        assert any("output differs" in e for e in page_errors(copy, sources, output + "extra\n"))
+        assert any(
+            "output differs" in e
+            for e in page_errors(copy, sources, output + "extra\n")
+        )
         page.write_text(original.replace("determinant: -14", "determinant: 0", 1))
         assert any("output differs" in e for e in page_errors(copy, sources, output))
         page.write_text(original)
@@ -364,12 +381,24 @@ def page_self_test(root: Path) -> None:
         fake_sources.mkdir()
         (fake_sources / "new.rs").write_text("pub fn unlisted_function() {}\n")
         assert any("unlisted_function" in e for e in page_errors(copy, fake_sources))
-        page.write_text(original.replace("Not in this language: ", "Not in this language: `unlisted_function`, ", 1))
+        page.write_text(
+            original.replace(
+                "Not in this language: ",
+                "Not in this language: `unlisted_function`, ",
+                1,
+            )
+        )
         assert not page_errors(copy, fake_sources)
         path = copy / "linalg_small/determinant.blood"
-        path.write_text("// Not ported: unlisted_function: compiler limitation\n" + path.read_text())
+        path.write_text(
+            "// Not ported: unlisted_function: compiler limitation\n" + path.read_text()
+        )
         assert any("omission and reason" in e for e in page_errors(copy, fake_sources))
-        page.write_text(page.read_text().replace("`unlisted_function`,", "`unlisted_function` (compiler limitation),", 1))
+        page.write_text(
+            page.read_text().replace(
+                "`unlisted_function`,", "`unlisted_function` (compiler limitation),", 1
+            )
+        )
         assert not page_errors(copy, fake_sources)
     print("Blood page code, output and public-name self-test: ok")
 

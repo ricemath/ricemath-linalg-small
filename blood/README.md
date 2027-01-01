@@ -52,7 +52,10 @@ pub fn main() -> u8 {
             .Ok(value) => "symmetric: ${value}",
             .Err(error) => "error: ${error}",
         }
-        std.sys.Stdio.write_out("determinant: ${det}\nsolution (denominator;numerators): ${solution}\nrank: ${rank}\n${message}\n") catch { _ => { return 1 } }
+        std.sys.Stdio.write_out("determinant: ${det}\nsolution (denominator;numerators): ${solution}\nrank: ${rank}\n${message}\n") catch { error => {
+            std.sys.Stdio.eprintln("example: ${error}")
+            return 1
+        } }
         0
     }
 }
@@ -111,7 +114,7 @@ All names are in `ricemath_linalg_small`. In the descriptions below, `Word` and 
 - `n`: the number of rows and columns, a `u64`. `n = 0` is allowed.
 - `work`: a buffer of at least `n * n` `Word` items. Its content after the call has no meaning.
 
-**Result:** The determinant, as an `Word`. The determinant of the 0 by 0 matrix is 1.
+**Result:** The determinant, as a `Word`. The determinant of the 0 by 0 matrix is 1.
 
 **It fails when:** `a` does not have `n * n` items, or `work` has fewer than `n * n` items (`Length`). A product of two minors does not fit in `Word` (`Overflow`).
 
@@ -144,7 +147,7 @@ All names are in `ricemath_linalg_small`. In the descriptions below, `Word` and 
 - `work`: a buffer of at least `n * (n + 1)` `Word` items. Its content after the call has no meaning.
 - `out`: a buffer of at least `n` `Word` items. The numerators of `x` go to `out[..n]`.
 
-**Result:** The common denominator, an `Word` above 0. The numerators and the denominator have no common factor, so `x[i] = out[i] / denominator`. For `n = 0` the result is 1. When the function returns an error, `out` is unchanged.
+**Result:** The common denominator, a `Word` above 0. The numerators and the denominator have no common factor, so `x[i] = out[i] / denominator`. For `n = 0` the result is 1. When the function returns an error, `out` is unchanged.
 
 **It fails when:** `a` does not have `n * n` items, `b` does not have `n` items, `work` has fewer than `n * (n + 1)` items or `out` has fewer than `n` items (`Length`). The determinant of `a` is 0 (`Singular`). An exact inner value does not fit in `Word` (`Overflow`).
 

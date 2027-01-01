@@ -10,7 +10,10 @@ pub fn main() -> u8 {
             .Ok(value) => "symmetric: ${value}",
             .Err(error) => "error: ${error}",
         }
-        std.sys.Stdio.write_out("determinant: ${det}\nsolution (denominator;numerators): ${solution}\nrank: ${rank}\n${message}\n") catch { _ => { return 1 } }
+        std.sys.Stdio.write_out("determinant: ${det}\nsolution (denominator;numerators): ${solution}\nrank: ${rank}\n${message}\n") catch { error => {
+            std.sys.Stdio.eprintln("example: ${error}")
+            return 1
+        } }
         0
     }
 }
