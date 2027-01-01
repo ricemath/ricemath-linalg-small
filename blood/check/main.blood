@@ -1,0 +1,6 @@
+namespace check
+
+// Replay is added by the next task. This entry reports no comparison success.
+pub fn main() -> i32 {
+    1
+}
