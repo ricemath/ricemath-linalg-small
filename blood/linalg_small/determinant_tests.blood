@@ -1,8 +1,7 @@
 namespace ricemath_linalg_small
 
 priv fn det_result(a: [i64], n: u64, mut work: [Word]) -> Result<Word, Error> {
-    let value = determinant(a, n, mut work) catch { Error { .. } => return .Err(error) }
-    .Ok(value)
+    try determinant(a, n, mut work)
 }
 
 test "determinant normal empty singular and pivot swap" {

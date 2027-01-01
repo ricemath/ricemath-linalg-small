@@ -1,0 +1,25 @@
+namespace ricemath_linalg_small
+
+priv fn poly_result(a: [i64], n: u64, mut work: [Word], mut out: [Word]) -> Result<(), Error> {
+    try characteristic_polynomial(a, n, mut work, mut out)
+}
+
+test "polynomial normal and empty" {
+    let work = [word_zero(); 8]
+    let out = [word_zero(); 3]
+    assert(poly_result([3, 8, 4, 6], 2, mut work, mut out) == .Ok(()))
+    assert(out == [word_one(), signed_from(-9), signed_from(-14)])
+    assert(poly_result([], 0, mut work, mut out) == .Ok(()))
+    assert(out[0] == word_one())
+}
+
+test "polynomial ordered length and dimension errors" {
+    let work = [word_zero(); 8]
+    let out = [word_zero(); 3]
+    let empty: [Word; 0] = []
+    assert(poly_result([], 2, mut empty, mut out) == .Err(Error.Length { name: "a", expected: 4, found: 0 }))
+    assert(poly_result([1, 2, 3, 4], 2, mut empty, mut out) == .Err(Error.Length { name: "work", expected: 8, found: 0 }))
+    assert(poly_result([1, 2, 3, 4], 2, mut work, mut empty) == .Err(Error.Length { name: "out", expected: 3, found: 0 }))
+    assert(poly_result([], 0, mut work, mut empty) == .Err(Error.Length { name: "out", expected: 1, found: 0 }))
+    assert(poly_result([], 18446744073709551615, mut work, mut out) == .Err(Error.Overflow { function: "characteristic_polynomial" }))
+}

@@ -1,0 +1,32 @@
+namespace ricemath_linalg_small
+
+priv fn solve_result(a: [i64], n: u64, b: [i64], mut work: [Word], mut out: [Word]) -> Result<Word, Error> {
+    try solve(a, n, b, mut work, mut out)
+}
+priv fn adj_result(a: [i64], n: u64, mut work: [Word], mut out: [Word]) -> Result<(), Error> {
+    try adjugate(a, n, mut work, mut out)
+}
+
+test "solve normal reduced negative determinant and empty" {
+    let work = [word_zero(); 6]
+    let out = [signed_from(7); 2]
+    assert(solve_result([3, 8, 4, 6], 2, [-14, 3], mut work, mut out) == .Ok(signed_from(14)))
+    assert(out == [signed_from(108), signed_from(-65)])
+    assert(solve_result([2, 0, 0, 2], 2, [2, 4], mut work, mut out) == .Ok(word_one()))
+    assert(out == [word_one(), signed_from(2)])
+    assert(solve_result([], 0, [], mut work, mut out) == .Ok(word_one()))
+    assert(solve_result([1, 2, 2, 4], 2, [1, 1], mut work, mut out) == .Err(Error.Singular))
+    assert(out == [word_one(), signed_from(2)])
+}
+
+test "adjugate normal singular singleton and empty" {
+    let work = [word_zero(); 4]
+    let out = [word_zero(); 4]
+    assert(adj_result([3, 8, 4, 6], 2, mut work, mut out) == .Ok(()))
+    assert(out == [signed_from(6), signed_from(-8), signed_from(-4), signed_from(3)])
+    assert(adj_result([1, 2, 2, 4], 2, mut work, mut out) == .Ok(()))
+    assert(out == [signed_from(4), signed_from(-2), signed_from(-2), word_one()])
+    assert(adj_result([0], 1, mut work, mut out) == .Ok(()))
+    assert(out[0] == word_one())
+    assert(adj_result([], 0, mut work, mut out) == .Ok(()))
+}
