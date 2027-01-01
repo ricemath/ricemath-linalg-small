@@ -331,3 +331,96 @@ Its wall median is 306.25 ms, so the unchanged profile range is
 273.20–306.25 ms, a 12.1 percent difference. This overlaps the final range
 290.80–317.38 ms. The second unchanged run confirms the allocation reduction
 while reinforcing that no wall-time verdict is supported.
+
+## Final comparison: unchanged library against retained changes
+
+Measured on 2027-01-01 on one computer: `blood 0.0.25 (store vintage #e480e909)`,
+Ubuntu 26.04.1 LTS, x86_64, default CPU target, `-O3`. Host names are omitted.
+The unchanged library is the tree before the allocation changes, rebuilt in a
+separate work copy. The retained library is the current tree. Both copies use
+the same `blood/bench` package and the same fixed inputs from
+`examples/blood_table.rs`. Each run used ten samples, 50 ms warmup and 50 ms
+minimum time, with `BLOOD_TOOLCHAIN_AUTO=0 BLOOD_OFFLINE=1`, `ulimit -v 8388608`
+and `nice -n 10`. Runs alternated between the two copies: three unchanged runs
+and two retained runs. Run the same commands in each copy:
+
+```sh
+nice -n 10 blood bench bench --samples 10 --warmup-ms 50 --min-ms 50 --save before
+nice -n 10 blood bench bench --samples 10 --warmup-ms 50 --min-ms 50 --save after
+```
+
+The saved `.blood/bench/*.jsonl` files stay out of git.
+`blood bench --compare before` still exits 1 with `CHECKSUM_MISMATCH` for
+benchmarks whose checksum depends on the adaptive iteration count. This is the
+tool fault in `COMPILER-BUGS.md`, section “Benchmark comparison checks an
+iteration-dependent total”. No new section was needed. Medians below come from
+the printed tables instead. Times are ns per iteration. “Change of medians” is
+the mean of the retained runs against the middle unchanged run.
+A range is written when two runs of the same code differ by more than 10 percent.
+
+| Computation | Before runs 1/2/3 | After runs 1/2 | Before range | After range | Change of medians |
+|---|---|---|---|---|---|
+| adjugate | 1124.4 / 997.6 / 2720.7 | 1168.2 / 992.1 | 997.6–2720.7 | 992.1–1168.2 | -4% |
+| characteristic_polynomial | 2170.3 / 2519.2 / 2402.2 | 2837.5 / 2543.2 | 2170.3–2519.2 | 2543.2–2837.5 | +12% |
+| column_space | 24757 / 31521 / 39314 | 47676 / 23755 | 24757–39314 | 23755–47676 | +13% |
+| determinant | 917.8 / 1925.3 / 1146.3 | 1633.6 / 2978.7 | 917.8–1925.3 | 1633.6–2978.7 | +101% |
+| identity | 6902.7 / 5594.9 / 3337.0 | 4227.3 / 3949.8 | 3337.0–6902.7 | within 10% | -27% |
+| inverse | 67650 / 77385 / 153136 | 105274 / 76775 | 67650–153136 | 76775–105274 | +18% |
+| inverse_with_determinant | 71103 / 78485 / 62704 | 144678 / 72544 | 62704–78485 | 72544–144678 | +53% |
+| is_positive_definite_exact | 28551 / 42462 / 35291 | 31123 / 50112 | 28551–42462 | 31123–50112 | +15% |
+| is_symmetric | 3370.1 / 5362.5 / 3868.8 | 5856.1 / 2998.5 | 3370.1–5362.5 | 2998.5–5856.1 | +14% |
+| least_squares_exact | 24459 / 26688 / 31326 | 21853 / 23900 | 24459–31326 | within 10% | -14% |
+| matrix_power | 86875 / 86820 / 81595 | 77296 / 72687 | within 10% | within 10% | -14% |
+| multiply | 5160.8 / 5307.8 / 5205.5 | 6178.3 / 5031.1 | within 10% | 5031.1–6178.3 | +8% |
+| nullspace | 39290 / 27053 / 34909 | 42571 / 41959 | 27053–39290 | within 10% | +21% |
+| nullspace_integer | 23912 / 24412 / 31223 | 26404 / 21459 | 23912–31223 | 21459–26404 | -2% |
+| projection_matrix | 139952 / 140899 / 104396 | 80085 / 79320 | 104396–140899 | within 10% | -43% |
+| rank | 688.3 / 824.5 / 1243.4 | 1476.5 / 670.5 | 688.3–1243.4 | 670.5–1476.5 | +30% |
+| rank_nullity | 6218.4 / 7455.8 / 11409 | 11441 / 7259.2 | 6218.4–11409 | 7259.2–11441 | +25% |
+| replay_echelon | 13631 / 12068 / 12038 | 15287 / 13279 | 12038–13631 | 13279–15287 | +18% |
+| replay_errors | 957.2 / 842.4 / 1101.9 | 1138.6 / 979.7 | 842.4–1101.9 | 979.7–1138.6 | +11% |
+| replay_inverse | 76730 / 72233 / 77179 | 76491 / 129393 | within 10% | 76491–129393 | +34% |
+| replay_spaces | 26753 / 38294 / 26900 | 48604 / 36714 | 26753–38294 | 36714–48604 | +59% |
+| replay_spaces_rest | 54879 / 54462 / 42010 | 86443 / 41406 | 42010–54879 | 41406–86443 | +17% |
+| replay_value | 2006.7 / 1445.3 / 1372.5 | 986.1 / 870.7 | 1372.5–2006.7 | 870.7–986.1 | -36% |
+| residual_exact | 173215 / 128595 / 123022 | 94344 / 83878 | 123022–173215 | 83878–94344 | -31% |
+| row_space | 28524 / 27695 / 46871 | 37350 / 37092 | 27695–46871 | within 10% | +30% |
+| rref | 19984 / 30170 / 18068 | 15895 / 25867 | 18068–30170 | 15895–25867 | +4% |
+| solve | 6684.4 / 9018.6 / 6891.9 | 6695.3 / 8370.8 | 6684.4–9018.6 | 6695.3–8370.8 | +9% |
+| solve_general | 47518 / 47704 / 63588 | 82907 / 84227 | 47518–63588 | within 10% | +75% |
+| trace | 4147.1 / 3579.7 / 6744.8 | 6115.6 / 3604.4 | 3579.7–6744.8 | 3604.4–6115.6 | +17% |
+| transpose | 3795.0 / 3787.5 / 4408.8 | 4116.8 / 3789.5 | 3787.5–4408.8 | within 10% | +4% |
+
+Most rows vary by more than 10 percent between runs of the same code. The
+computer was shared, so these rows do not show a speed change. Only these
+functions have retained ranges that do not overlap the unchanged ranges:
+
+- projection_matrix: 80085 and 79320 against 104396–140899 (about 43 percent faster).
+- residual_exact: 94344 and 83878 against 123022–173215 (about 31 percent faster).
+- replay_value: 986.1 and 870.7 against 1372.5–2006.7 (about 36 percent faster).
+
+These three call decimal formatting most often, which agrees with the
+allocation reduction (whole-replay allocations 22.2K to 11.5K, bytes 3.6 to 2.1 MiB).
+Each change and its gain:
+
+| Change | Gain |
+|---|---|
+| Inline text for at most 23 bytes, owned bytes for longer decimal output | Allocations fall; the three rows above are faster |
+| Borrowed replay fields appended directly; error rows moved, not cloned | 1127 key vectors and 689 cloned strings removed; allocation gain only |
+
+Tried changes that gave no gain: fixed 39-byte digit array with string appends
+(13.0K allocations, long outputs break the one-allocation test); capacity-40
+bytes for every nonzero output (20.0K allocations, worse); `text.join` over a
+field slice (refused by the type check). No timing-only change was made: no
+other function showed a gain above the noise of the tool.
+
+Slower after a change: solve_general measured 82907 and 84227 against 47518–63588
+before, about 75 percent slower, and its ranges do not overlap. The two retained runs
+agree, but the three unchanged runs and the earlier pair in this report (36963–37356
+retained) disagree with this, so a load change on the shared computer is the likely cause.
+The changed code is decimal formatting, not the solve arithmetic. No slowdown is
+accepted for clearer code. Other rows overlap or show one outlier run. The benchmark set covers all 24 public
+computations and six helpers (30, below the limit of 40); no benchmark was
+omitted and no module was left unchanged because of a cumulative limit.
+Line samples were not available (`perf_event_paranoid` is 4); this report uses
+`blood bench` runs, `blood profile --alloc` and code reading.
