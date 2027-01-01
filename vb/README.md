@@ -97,10 +97,10 @@ There is no float form and no callback in the header.
 | Visual Basic function | C function | Inputs | Result |
 |---|---|---|---|
 | `Determinant(a, n)` | `rm_linalgsmall_determinant` | Square `a`, dimension `n` | One number that tells how a matrix scales area or volume, and if it has an inverse. Returns `Int128`. The empty determinant is 1. |
-| `Solve(a, n, b)` | `rm_linalgsmall_solve` | Square `a`, dimension `n`, right side `b` of length `n` | The answer of `A x = b` as a `Solution`. `Numerators` has `n` integers. `Denominator` is their positive common denominator. Their common <<cut 15 chars by kit>>
-| `Adjugate(a, n)` | `rm_linalgsmall_adjugate` | Square `a`, dimension `n`; singular matrices are valid | A matrix built from cofactors, with A times its adjugate equal to the determinant times the identity matrix. Returns `Int128[]` in row <<cut 9 chars by kit>>
+| `Solve(a, n, b)` | `rm_linalgsmall_solve` | Square `a`, dimension `n`, right side `b` of length `n` | The answer of `A x = b` as a `Solution`. `Numerators` has `n` integers. `Denominator` is their positive common denominator. Their common factor is 1. |
+| `Adjugate(a, n)` | `rm_linalgsmall_adjugate` | Square `a`, dimension `n`; singular matrices are valid | A matrix built from cofactors, with A times its adjugate equal to the determinant times the identity matrix. Returns `Int128[]` in row order. |
 | `Rank(a, rows, columns)` | `rm_linalgsmall_rank` | Rectangular `a` and its dimensions | How many rows of a matrix are independent of each other. Returns a `long`. An empty matrix has rank 0. |
-| `Rref(a, rows, columns)` | `rm_linalgsmall_rref` | Rectangular `a` and its dimensions | The staircase form with exact fractions as a `RowReduction`. `Values` has reduced `Rational` entries in row order. `Rank` is the rank. An empty matrix <<cut 30 chars by kit>>
+| `Rref(a, rows, columns)` | `rm_linalgsmall_rref` | Rectangular `a` and its dimensions | The staircase form with exact fractions as a `RowReduction`. `Values` has reduced `Rational` entries in row order. `Rank` is the rank. An empty matrix gives no values and rank 0. |
 | `CharacteristicPolynomial(a, n)` | `rm_linalgsmall_characteristic_polynomial` | Square `a`, dimension `n` | Coefficients of det(x I - A), highest power first, as `Int128[]` of length `n + 1`. The empty matrix gives [1]. |
 
 | Visual Basic function | C export | Result |
@@ -272,15 +272,6 @@ There is no float form and no callback in the header.
 ## Release notes
 
 Version 0.1.0. This page describes the Visual Basic layer and its functions.
-
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-APAC <<cut 20 chars by kit>>
-
-<!-- user-page -->
-
-KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed 1298 bytes)
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

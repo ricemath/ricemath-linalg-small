@@ -2,7 +2,7 @@
 
 **Languages:** [Blood](https://github.com/ricemath/ricemath-linalg-small/blob/main/blood/README.md) | [Rust](https://github.com/ricemath/ricemath-linalg-small/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-linalg-small/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-linalg-small/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-linalg-small/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-linalg-small/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-linalg-small/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-linalg-small/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-linalg-small/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-linalg-small/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-linalg-small/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-linalg-small/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-linalg-small/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-linalg-small/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-linalg-small/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-linalg-small/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-linalg-small/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-linalg-small/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-linalg-small/blob/main/vb/README.md)
 
-The Perl module `Math::RiceMath::LinalgSmall` does exact arithmetic on small tables of whole numbers, called matrices. It gives exact answers: it never rounds. It calls the C library of this repository. See the [functions page](pages/functi <<cut 41 chars by kit>>
+The Perl module `Math::RiceMath::LinalgSmall` does exact arithmetic on small tables of whole numbers, called matrices. It gives exact answers: it never rounds. It calls the C library of this repository. See the [functions page](pages/functions.md) for each function in plain words.
 
 You can find the determinant of a square matrix, solve a system of linear equations, find the adjugate, count the rank, reduce a matrix to its row echelon form, and get the characteristic polynomial.
 
@@ -16,7 +16,7 @@ If the registry does not have this version, build it from the source:
 2. Build the C library: `cargo build --release -p ricemath-linalg-small-capi`.
 3. Put `perl/lib` in the Perl search path: `perl -Iperl/lib script.pl`.
 
-The module finds the library `target/release/libricemath_linalg_small_capi.so`. To use another file, set the variable `RICEMATH_LINALG_SMALL_LIB` to its path. If the module cannot find the file, it throws `Math::RiceMath::LinalgSmall::Error <<cut 19 chars by kit>>
+The module finds the library `target/release/libricemath_linalg_small_capi.so`. To use another file, set the variable `RICEMATH_LINALG_SMALL_LIB` to its path. If the module cannot find the file, it throws `Math::RiceMath::LinalgSmall::Error::LibraryNotFound`.
 
 ## Quick start
 
@@ -325,12 +325,516 @@ Output: `4`.
 | `$n` | integer | none | Number of rows and columns. | At least 0. |
 | `$power` | integer | none | The power. | A whole number. A negative power uses the inverse. |
 
-**Result:** an array ref of fractions (hash refs with `numer
-KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed 19301 bytes)
+**Result:** an array ref of fractions (hash refs with `numerator` and `denominator`) of the matrix to the power, in row order.
+
+**Errors:** `Length` for a wrong size. `InvalidInput` for a negative power of a singular matrix. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```perl
+use Math::RiceMath::LinalgSmall qw(matrix_power);
+print matrix_power( [ 1, 1, 0, 1 ], 2, 2 )->[1]{numerator}{low}, "\n";
+```
+
+Output: `2`.
+
+### `trace`
+
+**In plain words:** The sum of the diagonal.
+
+**Call:** `trace( $a, $n )`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `$a` | array ref of integers | none | The matrix in row order. | Length `n * n`. Each entry fits in 64 bits. |
+| `$n` | integer | none | Number of rows and columns. | At least 0. |
+
+**Result:** The sum of the diagonal, as an integer hash ref (`low`, `high`).
+
+**Errors:** `Length` when the matrix is not square. `Overflow` when the sum is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```perl
+use Math::RiceMath::LinalgSmall qw(trace);
+print trace( [ 1, 2, 3, 4 ], 2 )->{low}, "\n";
+```
+
+Output: `5`.
+
+### `transpose`
+
+**In plain words:** The transpose.
+
+**Call:** `transpose( $a, $rows, $columns )`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `$a` | array ref of integers | none | The matrix in row order. | Length `rows * columns`. Each entry fits in 64 bits. |
+| `$rows` | integer | none | Number of rows. | At least 0. |
+| `$columns` | integer | none | Number of columns. | At least 0. |
+
+**Result:** an array ref of integer hash refs (`low`, `high`) of the transpose, with `columns` rows, in row order.
+
+**Errors:** `Length` when the array length is not `rows * columns`. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```perl
+use Math::RiceMath::LinalgSmall qw(transpose);
+print transpose( [ 1, 2, 3, 4, 5, 6 ], 2, 3 )->[1]{low}, "\n";
+```
+
+Output: `4`.
+
+### `multiply`
+
+**In plain words:** The product of an `r` by `k` and a `k` by `c` matrix, in `i128`.
+
+**Call:** `multiply( $a, $rows, $k, $b, $columns )`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `$a` | array ref of integers | none | The matrix in row order. | Length `rows * columns`. Each entry fits in 64 bits. |
+| `$rows` | integer | none | Number of rows. | At least 0. |
+| `$k` | integer | none | Columns of `a` and rows of `b`. | At least 0. |
+| `$b` | array ref of integers | none | The right matrix in row order. | Length `k * columns`. Each entry fits in 64 bits. |
+| `$columns` | integer | none | Number of columns of `b`. | At least 0. |
+
+**Result:** an array ref of integer hash refs (`low`, `high`) of the product, `rows` by `columns`, in row order. Here `a` has `k` columns.
+
+**Errors:** `Length` when a size is wrong. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```perl
+use Math::RiceMath::LinalgSmall qw(multiply);
+print multiply( [ 1, 2 ], 1, 2, [ 3, 4 ], 1 )->[0]{low}, "\n";
+```
+
+Output: `11`.
+
+### `identity`
+
+**In plain words:** The identity matrix.
+
+**Call:** `identity( $n )`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `$n` | integer | none | Size of the identity matrix. | At least 0. |
+
+**Result:** an array ref of integer hash refs (`low`, `high`) of the identity matrix in row order.
+
+**Errors:** `InvalidInput` when `n` is negative. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```perl
+use Math::RiceMath::LinalgSmall qw(identity);
+print identity(2)->[0]{low}, "\n";
+```
+
+Output: `1`.
+
+### `is_symmetric`
+
+**In plain words:** Whether a square matrix equals its transpose.
+
+**Call:** `is_symmetric( $a, $n )`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `$a` | array ref of integers | none | The matrix in row order. | Length `n * n`. Each entry fits in 64 bits. |
+| `$n` | integer | none | Number of rows and columns. | At least 0. |
+
+**Result:** 1 or 0: true when the matrix equals its transpose.
+
+**Errors:** `Length` when the matrix is not square. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```perl
+use Math::RiceMath::LinalgSmall qw(is_symmetric);
+print is_symmetric( [ 1, 2, 2, 1 ], 2 ), "\n";
+```
+
+Output: `1`.
+
+### `is_positive_definite_exact`
+
+**In plain words:** Whether a matrix is symmetric positive definite, with no tolerance.
+
+**Call:** `is_positive_definite_exact( $a, $n )`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `$a` | array ref of integers | none | The matrix in row order. | Length `n * n`. Each entry fits in 64 bits. |
+| `$n` | integer | none | Number of rows and columns. | At least 0. |
+
+**Result:** 1 or 0: true when the matrix is symmetric and positive definite.
+
+**Errors:** `Length` when the matrix is not square. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```perl
+use Math::RiceMath::LinalgSmall qw(is_positive_definite_exact);
+print is_positive_definite_exact( [ 2, 0, 0, 2 ], 2 ), "\n";
+```
+
+Output: `1`.
+
+### `nullspace`
+
+**In plain words:** A basis of the null space, as fractions. Gives the nullity.
+
+**Call:** `nullspace( $a, $rows, $columns )`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `$a` | array ref of integers | none | The matrix in row order. | Length `rows * columns`. Each entry fits in 64 bits. |
+| `$rows` | integer | none | Number of rows. | At least 0. |
+| `$columns` | integer | none | Number of columns. | At least 0. |
+
+**Result:** A basis of the null space as an array ref of fractions (hash refs with `numerator` and `denominator`), one vector of `columns` entries after another, and the nullity.
+
+**Errors:** `Length` for a wrong size. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```perl
+use Math::RiceMath::LinalgSmall qw(nullspace);
+print nullspace( [ 1, 1 ], 1, 2 )->{nullity}, "\n";
+```
+
+Output: `1`.
+
+### `nullspace_integer`
+
+**In plain words:** The null space basis with whole numbers.
+
+**Call:** `nullspace_integer( $a, $rows, $columns )`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `$a` | array ref of integers | none | The matrix in row order. | Length `rows * columns`. Each entry fits in 64 bits. |
+| `$rows` | integer | none | Number of rows. | At least 0. |
+| `$columns` | integer | none | Number of columns. | At least 0. |
+
+**Result:** A null space basis of whole numbers with no common factor in a vector, and the nullity.
+
+**Errors:** `Length` for a wrong size. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```perl
+use Math::RiceMath::LinalgSmall qw(nullspace_integer);
+print nullspace_integer( [ 1, 1 ], 1, 2 )->{out}[0]{high}, "\n";
+```
+
+Output: `-1`.
+
+### `column_space`
+
+**In plain words:** A basis of the column space: the pivot columns of `a`. Gives the rank.
+
+**Call:** `column_space( $a, $rows, $columns )`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `$a` | array ref of integers | none | The matrix in row order. | Length `rows * columns`. Each entry fits in 64 bits. |
+| `$rows` | integer | none | Number of rows. | At least 0. |
+| `$columns` | integer | none | Number of columns. | At least 0. |
+
+**Result:** The pivot columns as whole numbers, and the rank.
+
+**Errors:** `Length` for a wrong size. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```perl
+use Math::RiceMath::LinalgSmall qw(column_space);
+print column_space( [ 1, 2, 2, 4 ], 2, 2 )->{rank}, "\n";
+```
+
+Output: `1`.
+
+### `row_space`
+
+**In plain words:** A basis of the row space: the non-zero rows of the reduced form. Gives the rank.
+
+**Call:** `row_space( $a, $rows, $columns )`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `$a` | array ref of integers | none | The matrix in row order. | Length `rows * columns`. Each entry fits in 64 bits. |
+| `$rows` | integer | none | Number of rows. | At least 0. |
+| `$columns` | integer | none | Number of columns. | At least 0. |
+
+**Result:** The nonzero rows of the reduced row echelon form as an array ref of fractions (hash refs with `numerator` and `denominator`), and the rank.
+
+**Errors:** `Length` for a wrong size. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```perl
+use Math::RiceMath::LinalgSmall qw(row_space);
+print row_space( [ 1, 2, 2, 4 ], 2, 2 )->{rank}, "\n";
+```
+
+Output: `1`.
+
+### `rank_nullity`
+
+**In plain words:** The rank and the nullity.
+
+**Call:** `rank_nullity( $a, $rows, $columns )`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `$a` | array ref of integers | none | The matrix in row order. | Length `rows * columns`. Each entry fits in 64 bits. |
+| `$rows` | integer | none | Number of rows. | At least 0. |
+| `$columns` | integer | none | Number of columns. | At least 0. |
+
+**Result:** The rank and the nullity.
+
+**Errors:** `Length` for a wrong size. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```perl
+use Math::RiceMath::LinalgSmall qw(rank_nullity);
+print rank_nullity( [ 1, 2, 2, 4 ], 2, 2 )->{nullity}, "\n";
+```
+
+Output: `1`.
+
+### `solve_general`
+
+**In plain words:** The general solution of `A x = b`: a particular solution (free unknowns 0) and a null space basis, or `Inconsistent`.
+
+**Call:** `solve_general( $a, $rows, $columns, $b )`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `$a` | array ref of integers | none | The matrix in row order. | Length `rows * columns`. Each entry fits in 64 bits. |
+| `$rows` | integer | none | Number of rows. | At least 0. |
+| `$columns` | integer | none | Number of columns. | At least 0. |
+| `$b` | array ref of integers | none | The right side. | Length `rows`. Each entry fits in 64 bits. |
+
+**Result:** One particular solution and a null space basis as an array ref of fractions (hash refs with `numerator` and `denominator`). There is no result (empty, NULL or undef) when the system has no solution.
+
+**Errors:** `Length` for a wrong size. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```perl
+use Math::RiceMath::LinalgSmall qw(solve_general);
+print solve_general( [2], 1, 1, [3] )->{particular}[0]{numerator}{low}, "\n";
+```
+
+Output: `3`.
+
+### `least_squares_exact`
+
+**In plain words:** The exact least-squares solution from the normal equations `A'A x = A'b`.
+
+**Call:** `least_squares_exact( $a, $rows, $columns, $b )`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `$a` | array ref of integers | none | The matrix in row order. | Length `rows * columns`. Each entry fits in 64 bits. |
+| `$rows` | integer | none | Number of rows. | At least 0. |
+| `$columns` | integer | none | Number of columns. | At least 0. |
+| `$b` | array ref of integers | none | The right side. | Length `rows`. Each entry fits in 64 bits. |
+
+**Result:** an array ref of fractions (hash refs with `numerator` and `denominator`) of the exact least-squares solution, one for each column.
+
+**Errors:** `InvalidInput` when the matrix has no full column rank. `Length` for a wrong size. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```perl
+use Math::RiceMath::LinalgSmall qw(least_squares_exact);
+print least_squares_exact( [ 1, 1 ], 2, 1, [ 1, 3 ] )->[0]{numerator}{low}, "\n";
+```
+
+Output: `2`.
+
+### `residual_exact`
+
+**In plain words:** The residual `b - A x` and its squared norm.
+
+**Call:** `residual_exact( $a, $rows, $columns, $b, $x )`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `$a` | array ref of integers | none | The matrix in row order. | Length `rows * columns`. Each entry fits in 64 bits. |
+| `$rows` | integer | none | Number of rows. | At least 0. |
+| `$columns` | integer | none | Number of columns. | At least 0. |
+| `$b` | array ref of integers | none | The right side. | Length `rows`. Each entry fits in 64 bits. |
+| `$x` | array ref of fractions | none | One fraction for each column. | Length `columns`. |
+
+**Result:** The residual `b - A x` as an array ref of fractions (hash refs with `numerator` and `denominator`), and its squared length as one fraction.
+
+**Errors:** `Length` for a wrong size. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```perl
+use Math::RiceMath::LinalgSmall qw(residual_exact);
+print residual_exact( [1], 1, 1, [3], [ { numerator => 2, denominator => 1 } ] )->{squared_norm}{numerator}{low}, "\n";
+```
+
+Output: `1`.
+
+### `projection_matrix`
+
+**In plain words:** The projection matrix `A (A'A)^-1 A'`.
+
+**Call:** `projection_matrix( $a, $rows, $columns )`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `$a` | array ref of integers | none | The matrix in row order. | Length `rows * columns`. Each entry fits in 64 bits. |
+| `$rows` | integer | none | Number of rows. | At least 0. |
+| `$columns` | integer | none | Number of columns. | At least 0. |
+
+**Result:** an array ref of fractions (hash refs with `numerator` and `denominator`) of the projection onto the column space, `rows` by `rows`, in row order.
+
+**Errors:** `InvalidInput` when the matrix has no full column rank. `Length` for a wrong size. `Overflow` when a value is too large. Fix: give a matrix and sizes that fit the function.
+
+**Example:**
+
+```perl
+use Math::RiceMath::LinalgSmall qw(projection_matrix);
+print projection_matrix( [ 1, 0 ], 2, 1 )->[0]{numerator}{low}, "\n";
+```
+
+Output: `1`.
+
+## Errors
+
+A non-zero C status throws an object of a subclass of `Math::RiceMath::LinalgSmall::Error`. Test it with `->isa`.
+
+| Class | Status | Cause |
+|---|---|---|
+| `InvalidInput` | 1 | The input is not valid, for example a matrix with no inverse. |
+| `Length` | 2 | An array has the wrong length. |
+| `Overflow` | 3 | A value needs more than 128 bits. |
+| `NullPointer` | 4 | A pointer was null. |
+| `Internal` | 5 | An internal fault. |
+| `LibraryNotFound` | none | The C library file is missing. |
+
+The object has the methods `status`, `kind`, `kind_name`, `field`, `reason` and `message`. It prints as its message.
+
+## Number types
+
+Entries are signed 64-bit integers. Results are 128-bit integers, as a hash ref with `low` and `high`. Numbers that need more than 128 bits give an `Overflow` error.
+
+## Accuracy
+
+All results are exact. The library never rounds.
 
 ## Release notes
 
-The [change log](https://github.com/ricemath/ricemath-linalg-small/blob/main/CHANGELOG.md) lists what is new in each version.
+Version 0.1.0.
+
+## Help
+
+Read the POD in `perl/lib/Math/RiceMath/LinalgSmall.pm`. See [the C API](c-api.md) for the C library.
+
+## Technical notes
+
+The module binds the C library with `FFI::Platypus`. Each function builds C records for the matrix, the scratch buffer and the output, and reads the C detail on error.
+
+The gate runs these steps for `perl/`: `perl -c` and `podchecker`, `perlcritic` at severity 3, `perltidy` with no change, and `prove` on `perl/t`. A lint exception is written as `## no critic (Policy::Name) -- reason`.
+
+The test `perl/t/20-docs.t` runs the example and compares its output with the block below. The test `perl/t/21-dist.t` runs `perl Makefile.PL`, `make distcheck` and `make dist` in a temporary copy.
+
+The helper `value` in the examples is:
+
+```perl
+sub value {
+    my ($integer) = @_;
+    return $integer->{high} < 0 ? -( ~$integer->{low} + 1 ) : $integer->{low};
+}
+```
+
+### Example
+
+The script `perl/examples/example.pl`:
+
+```perl
+package main;
+
+use strict;
+use warnings;
+use Math::RiceMath::LinalgSmall qw(determinant rank solve characteristic_polynomial);
+
+# Small values only: high is 0 or -1, so a negative value is minus the two-complement of low.
+sub value {
+    my ($integer) = @_;
+    return $integer->{high} < 0 ? -( ~$integer->{low} + 1 ) : $integer->{low};
+}
+
+print 'determinant: ', value( determinant( [ 3, 8, 4, 6 ], 2 ) ), "\n";
+print 'rank: ',        rank( [ 1, 2, 2, 4 ], 2, 2 ),              "\n";
+
+my $solution = solve( [ 3, 8, 4, 6 ], 2, [ -14, 3 ] );
+print 'solve: ', join( ' ', map { value($_) } @{ $solution->{out} } ), ' / ',
+    value( $solution->{denominator} ), "\n";
+
+my $poly = characteristic_polynomial( [ 2, 1, 1, 3 ], 2 );
+print 'polynomial: ', join( ' ', map { value($_) } @{$poly} ), "\n";
+
+my $caught = eval { determinant( [ 1, 2, 3 ], 2 ); 1 } ? undef : $@;
+if ( ref $caught && $caught->isa('Math::RiceMath::LinalgSmall::Error') ) {
+    print 'error: ', $caught->kind_name, "\n";
+}
+
+1;
+```
+
+<!-- expected output of perl/examples/example.pl -->
+```text
+determinant: -14
+rank: 1
+solve: 108 -65 / 14
+polynomial: 1 -5 5
+error: length
+```
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

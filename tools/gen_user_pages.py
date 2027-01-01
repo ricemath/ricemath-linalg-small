@@ -121,7 +121,7 @@ def under_construction() -> str:
 
 def strip_tail(text: str) -> str:
     """Remove the old footer lines at the end of a page."""
-    text = text.replace(FOOTER, "")
+    text = text.replace(FOOTER.removesuffix(f"{MARK}\n"), "")
     lines = text.rstrip("\n").split("\n")
     while lines:
         last = lines[-1].strip()

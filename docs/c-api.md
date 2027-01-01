@@ -190,15 +190,15 @@ Archives:
 | `-x86_64-unknown-linux-gnu-x86-64-v3` or `-x86_64-pc-windows-msvc-x86-64-v3` | x86-64-v3 (AVX2) | Only for a processor with AVX2. |
 | `-x86_64-unknown-linux-gnu-x86-64-v4` or `-x86_64-pc-windows-msvc-x86-64-v4` | x86-64-v4 (AVX-512) | Only for a processor with AVX-512. |
 
-The release has 10 archives: 6 baseline and 4 level archives. A level build turns off fused multiply-add, so the result bits equal the baseline. Before packing, the build replays the fixtures and compares the bits. A build machine without v <<cut 72 chars by kit>>
+The release has 10 archives: 6 baseline and 4 level archives. A level build turns off fused multiply-add, so the result bits equal the baseline. Before packing, the build replays the fixtures and compares the bits. A build machine without v4 builds that archive, does not run it, and says so in the release text.
 
-To see the level of a processor on Linux, run `grep -o -w -e avx2 -e avx512f /proc/cpuinfo | sort -u`. `avx2` (with `bmi2`, `fma` and `movbe`) means v3. `avx512f` (with `avx512bw`, `avx512cd`, `avx512dq` and `avx512vl`) means v4. On Windows <<cut 149 chars by kit>>
+To see the level of a processor on Linux, run `grep -o -w -e avx2 -e avx512f /proc/cpuinfo | sort -u`. `avx2` (with `bmi2`, `fma` and `movbe`) means v3. `avx512f` (with `avx512bw`, `avx512cd`, `avx512dq` and `avx512vl`) means v4. On Windows, use a tool such as CPU-Z and read the instruction list. Use `python3 tools/c_level.py x86-64-v3`: it exits 0 when the processor can run that level.
 
 Only a `v*` or `c-v*` tag publishes. A manual start builds and tests only.
 
 ## Fixture results file
 
-The program `wasm/examples/fixture_results.rs` runs every row of `tests/fixtures/values.tsv` with the Rust core. It prints the results to standard output. Other languages read this text and compare their result bits with it. Run it from the <<cut 17 chars by kit>>
+The program `wasm/examples/fixture_results.rs` runs every row of `tests/fixtures/values.tsv` with the Rust core. It prints the results to standard output. Other languages read this text and compare their result bits with it. Run it from the repository root:
 
 ```text
 cargo run --offline --locked --quiet -p ricemath-linalg-small-wasm --example fixture_results
@@ -215,14 +215,19 @@ The output has one `R` line for each fixture row, then `END <number of R lines>`
 7. The status: the C status number (0 is success).
 8. The detail field: the name of the field `argument` that the C function sets, or `-`.
 
-A list item is one of these: `i` and the decimal digits of an integer; `t` and the UTF-8 bytes of a text as hexadecimal digits; the bits of a floating-point number as 16 (`f64`) or 8 (`f32`) hexadecimal digits. A complex number is two numbe <<cut 84 chars by kit>>
+A list item is one of these: `i` and the decimal digits of an integer; `t` and the UTF-8 bytes of a text as hexadecimal digits; the bits of a floating-point number as 16 (`f64`) or 8 (`f32`) hexadecimal digits. A complex number is two numbers. A slice argument is `n` and its length, then its elements. An empty list is `-`.
 
-The results of `rref` are the rank, then the numerator and the denominator of each entr
-KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed 3093 bytes)
+The results of `rref` are the rank, then the numerator and the denominator of each entry. The results of `solve` are the numerators, then the common denominator. The program ends with a failure status when a result does not agree with the fixture value.
 
 ## Release notes
 
 The [change log](https://github.com/ricemath/ricemath-linalg-small/blob/main/CHANGELOG.md) lists what is new in each version.
+
+## Technical notes
+
+The gate rejects a stale header.
+
+The gate compiles and runs the complete example.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
