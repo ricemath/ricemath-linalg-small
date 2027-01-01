@@ -10,3 +10,109 @@ test "two word carry borrow largest values and division" {
     assert(word_div(max, one) == .Some(max))
     assert(word_div(max, word_zero()) == .None)
 }
+
+test "unsigned multiply and quotient boundaries" {
+    let max = Word { high: 18446744073709551615, low: 18446744073709551615 }
+    let top = Word { high: 18446744073709551615, low: 18446744073709551614 }
+    let p = mul_wide(max, max)
+    assert(p.0 == top && p.1 == word_one())
+    let two = signed_from(2)
+    assert(word_div(max, two) == .Some(Word { high: 9223372036854775807, low: 18446744073709551615 }))
+    assert(word_rem(max, two) == .Some(word_one()))
+    assert(word_div(word_one(), max) == .Some(word_zero()))
+    assert(word_div(max, max) == .Some(word_one()))
+    assert(word_gcd(signed_from(48), signed_from(18)) == signed_from(6))
+    assert(divide(Wide { negative: false, high: word_one(), low: word_zero() }, word_one()) == .None)
+    assert(divide(Wide { negative: false, high: word_one(), low: word_zero() }, two) == .Some(signed_limit()))
+    assert(divide(Wide { negative: false, high: word_zero(), low: max }, word_zero()) == .None)
+}
+
+test "checked signed operations and Bareiss step" {
+    let min = signed_limit()
+    let max = word_sub(min, word_one()).0
+    let one = word_one()
+    let minus_one = signed_from(-1)
+    assert(signed_neg(min) == .None)
+    assert(signed_neg(minus_one) == .Some(one))
+    assert(signed_add(max, one) == .None)
+    assert(signed_add(min, minus_one) == .None)
+    assert(signed_add(min, max) == .Some(minus_one))
+    assert(signed_mul(min, minus_one) == .None)
+    assert(signed_mul(min, one) == .Some(min))
+    assert(signed_mul(max, signed_from(2)) == .None)
+    assert(signed_mul(min, min) == .None)
+    assert(signed_div(min, minus_one) == .None)
+    assert(signed_div(min, word_zero()) == .None)
+    assert(signed_div(signed_from(-7), signed_from(2)) == .Some(signed_from(-3)))
+    assert(step(signed_from(7), signed_from(5), signed_from(3), signed_from(2), one) == .Some(signed_from(29)))
+    assert(step(max, signed_from(2), max, one, one) == .Some(max))
+    assert(step(min, one, word_zero(), one, one) == .Some(min))
+    assert(step(min, minus_one, word_zero(), one, one) == .None)
+    assert(step(one, one, word_zero(), one, word_zero()) == .None)
+    assert(step(one, one, signed_from(3), one, minus_one) == .Some(signed_from(2)))
+    assert(step(word_zero(), one, one, one, one) == .Some(minus_one))
+    assert(step(max, max, min, min, max) == .Some(signed_from(-2)))
+}
+
+test "private Fraction construction and reduction" {
+    let min = signed_limit()
+    let zero = word_zero()
+    let one = word_one()
+    assert(fraction_new(signed_from(6), signed_from(-4)) == .Some(Fraction { num: signed_from(-3), den: signed_from(2) }))
+    assert(fraction_new(one, zero) == .None)
+    assert(fraction_new(zero, zero) == .None)
+    assert(fraction_new(zero, min) == .Some(fraction_int(zero)))
+    assert(fraction_new(one, min) == .None)
+    assert(fraction_new(min, signed_from(-1)) == .None)
+    assert(fraction_new(min, min) == .Some(fraction_int(one)))
+    assert(fraction_new(min, one) == .Some(fraction_int(min)))
+    assert(fraction_new(signed_from(2), min) == .Some(Fraction { num: signed_from(-1), den: Word { high: 4611686018427387904, low: 0 } }))
+}
+
+test "rational step cancels wide products with both signs" {
+    let max = fraction_int(word_sub(signed_limit(), word_one()).0)
+    let min = fraction_int(signed_limit())
+    let two = fraction_int(signed_from(2))
+    let minus_one = fraction_int(signed_from(-1))
+    let one = fraction_int(word_one())
+    let zero = fraction_int(word_zero())
+    assert(fraction_step(max, max, two) == .Some(fraction_int(word_sub(word_zero(), max.num).0)))
+    assert(fraction_step(max, min, minus_one) == .Some(minus_one))
+    assert(fraction_step(min, min, one) == .Some(zero))
+    assert(fraction_step(zero, min, minus_one) == .Some(min))
+    assert(fraction_step(zero, min, one) == .None)
+    assert(fraction_step(min, one, one) == .None)
+}
+
+test "rational step reduces wide denominators" {
+    let max = word_sub(signed_limit(), word_one()).0
+    let before = word_sub(max, word_one()).0
+    let zero = fraction_int(word_zero())
+    let one = fraction_int(word_one())
+    let a = fraction_new(word_one(), max) ?? zero
+    let b = fraction_new(word_one(), before) ?? zero
+    assert(a != zero && b != zero)
+    assert(fraction_step(a, a, one) == .Some(zero))
+    assert(fraction_step(a, a, fraction_int(signed_from(-1))) == fraction_new(signed_from(2), max))
+    assert(fraction_step(a, b, b) == .None)
+    let almost_one = fraction_new(before, max) ?? zero
+    let reciprocal = fraction_new(max, before) ?? zero
+    assert(almost_one != zero && reciprocal != zero)
+    assert(fraction_step(a, almost_one, reciprocal) == fraction_new(word_sub(word_one(), max).0, max))
+}
+
+test "triple limb carries borrows and exact division" {
+    let max = Word { high: 18446744073709551615, low: 18446744073709551615 }
+    let a = Triple { low: max, middle: max, high: word_zero() }
+    let b = triple_new(word_one())
+    let sum = Triple { low: word_zero(), middle: word_zero(), high: word_one() }
+    assert(triple_plus(a, b) == sum)
+    assert(triple_minus(sum, b) == a)
+    assert(triple_half(triple_twice(a)) == a)
+    assert(triple_quotient(triple_new(signed_from(7)), triple_new(signed_from(2))) == .None)
+    assert(triple_quotient(a, triple_new(word_zero())) == .None)
+    assert(triple_quotient(sum, b) == .None)
+    assert(triple_quotient(a, a) == .Some(word_one()))
+    assert(triple_gcd(triple_new(signed_from(48)), triple_new(signed_from(18))) == triple_new(signed_from(6)))
+    assert(triple_gcd(triple_new(word_zero()), a) == a)
+}
