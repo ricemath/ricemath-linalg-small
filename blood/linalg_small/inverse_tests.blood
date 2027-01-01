@@ -1,0 +1,196 @@
+namespace ricemath_linalg_small
+
+test "inverse normal values singular and validation order" {
+    let w = [fraction_zero(); 20]
+    let o = [fraction_zero(); 5]
+    let d = [word_zero(); 4]
+    inverse([2, 1, 5, 3], 2, mut w, mut o)?
+    assert(o[0] == fraction_int(signed_from(3)))
+    assert(o[1] == fraction_int(signed_from(-1)))
+    assert(o[4] == fraction_zero())
+    assert(inverse_with_determinant([2, 1, 5, 3], 2, mut w, mut d, mut o)? == word_one())
+    let empty: Result<(), Error> = try inverse([], 0, mut w, mut o)
+    assert(empty == .Err(Error.InvalidInput { name: "n", reason: "must not be empty" }))
+    let singular: Result<(), Error> = try inverse([1, 2, 2, 4], 2, mut w, mut o)
+    assert(singular == .Err(Error.Singular))
+}
+
+test "inverse powers trace transpose product identity symmetry and definiteness" {
+    let w = [fraction_zero(); 20]
+    let o = [fraction_zero(); 4]
+    matrix_power([1, 1, 1, 0], 2, 10, mut w, mut o)?
+    assert(o[0] == fraction_int(signed_from(89)))
+    matrix_power([1, 2, 3, 4], 2, -1, mut w, mut o)?
+    assert(o[0] == fraction_int(signed_from(-2)))
+    matrix_power([1, 2, 3, 4], 2, 0, mut w, mut o)?
+    assert(o[0] == fraction_one() && o[1] == fraction_zero())
+    let t = [0i64; 6]
+    transpose([1, 2, 3, 4, 5, 6], 2, 3, mut t)?
+    assert(t == [1, 4, 2, 5, 3, 6])
+    let m = [word_zero(); 4]
+    multiply([1, 2, 3, 4], [5, 6, 7, 8], (2, 2, 2), mut m)?
+    assert(m[0] == signed_from(19) && m[3] == signed_from(50))
+    assert(trace([1, 2, 3, 4], 2)? == signed_from(5))
+    assert(trace([], 0)? == word_zero())
+    identity(2, mut t)?
+    assert(t[0] == 1 && t[1] == 0 && t[2] == 0 && t[3] == 1)
+    assert(t[4] == 3 && t[5] == 6)
+    assert(is_symmetric([1, 2, 2, 1], 2)?)
+    assert(!is_symmetric([1, 2, 3, 4], 2)?)
+    assert(is_positive_definite_exact([2, -1, -1, 2], 2, mut w)?)
+    assert(!is_positive_definite_exact([1, 2, 2, 1], 2, mut w)?)
+    assert(!is_positive_definite_exact([1, 2, 3, 4], 2, mut w[0..0])?)
+}
+
+test "inverse validation length errors and determinant check precedence" {
+    let w = [fraction_zero(); 20]
+    let o = [fraction_zero(); 4]
+    let d = [word_zero(); 4]
+    let a = [1i64, 0, 0, 1]
+    let short_a: Result<(), Error> = try inverse([1, 2, 3], 2, mut w, mut o)
+    assert(short_a == .Err(Error.Length { name: "a", expected: 4, found: 3 }))
+    let short_w: Result<(), Error> = try inverse(a, 2, mut w[0..7], mut o)
+    assert(short_w == .Err(Error.Length { name: "work", expected: 8, found: 7 }))
+    let short_o: Result<(), Error> = try inverse(a, 2, mut w, mut o[0..3])
+    assert(short_o == .Err(Error.Length { name: "out", expected: 4, found: 3 }))
+    let short_d: Result<Word, Error> = try inverse_with_determinant(a, 2, mut w, mut d[0..3], mut o)
+    assert(short_d == .Err(Error.Length { name: "work", expected: 4, found: 3 }))
+    assert(o[0] == fraction_one() && o[3] == fraction_one())
+    let first: Result<Word, Error> = try inverse_with_determinant([1, 2, 2, 4], 2, mut w, mut d[0..0], mut o)
+    assert(first == .Err(Error.Singular))
+    let power_a: Result<(), Error> = try matrix_power([1, 2, 3], 2, 2, mut w, mut o)
+    assert(power_a == .Err(Error.Length { name: "a", expected: 4, found: 3 }))
+    let power_w: Result<(), Error> = try matrix_power(a, 2, 1, mut w[0..19], mut o)
+    assert(power_w == .Err(Error.Length { name: "work", expected: 20, found: 19 }))
+    let power_o: Result<(), Error> = try matrix_power(a, 2, 1, mut w, mut o[0..3])
+    assert(power_o == .Err(Error.Length { name: "out", expected: 4, found: 3 }))
+    let power_empty: Result<(), Error> = try matrix_power([], 0, 0, mut w, mut o)
+    assert(power_empty == .Err(Error.InvalidInput { name: "n", reason: "must not be empty" }))
+    let power_singular: Result<(), Error> = try matrix_power([1, 2, 2, 4], 2, -1, mut w, mut o)
+    assert(power_singular == .Err(Error.Singular))
+}
+
+test "inverse helpers every length error and asymmetric early return" {
+    let w = [fraction_zero(); 4]
+    let words = [word_zero(); 4]
+    let ints = [0i64; 4]
+    let a = [1i64, 0, 0, 1]
+    let t: Result<Word, Error> = try trace([1, 2, 3], 2)
+    assert(t == .Err(Error.Length { name: "a", expected: 4, found: 3 }))
+    let s: Result<bool, Error> = try is_symmetric([1, 2, 3], 2)
+    assert(s == .Err(Error.Length { name: "a", expected: 4, found: 3 }))
+    let ta: Result<(), Error> = try transpose([1], 2, 2, mut ints)
+    assert(ta == .Err(Error.Length { name: "a", expected: 4, found: 1 }))
+    let to: Result<(), Error> = try transpose(a, 2, 2, mut ints[0..3])
+    assert(to == .Err(Error.Length { name: "out", expected: 4, found: 3 }))
+    let ma: Result<(), Error> = try multiply([1], a, (2, 2, 2), mut words)
+    assert(ma == .Err(Error.Length { name: "a", expected: 4, found: 1 }))
+    let mb: Result<(), Error> = try multiply(a, [1], (2, 2, 2), mut words)
+    assert(mb == .Err(Error.Length { name: "b", expected: 4, found: 1 }))
+    let mo: Result<(), Error> = try multiply(a, a, (2, 2, 2), mut words[0..3])
+    assert(mo == .Err(Error.Length { name: "out", expected: 4, found: 3 }))
+    let io: Result<(), Error> = try identity(2, mut ints[0..3])
+    assert(io == .Err(Error.Length { name: "out", expected: 4, found: 3 }))
+    let pe: Result<bool, Error> = try is_positive_definite_exact([], 0, mut w)
+    assert(pe == .Err(Error.InvalidInput { name: "n", reason: "must not be empty" }))
+    let pa: Result<bool, Error> = try is_positive_definite_exact([1], 2, mut w)
+    assert(pa == .Err(Error.Length { name: "a", expected: 4, found: 1 }))
+    let pw: Result<bool, Error> = try is_positive_definite_exact(a, 2, mut w[0..3])
+    assert(pw == .Err(Error.Length { name: "work", expected: 4, found: 3 }))
+    assert(!is_positive_definite_exact([1, 2, 3, 4], 2, mut w[0..0])?)
+}
+
+test "inverse shape overflow for every API and empty helper boundaries" {
+    let max: u64 = 18446744073709551615
+    let f: [Fraction; 0] = []
+    let other: [Fraction; 0] = []
+    let w: [Word; 0] = []
+    let i: [i64; 0] = []
+    let a: Result<(), Error> = try inverse([], max, mut f, mut other)
+    assert(a == .Err(Error.Overflow { function: "inverse" }))
+    let b: Result<Word, Error> = try inverse_with_determinant([], max, mut f, mut w, mut other)
+    assert(b == .Err(Error.Overflow { function: "inverse" }))
+    let c: Result<(), Error> = try matrix_power([], max, 0, mut f, mut other)
+    assert(c == .Err(Error.Overflow { function: "inverse" }))
+    let d: Result<Word, Error> = try trace([], max)
+    assert(d == .Err(Error.Overflow { function: "inverse" }))
+    let t: Result<(), Error> = try transpose([], max, 2, mut i)
+    assert(t == .Err(Error.Overflow { function: "inverse" }))
+    let m: Result<(), Error> = try multiply([], [], (max, 2, 2), mut w)
+    assert(m == .Err(Error.Overflow { function: "inverse" }))
+    let second_shape: Result<(), Error> = try multiply([], [], (0, max, 2), mut w)
+    assert(second_shape == .Err(Error.Overflow { function: "inverse" }))
+    let output_shape: Result<(), Error> = try multiply([], [], (max, 0, 2), mut w)
+    assert(output_shape == .Err(Error.Overflow { function: "inverse" }))
+    let id: Result<(), Error> = try identity(max, mut i)
+    assert(id == .Err(Error.Overflow { function: "inverse" }))
+    let s: Result<bool, Error> = try is_symmetric([], max)
+    assert(s == .Err(Error.Overflow { function: "inverse" }))
+    let p: Result<bool, Error> = try is_positive_definite_exact([], max, mut f)
+    assert(p == .Err(Error.Overflow { function: "inverse" }))
+    assert(is_symmetric([], 0)?)
+    identity(0, mut i)?
+    transpose([], max, 0, mut i)?
+    multiply([], [], (0, 3, 0), mut w)?
+    // n*n fits, but the inverse augmentation or power scratch count does not.
+    let big: u64 = 3037000500
+    let augmented: Result<(), Error> = try inverse([], big, mut f, mut other)
+    assert(augmented == .Err(Error.Overflow { function: "inverse" }))
+    let scratch: Result<(), Error> = try matrix_power([], 2000000000, 0, mut f, mut other)
+    assert(scratch == .Err(Error.Overflow { function: "inverse" }))
+}
+
+test "inverse extreme integers power minimum and checked accumulation" {
+    let top: i64 = 9223372036854775807
+    let bottom: i64 = -9223372036854775807 - 1
+    let w = [fraction_zero(); 20]
+    let o = [fraction_zero(); 4]
+    assert(trace([top, 0, 0, top], 2)? == module_value(signed_add(signed_from(top), signed_from(top)), "inverse")?)
+    inverse([bottom], 1, mut w, mut o)?
+    assert(o[0] == Fraction { num: signed_from(-1), den: signed_abs(signed_from(bottom)) })
+    matrix_power([1], 1, bottom, mut w, mut o)?
+    assert(o[0] == fraction_one())
+    let pow: Result<(), Error> = try matrix_power([2, 0, 0, 2], 2, 200, mut w, mut o)
+    assert(pow == .Err(Error.Overflow { function: "rref" }))
+    let min: Result<(), Error> = try matrix_power([2, 1, 5, 3], 2, bottom, mut w, mut o)
+    assert(min == .Err(Error.Overflow { function: "rref" }))
+    let values = [word_zero(); 1]
+    let overflow: Result<(), Error> = try multiply([bottom, bottom, bottom], [bottom, bottom, bottom], (1, 3, 1), mut values)
+    assert(overflow == .Err(Error.Overflow { function: "inverse" }))
+    // Exactly two bottom*bottom products cross the positive signed boundary.
+    let overflow_two: Result<(), Error> = try multiply([bottom, bottom], [bottom, bottom], (1, 2, 1), mut values)
+    assert(overflow_two == .Err(Error.Overflow { function: "inverse" }))
+}
+
+
+test "inverse and definiteness keep rational overflow errors" {
+    let top: i64 = 9223372036854775807
+    let a = [top, 1, 2, 3, 1, top - 1, 5, 7, 2, 3, top - 2, 11, 4, 6, 8, top - 3]
+    let w = [fraction_zero(); 32]
+    let o = [fraction_zero(); 16]
+    let result: Result<(), Error> = try inverse(a, 4, mut w, mut o)
+    assert(result == .Err(Error.Overflow { function: "rref" }))
+    let symmetric = [top, 1, 2, 3, 1, top - 1, 5, 7, 2, 5, top - 2, 11, 3, 7, 11, top - 3]
+    let definite: Result<bool, Error> = try is_positive_definite_exact(symmetric, 4, mut w)
+    assert(definite == .Err(Error.Overflow { function: "rref" }))
+    let ints = [7i64; 6]
+    let words = [signed_from(7); 6]
+    transpose([], 0, 3, mut ints)?
+    for value in ints { assert(value == 7) }
+    multiply([], [], (2, 0, 3), mut words)?
+    for value in words { assert(value == word_zero()) }
+}
+
+
+test "inverse determinant fails after the inverse has been written" {
+    let x: i64 = 1099511627776
+    let a = [x, 0, 0, 0, 0, x, 0, 0, 0, 0, x, 0, 0, 0, 0, x]
+    let w = [fraction_zero(); 32]
+    let d = [word_zero(); 16]
+    let o = [fraction_zero(); 16]
+    let result: Result<Word, Error> = try inverse_with_determinant(a, 4, mut w, mut d, mut o)
+    assert(result == .Err(Error.Overflow { function: "determinant" }))
+    for i in 0..16 {
+        assert(o[i] == if i / 4 == i % 4 { Fraction { num: word_one(), den: signed_from(x) } } else { fraction_zero() })
+    }
+}

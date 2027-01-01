@@ -31,7 +31,12 @@ priv fn compare(table: str) -> u64 fails { std.Malformed, std.Overflow } {
             let n = std.num.parse_u64(fields[1])?
             let w = std.num.parse_u64(fields[4])?
             let o = std.num.parse_u64(fields[5])?
-            let value = if fields[0] == "rank" || fields[0] == "rref" {
+            let inverse_names = ["inverse", "inverse_with_determinant", "matrix_power", "trace", "transpose", "multiply", "identity", "is_symmetric", "is_positive_definite_exact"]
+            let is_inverse = for name in inverse_names { if name == fields[0] { break true } } else { false }
+            let value = if is_inverse {
+                let b = integers(fields[3])?
+                ricemath_linalg_small.replay_inverse(fields[0], n, a, b, w, o)
+            } else if fields[0] == "rank" || fields[0] == "rref" {
                 let columns = std.num.parse_u64(fields[3])?
                 ricemath_linalg_small.replay_echelon(fields[0], n, a, columns, w, o)
             } else {

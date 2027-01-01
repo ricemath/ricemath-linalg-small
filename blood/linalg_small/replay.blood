@@ -115,3 +115,53 @@ test "echelon replay adapter dispatch and rational encoding" {
     assert(replay_echelon("rref", 0, [], 0, 0, 513) == "InvalidBuffer")
     assert(replay_echelon("unknown", 0, [], 0, 0, 0) == "UnknownFunction")
 }
+
+priv fn inverse_fractions(values: [Fraction]) -> str {
+    let text = ""
+    for i in 0..values.len() {
+        if i > 0 { text.push(",") }
+        text.push("${decimal(values[i].num)}/${decimal(values[i].den)}")
+    }
+    text
+}
+
+/// Replay all inverse APIs with integer inputs and fraction output text.
+/// Errors give their variant name. Example: replay_inverse("trace", 1, [2], [], 0, 0) gives "2".
+pub fn replay_inverse(name: str, n: u64, a: [i64], b: [i64], w: u64, o: u64) -> str {
+    if w > 512 || o > 512 { return "InvalidBuffer" }
+    let work = [fraction_zero(); 512]
+    let out = [fraction_zero(); 512]
+    if name == "inverse" || name == "matrix_power" {
+        let result = if name == "inverse" { try inverse(a, n, mut work[0..w], mut out[0..o]) }
+            else { try matrix_power(a, n, b[0], mut work[0..w], mut out[0..o]) }
+        match result { .Ok(()) => inverse_fractions(out[0..o]), .Err(e) => variant(e) }
+    } else if name == "inverse_with_determinant" {
+        if b[0] < 0 || b[0] > 512 { return "InvalidBuffer" }
+        let dw = [word_zero(); 512]
+        match try inverse_with_determinant(a, n, mut work[0..w], mut dw[0..b[0].to_u64()], mut out[0..o]) {
+            .Ok(value) => "${decimal(value)};${inverse_fractions(out[0..o])}", .Err(e) => variant(e),
+        }
+    } else if name == "trace" {
+        match try trace(a, n) { .Ok(value) => decimal(value), .Err(e) => variant(e) }
+    } else if name == "transpose" || name == "identity" {
+        let values = [0i64; 512]
+        let result = if name == "identity" { try identity(n, mut values[0..o]) }
+            else { try transpose(a, n, b[0].to_u64(), mut values[0..o]) }
+        match result {
+            .Ok(()) => {
+                let text = ""
+                for i in 0..o { if i > 0 { text.push(",") }; text.push("${values[i]}") }
+                text
+            }, .Err(e) => variant(e),
+        }
+    } else if name == "multiply" {
+        let values = [word_zero(); 512]
+        match try multiply(a, b[2..b.len()], (n, b[0].to_u64(), b[1].to_u64()), mut values[0..o]) {
+            .Ok(()) => decimals(values[0..o]), .Err(e) => variant(e),
+        }
+    } else if name == "is_symmetric" || name == "is_positive_definite_exact" {
+        let result = if name == "is_symmetric" { try is_symmetric(a, n) }
+            else { try is_positive_definite_exact(a, n, mut work[0..w]) }
+        match result { .Ok(value) => "${value}", .Err(e) => variant(e) }
+    } else { "UnknownFunction" }
+}
