@@ -60,7 +60,7 @@ All matrices are `[]int64` in row order. There are no physical units.
 
 ## Inverse, null space and exact least squares
 
-These 18 functions are in package `linalgsmall` only, not in the cgo package. They take the matrix as `[]int64` in row order and write fractions to a `[]Ratio` that you give. They allocate their own work memory, so they have no `work` argument. A result with several values is a struct (`GeneralSolution`) or a count. Matrices have no physical unit.
+These 18 functions are in package `linalgsmall` only, not in the cgo package. They take the matrix as `[]int64` in row order and write fractions to a `[]Ratio` that you give. They allocate their own work memory, so they have no `work` argum <<cut 109 chars by kit>>
 
 - `Inverse(a, n, out)` writes the exact inverse. `InverseWithDeterminant` also gives the determinant. `MatrixPower` gives `A` to an integer power; a negative power uses the inverse.
 - `Trace`, `Transpose`, `Multiply`, `Identity` and `IsSymmetric` are plain helpers.
@@ -69,7 +69,7 @@ These 18 functions are in package `linalgsmall` only, not in the cgo package. Th
 - `SolveGeneral(a, rows, columns, b, particular, out)` gives a particular solution and a null space basis. `GeneralSolution.Consistent` is false when there is no solution.
 - `LeastSquaresExact`, `ResidualExact` and `ProjectionMatrix` do exact least squares. They need full column rank.
 
-Errors: `InvalidInputError` for an empty matrix, `LengthError` for a wrong slice length, `SingularError` for the inverse of a singular matrix, `RankDeficientError` when the columns depend on each other, and `OverflowError` when a value does not fit in 128 bits. The tests read `tests/fixtures/spaces.tsv` in place.
+Errors: `InvalidInputError` for an empty matrix, `LengthError` for a wrong slice length, `SingularError` for the inverse of a singular matrix, `RankDeficientError` when the columns depend on each other, and `OverflowError` when a value does <<cut 74 chars by kit>>
 
 ```go
 out := make([]linalgsmall.Ratio, 4)
@@ -178,17 +178,21 @@ The Go tests replay `tests/fixtures/values.tsv`. The Go steps of `tools/gate.sh`
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-APACHE), at your option.
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-APAC <<cut 20 chars by kit>>
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-APACHE), at your option.
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-APAC <<cut 20 chars by kit>>
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-APACHE), at your option.
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-APAC <<cut 20 chars by kit>>
+
+<!-- user-page -->
+
+KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed 1441 bytes)
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

@@ -71,7 +71,7 @@ input a the matrix is singular
 
 Each function that can fail throws a `LinalgError`. It has three fields:
 
-- `kind`: a `LinalgErrorKind`. It is `input` (a value is not valid, for example a singular matrix or a negative size), `length` (an array has the wrong length), `overflow` (a size or an exact result does not fit), `nullPointer` or `internalFault`.
+- `kind`: a `LinalgErrorKind`. It is `input` (a value is not valid, for example a singular matrix or a negative size), `length` (an array has the wrong length), `overflow` (a size or an exact result does not fit), `nullPointer` or `internal <<cut 7 chars by kit>>
 - `argument`: the name of the input that caused the error, for example `a`, `b` or `rows`.
 - `reason`: a short text, for example `the matrix is singular`.
 
@@ -270,112 +270,12 @@ Every function can report invalid input, a wrong length, or overflow. `solve` al
 
 ### isPositiveDefiniteExact
 
-**In plain words:** Whether a matrix is symmetric positive definite, with no tolerance.
-
-**Call:** `isPositiveDefiniteExact(a, n)`
-
-**Inputs:** Square `a`, size `n`; the matrix is symmetric. All entries are `Int64` with no unit.
-
-**Result:** A `Bool`.
-
-### nullspace
-
-**In plain words:** A basis of the null space, as fractions. Gives the nullity.
-
-**Call:** `nullspace(a, rows, columns)`
-
-**Inputs:** Rectangular `a`, `rows`, `columns`. All entries are `Int64` with no unit.
-
-**Result:** `Counted`: `values` (`[Rational]`, `count` vectors of `columns` entries) and `count`.
-
-### nullspaceInteger
-
-**In plain words:** The null space basis with whole numbers.
-
-**Call:** `nullspaceInteger(a, rows, columns)`
-
-**Inputs:** Rectangular `a`, `rows`, `columns`. All entries are `Int64` with no unit.
-
-**Result:** `Counted` with whole-number vectors.
-
-### columnSpace
-
-**In plain words:** A basis of the column space: the pivot columns of `a`. Gives the rank.
-
-**Call:** `columnSpace(a, rows, columns)`
-
-**Inputs:** Rectangular `a`, `rows`, `columns`. All entries are `Int64` with no unit.
-
-**Result:** `Counted`: `count` basis vectors.
-
-### rowSpace
-
-**In plain words:** A basis of the row space: the non-zero rows of the reduced form. Gives the rank.
-
-**Call:** `rowSpace(a, rows, columns)`
-
-**Inputs:** Rectangular `a`, `rows`, `columns`. All entries are `Int64` with no unit.
-
-**Result:** `Counted`: `count` basis vectors.
-
-### rankNullity
-
-**In plain words:** The rank and the nullity.
-
-**Call:** `rankNullity(a, rows, columns)`
-
-**Inputs:** Rectangular `a`, `rows`, `columns`. All entries are `Int64` with no unit.
-
-**Result:** `RankNullity`: `rank` and `nullity`.
-
-### solveGeneral
-
-**In plain words:** The general solution of `A x = b`: a particular solution (free unknowns 0) and a null space basis, or `Inconsistent`.
-
-**Call:** `solveGeneral(a, rows, columns, b)`
-
-**Inputs:** Rectangular `a`, `rows`, `columns`, right side `b` of length `rows`. All entries are `Int64` with no unit.
-
-**Result:** `GeneralSolution?`: `particular` and `basis`; `nil` when there is no solution.
-
-### leastSquaresExact
-
-**In plain words:** The exact least-squares solution from the normal equations `A'A x = A'b`.
-
-**Call:** `leastSquaresExact(a, rows, columns, b)`
-
-**Inputs:** Rectangular `a`, `rows`, `columns`, `b` of length `rows`. All entries are `Int64` with no unit.
-
-**Result:** `[Rational]` of length `columns`.
-
-### residualExact
-
-**In plain words:** The residual `b - A x` and its squared norm.
-
-**Call:** `residualExact(a, rows, columns, b, x)`
-
-**Inputs:** Rectangular `a`, `rows`, `columns`, `b`, and `x` as `[Rational]`. All entries are `Int64` with no unit.
-
-**Result:** `Residual`: `residual` and `squaredNorm`.
-
-### projectionMatrix
-
-**In plain words:** The projection matrix `A (A'A)^-1 A'`.
-
-**Call:** `projectionMatrix(a, rows, columns)`
-
-**Inputs:** Rectangular `a`, `rows`, `columns`. All entries are `Int64` with no unit.
-
-**Result:** `[Rational]` of `rows` by `rows`, in row order.
+**In plain words:** Whether a matrix is symmetric po
+KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed 4747 bytes)
 
 ## Release notes
 
-First release of the Swift package. It is for Swift 6 on Linux. It is not on a package index.
-
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-APACHE), at your option.
+The [change log](https://github.com/ricemath/ricemath-linalg-small/blob/main/CHANGELOG.md) lists what is new in each version.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

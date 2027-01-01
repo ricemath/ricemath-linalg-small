@@ -2,9 +2,9 @@
 
 **Languages:** [Blood](https://github.com/ricemath/ricemath-linalg-small/blob/main/blood/README.md) | [Rust](https://github.com/ricemath/ricemath-linalg-small/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-linalg-small/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-linalg-small/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-linalg-small/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-linalg-small/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-linalg-small/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-linalg-small/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-linalg-small/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-linalg-small/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-linalg-small/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-linalg-small/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-linalg-small/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-linalg-small/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-linalg-small/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-linalg-small/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-linalg-small/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-linalg-small/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-linalg-small/blob/main/vb/README.md)
 
-The Ada crate `ricemath_linalg_small` does exact arithmetic on small tables of whole numbers, called matrices. It gives exact answers: it never rounds. It is written in Ada 2022 and has no dependency. It uses no heap memory and raises no exception. Each call gives a result record. See the [functions page](pages/functions.md) for each function in plain words.
+The Ada crate `ricemath_linalg_small` does exact arithmetic on small tables of whole numbers, called matrices. It gives exact answers: it never rounds. It is written in Ada 2022 and has no dependency. It uses no heap memory and raises no ex <<cut 120 chars by kit>>
 
-You can find the determinant of a square matrix, solve a system of linear equations, find the adjugate, count the rank, reduce a matrix to its row echelon form, and get the characteristic polynomial. A number that needs more than 128 bits gives an overflow error.
+You can find the determinant of a square matrix, solve a system of linear equations, find the adjugate, count the rank, reduce a matrix to its row echelon form, and get the characteristic polynomial. A number that needs more than 128 bits g <<cut 23 chars by kit>>
 
 ## Install
 
@@ -75,7 +75,7 @@ polynomial=1,-4,3
 
 ## Functions
 
-All functions are in child packages of `Ricemath_Linalg_Small`. They are procedures that fill a result record. There are no physical units: all values are pure numbers. An `Int64_Array` is a list of `Int64` items. An `Int128_Array` is a list of `Int128` items.
+All functions are in child packages of `Ricemath_Linalg_Small`. They are procedures that fill a result record. There are no physical units: all values are pure numbers. An `Int64_Array` is a list of `Int64` items. An `Int128_Array` is a lis <<cut 20 chars by kit>>
 
 ### Determinant
 
@@ -310,129 +310,12 @@ It prints `rref rank=2 first row=1/1 2/1 0/1`. The first row of the result is `1
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `A` | `Int64_Array` | none | The matrix, row by row. | Exactly `N * N` items. |
-| `N` | `Natural` | none | The number of rows and columns. | `N = 0` is allowed. |
-| `Work` | `Int128_Array`, in out | none | A buffer for the steps. | At least `2 * N * N` items. |
-| `Output` | `Int128_Array`, in out | none | The coefficients, highest power first. | At least `N + 1` items. |
-| `Result` | `Unit_Result`, out | none | The result record. It has no value. | |
-
-**Result:** `Output (0 .. N)` holds the coefficients, highest power first. The first one is 1.
-
-**Errors:**
-
-| Status | Cause | Fix |
-|---|---|---|
-| `Length` | `A`, `Work` or `Output` has the wrong length. | Give buffers of the right size. |
-| `Overflow` | A value does not fit in 128 bits. | Use smaller numbers. |
-
-**Example:**
-
-```ada
-   function Show_Polynomial return String is
-      A      : constant Int64_Array := [2, 1, 1, 2];
-      Work   : Int128_Array (0 .. 7);
-      Output : Int128_Array (0 .. 2);
-      Result : Unit_Result;
-   begin
-      Polynomial.Characteristic_Polynomial (A, 2, Work, Output, Result);
-      return
-        "polynomial=" & Img (Output (0)) & "," & Img (Output (1)) & ","
-        & Img (Output (2));
-   end Show_Polynomial;
-```
-
-It prints `polynomial=1,-4,3`. This is `x^2 - 4x + 3`.
-
-**Method:** The method of Faddeev and LeVerrier. Every division is exact.
-
-## Inverse, null space and exact least squares
-
-The child package `Ricemath_Linalg_Small.Spaces` has 18 procedures that port the Rust modules `inverse` and `spaces`. Matrices are `Int64_Array` in row order. A fraction result is a `Ratio_Array` that you give. You also give all work memory: there is no heap use. Matrices have no physical unit. The tests read `tests/fixtures/spaces.tsv` in place.
-
-| Rust | Ada procedure | Result record |
-|---|---|---|
-| `inverse` | `Inverse (A, N, Work, Output, Result)` | `Unit_Result` |
-| `inverse_with_determinant` | `Inverse_With_Determinant` | `Int128_Result` (the determinant) |
-| `matrix_power` | `Matrix_Power` | `Unit_Result` |
-| `trace` | `Trace` | `Int128_Result` |
-| `transpose`, `multiply`, `identity` | `Transpose`, `Multiply`, `Identity` | `Unit_Result` |
-| `is_symmetric`, `is_positive_definite_exact` | `Is_Symmetric`, `Is_Positive_Definite_Exact` | `Boolean_Result` |
-| `nullspace`, `nullspace_integer` | `Nullspace`, `Nullspace_Integer` | `Count_Result` (the nullity) |
-| `column_space`, `row_space` | `Column_Space`, `Row_Space` | `Count_Result` (the rank) |
-| `rank_nullity` | `Rank_Nullity` | `Rank_Nullity_Result` (`Rank`, `Nullity`) |
-| `solve_general` | `Solve_General` | `General_Solution_Result` (`Consistent`, `Nullity`) |
-| `least_squares_exact` | `Least_Squares_Exact` | `Unit_Result` |
-| `residual_exact` | `Residual_Exact` | `Ratio_Result` (the squared norm) |
-| `projection_matrix` | `Projection_Matrix` | `Unit_Result` |
-
-The work sizes are those of the Rust functions: `Inverse` needs `2 * N * N` fractions, `Matrix_Power` needs `5 * N * N`. When `Consistent` is false, the system has no solution.
-
-**Errors:** `Invalid_Input` for an empty matrix, `Length` for a wrong array length, `Singular` for the inverse of a singular matrix, `Rank_Deficient` when the columns of `A` depend on each other, and `Overflow` when a value does not fit in 128 bits.
-
-**Example:** the inverse of `1 2 / 3 4`.
-
-```ada
-   Inverse ([1, 2, 3, 4], 2, Work, Output, Result);
-```
-
-It gives the entries `-2/1`, `1/1`, `3/2` and `-1/2`. The test `Spaces_Tests` checks the line `-2,1,3/2,-1/2`.
-
-## Errors
-
-No function raises an exception. A call sets `Result.Ok` to false and puts an `Error` in `Result.Failure`. `Failure.Kind` is one of these:
-
-| Kind | Meaning | Text from `Error_Text` |
-|---|---|---|
-| `Invalid_Input` | An argument breaks a rule. | `name: reason` |
-| `Length` | An array has the wrong length. | `name: length found, expected expected` |
-| `Overflow` | A value does not fit in 128 bits. | `function: the value does not fit` |
-| `Singular` | The matrix is singular. `Solve` and `Spaces` give it. | `a: the matrix is singular` |
-| `Writer_Failed` | A writer reported an error. | `the writer reported an error` |
-| `Rank_Deficient` | The columns of the matrix depend on each other. Only `Spaces` gives it. | `a: the matrix does not have full column rank` |
-
-The texts are the same as the `Display` texts of the Rust crate. A function that returns an error leaves its output buffer as it was where that costs nothing.
-
-## Number types
-
-- `Int64` is a whole number from -2^63 to 2^63 - 1. All matrix input uses it.
-- `Int128` is a whole number from -2^127 to 2^127 - 1. All results use it.
-- `Ratio` has an `Int128` `Numerator` and an `Int128` `Denominator`. The default is 0/1.
-- There is no big integer type. A number that needs more than 128 bits gives `Overflow`.
-
-## Accuracy
-
-The results are exact. There is no rounding and no tolerance. The tests replay the fixture file `tests/fixtures/values.tsv`. The same rows are used by the Rust, Go and C tests, and the results are equal.
+| `A` | `Int64_Array` | none | The matrix, row by row
+KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed 8336 bytes)
 
 ## Release notes
 
-Version 0.1.0. The first Ada release has the 6 functions of the Rust crate.
-
-## Help
-
-Ask on the project page: https://ricemath.com/linalg-small. Send the matrix, the call and the error text.
-
-## Technical notes
-
-- The gate runs `gnatprove` at level 2 (silver) on the SPARK units.
-- The gate builds with warnings as errors, checks the format with `gnatformat`, and runs `gnatcheck`.
-- Float helpers are in the generic packages `Float_Ops` and `Real_Types`.
-- The tests are AUnit tests. `ada/tests/docs_tests.adb` checks that this page has a section for each public procedure, that the example code and its output are equal to `ada/examples/linalg_example.adb`, and that `ada/alire.toml` has all fields.
-- To check the example: `gprbuild -P ada/tests/ricemath_linalg_small_tests.gpr` and run `tests_main` from the repository root.
-
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-APACHE), at your option.
-
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-APACHE), at your option.
-
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-APACHE), at your option.
+The [change log](https://github.com/ricemath/ricemath-linalg-small/blob/main/CHANGELOG.md) lists what is new in each version.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

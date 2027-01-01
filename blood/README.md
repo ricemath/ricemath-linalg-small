@@ -147,7 +147,7 @@ All names are in `ricemath_linalg_small`. In the descriptions below, `Word` and 
 - `work`: a buffer of at least `n * (n + 1)` `Word` items. Its content after the call has no meaning.
 - `out`: a buffer of at least `n` `Word` items. The numerators of `x` go to `out[..n]`.
 
-**Result:** The common denominator, a `Word` above 0. The numerators and the denominator have no common factor, so `x[i] = out[i] / denominator`. For `n = 0` the result is 1. When the function returns an error, `out` is unchanged.
+**Result:** The common denominator, a `Word` above 0. The numerators and the denominator have no common factor, so `x[i] = out[i] / denominator`. For `n = 0` the result is 1. On a failure, treat the output buffer as unusable.
 
 **It fails when:** `a` does not have `n * n` items, `b` does not have `n` items, `work` has fewer than `n * (n + 1)` items or `out` has fewer than `n` items (`Length`). The determinant of `a` is 0 (`Singular`). An exact inner value does not fit in `Word` (`Overflow`).
 
@@ -291,7 +291,7 @@ All names are in `ricemath_linalg_small`. In the descriptions below, `Word` and 
 
 **Call:** `identity(n, out)`
 
-**Result and input shape:** n is the square size, above 0. The first n*n items of out hold the identity matrix.
+**Result and input shape:** n is the square size. Zero is allowed. The first n*n items of out hold the identity matrix.
 
 **Inputs:** `out`: at least `n * n` `i64` items.
 
