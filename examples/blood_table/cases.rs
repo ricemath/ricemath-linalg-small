@@ -769,7 +769,7 @@ pub(crate) const INVERSE_INPUTS: &[&str] = &[
 ];
 
 // Exact spaces inputs. The example computes every result.
-pub const SPACES_INPUTS: &[&str] = &[
+pub(super) const SPACES_INPUTS: &[&str] = &[
     "nullspace\t1\t3\t1\t1\t1",
     "nullspace_integer\t1\t3\t1\t1\t1",
     "column_space\t1\t3\t1\t1\t1",
