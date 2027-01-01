@@ -1,6 +1,6 @@
 # ricemath_linalg_small for COBOL
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-linalg-small/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-linalg-small/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-linalg-small/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-linalg-small/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-linalg-small/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-linalg-small/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-linalg-small/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-linalg-small/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-linalg-small/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-linalg-small/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-linalg-small/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-linalg-small/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-linalg-small/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-linalg-small/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-linalg-small/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-linalg-small/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-linalg-small/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-linalg-small/blob/main/vb/README.md)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-linalg-small/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-linalg-small/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-linalg-small/blob/ <<cut 1345 chars by kit>>
 [JavaScript and TypeScript](../wasm/js/README.md) | [Python](../python/README.md) |
 [R](../r/README.md) | [COBOL](README.md) | [C# and .NET](../csharp/README.md)
 
@@ -215,226 +215,29 @@ On error the output tables and `counts` stay unchanged. The work buffer is not n
 
 **In plain words:** The exact inverse of a square matrix, as fractions.
 
-**Inputs:** the matrix `data, len, rows, columns` as in every call. `b` is a table of `BINARY-DOUBLE` with `b-len` entries. `x` is a table of rational items (`RMRATIONAL`) with `x-len` entries. `param` is a `BINARY-DOUBLE` passed `BY VALUE`. `out` is a table of rational items with space for `out-len` fractions. `counts` is a table of two `BINARY-DOUBLE UNSIGNED` items. `detail` is as in the other calls. No physical units. Pass an unused table with its length 0. Meaning of this function: `a`: a square matrix of whole numbers.
+**Inputs:** the matrix `data, len, rows, columns` as in every call. `b` is a table of `BINARY-DOUBLE` with `b-len` entries. `x` is a table of rational items (`RMRATIONAL`) with `x-len` entries. `param` is a `BINARY-DOUBLE` passed `BY VALUE` <<cut 290 chars by kit>>
 
 **Result:** `out` holds the fractions of the inverse, in row order. `COUNT-VALUE (1)` is the primary count and `COUNT-VALUE (2)` the number of fractions written. The call returns `RM-SUCCESS` or a status code in `RETURNING`.
 
-**Example:** `CALL "rmc_inverse" USING BY REFERENCE ENTRIES BY VALUE RM-LEN RM-ROWS RM-COLUMNS BY REFERENCE RHS BY VALUE RM-B-LEN BY REFERENCE SOL-RATS BY VALUE NO-X-LEN PARAM BY REFERENCE OUT-RATS BY VALUE RM-OUT-LEN BY REFERENCE COUNTS ERR-DETAIL RETURNING STATUS-CODE`. The tests `cobol/test/spaces.cob` and `cobol/test/errors_spaces.cob` run it.
+**Example:** `CALL "rmc_inverse" USING BY REFERENCE ENTRIES BY VALUE RM-LEN RM-ROWS RM-COLUMNS BY REFERENCE RHS BY VALUE RM-B-LEN BY REFERENCE SOL-RATS BY VALUE NO-X-LEN PARAM BY REFERENCE OUT-RATS BY VALUE RM-OUT-LEN BY REFERENCE COUNTS ER <<cut 109 chars by kit>>
 
 ### rmc_inverse_with_determinant(data, len, rows, columns, b, b-len, x, x-len, param, out, out-len, counts, detail)
 
 **In plain words:** The inverse and the determinant.
 
-**Inputs:** the matrix `data, len, rows, columns` as in every call. `b` is a table of `BINARY-DOUBLE` with `b-len` entries. `x` is a table of rational items (`RMRATIONAL`) with `x-len` entries. `param` is a `BINARY-DOUBLE` passed `BY VALUE`. `out` is a table of rational items with space for `out-len` fractions. `counts` is a table of two `BINARY-DOUBLE UNSIGNED` items. `detail` is as in the other calls. No physical units. Pass an unused table with its length 0. Meaning of this function: `a`: a square matrix of whole numbers.
+**Inputs:** the matrix `data, len, rows, columns` as in every call. `b` is a table of `BINARY-DOUBLE` with `b-len` entries. `x` is a table of rational items (`RMRATIONAL`) with `x-len` entries. `param` is a `BINARY-DOUBLE` passed `BY VALUE` <<cut 290 chars by kit>>
 
 **Result:** `out` holds the inverse fractions in row order, then the determinant. `COUNT-VALUE (1)` is the primary count and `COUNT-VALUE (2)` the number of fractions written. The call returns `RM-SUCCESS` or a status code in `RETURNING`.
 
-**Example:** `CALL "rmc_inverse_with_determinant" USING BY REFERENCE ENTRIES BY VALUE RM-LEN RM-ROWS RM-COLUMNS BY REFERENCE RHS BY VALUE RM-B-LEN BY REFERENCE SOL-RATS BY VALUE NO-X-LEN PARAM BY REFERENCE OUT-RATS BY VALUE RM-OUT-LEN BY REFERENCE COUNTS ERR-DETAIL RETURNING STATUS-CODE`. The tests `cobol/test/spaces.cob` and `cobol/test/errors_spaces.cob` run it.
+**Example:** `CALL "rmc_inverse_with_determinant" USING BY REFERENCE ENTRIES BY VALUE RM-LEN RM-ROWS RM-COLUMNS BY REFERENCE RHS BY VALUE RM-B-LEN BY REFERENCE SOL-RATS BY VALUE NO-X-LEN PARAM BY REFERENCE OUT-RATS BY VALUE RM-OUT-LEN BY RE <<cut 126 chars by kit>>
 
 ### rmc_matrix_power(data, len, rows, columns, b, b-len, x, x-len, param, out, out-len, counts, detail)
 
 **In plain words:** A square matrix to an integer power; a negative power uses the inverse.
 
-**Inputs:** the matrix `data, len, rows, columns` as in every call. `b` is a table of `BINARY-DOUBLE` with `b-len` entries. `x` is a table of rational items (`RMRATIONAL`) with `x-len` entries. `param` is a `BINARY-DOUBLE` passed `BY VALUE`. `out` is a table of rational items with space for `out-len` fractions. `counts` is a table of two `BINARY-DOUBLE UNSIGNED` items. `detail` is as in the other calls. No physical units. Pass an unused table with its length 0. Meaning of this function: `a`: a square matrix of whole numbers. `p`: a whole power, may be negative.
+**Inputs:** the matrix `data, len, rows, columns` as in every call. `b` is a table of `BINARY-DOUBLE` with `b-len` entries. `x` is a table of rational items (`RMRATIONAL`) with `x-len` entries. `param` is a `BINARY-DOUBLE` passed `BY VALUE` <<cut 327 chars by kit>>
 
 **Result:** `out` holds the fractions of a to the power p. `COUNT-VALUE (1)` is the primary count and `COUNT-VALUE (2)` the number of fractions written. The call returns `RM-SUCCESS` or a status code in `RETURNING`.
 
-**Example:** `CALL "rmc_matrix_power" USING BY REFERENCE ENTRIES BY VALUE RM-LEN RM-ROWS RM-COLUMNS BY REFERENCE RHS BY VALUE RM-B-LEN BY REFERENCE SOL-RATS BY VALUE NO-X-LEN PARAM BY REFERENCE OUT-RATS BY VALUE RM-OUT-LEN BY REFERENCE COUNTS ERR-DETAIL RETURNING STATUS-CODE`. The tests `cobol/test/spaces.cob` and `cobol/test/errors_spaces.cob` run it.
-
-### rmc_trace(data, len, rows, columns, b, b-len, x, x-len, param, out, out-len, counts, detail)
-
-**In plain words:** The sum of the diagonal.
-
-**Inputs:** the matrix `data, len, rows, columns` as in every call. `b` is a table of `BINARY-DOUBLE` with `b-len` entries. `x` is a table of rational items (`RMRATIONAL`) with `x-len` entries. `param` is a `BINARY-DOUBLE` passed `BY VALUE`. `out` is a table of rational items with space for `out-len` fractions. `counts` is a table of two `BINARY-DOUBLE UNSIGNED` items. `detail` is as in the other calls. No physical units. Pass an unused table with its length 0. Meaning of this function: `a`: a square matrix of whole numbers.
-
-**Result:** `out` holds the trace. `COUNT-VALUE (1)` is the primary count and `COUNT-VALUE (2)` the number of fractions written. The call returns `RM-SUCCESS` or a status code in `RETURNING`.
-
-**Example:** `CALL "rmc_trace" USING BY REFERENCE ENTRIES BY VALUE RM-LEN RM-ROWS RM-COLUMNS BY REFERENCE RHS BY VALUE RM-B-LEN BY REFERENCE SOL-RATS BY VALUE NO-X-LEN PARAM BY REFERENCE OUT-RATS BY VALUE RM-OUT-LEN BY REFERENCE COUNTS ERR-DETAIL RETURNING STATUS-CODE`. The tests `cobol/test/spaces.cob` and `cobol/test/errors_spaces.cob` run it.
-
-### rmc_transpose(data, len, rows, columns, b, b-len, x, x-len, param, out, out-len, counts, detail)
-
-**In plain words:** The transpose.
-
-**Inputs:** the matrix `data, len, rows, columns` as in every call. `b` is a table of `BINARY-DOUBLE` with `b-len` entries. `x` is a table of rational items (`RMRATIONAL`) with `x-len` entries. `param` is a `BINARY-DOUBLE` passed `BY VALUE`. `out` is a table of rational items with space for `out-len` fractions. `counts` is a table of two `BINARY-DOUBLE UNSIGNED` items. `detail` is as in the other calls. No physical units. Pass an unused table with its length 0. Meaning of this function: `a`: a matrix of whole numbers.
-
-**Result:** `out` holds the transpose in row order. `COUNT-VALUE (1)` is the primary count and `COUNT-VALUE (2)` the number of fractions written. The call returns `RM-SUCCESS` or a status code in `RETURNING`.
-
-**Example:** `CALL "rmc_transpose" USING BY REFERENCE ENTRIES BY VALUE RM-LEN RM-ROWS RM-COLUMNS BY REFERENCE RHS BY VALUE RM-B-LEN BY REFERENCE SOL-RATS BY VALUE NO-X-LEN PARAM BY REFERENCE OUT-RATS BY VALUE RM-OUT-LEN BY REFERENCE COUNTS ERR-DETAIL RETURNING STATUS-CODE`. The tests `cobol/test/spaces.cob` and `cobol/test/errors_spaces.cob` run it.
-
-### rmc_multiply(data, len, rows, columns, b, b-len, x, x-len, param, out, out-len, counts, detail)
-
-**In plain words:** The product of an `r` by `k` and a `k` by `c` matrix, in `i128`.
-
-**Inputs:** the matrix `data, len, rows, columns` as in every call. `b` is a table of `BINARY-DOUBLE` with `b-len` entries. `x` is a table of rational items (`RMRATIONAL`) with `x-len` entries. `param` is a `BINARY-DOUBLE` passed `BY VALUE`. `out` is a table of rational items with space for `out-len` fractions. `counts` is a table of two `BINARY-DOUBLE UNSIGNED` items. `detail` is as in the other calls. No physical units. Pass an unused table with its length 0. Meaning of this function: `a`: a matrix of whole numbers. `b`: a matrix with as many rows as a has columns.
-
-**Result:** `out` holds the product in row order. `COUNT-VALUE (1)` is the primary count and `COUNT-VALUE (2)` the number of fractions written. The call returns `RM-SUCCESS` or a status code in `RETURNING`.
-
-**Example:** `CALL "rmc_multiply" USING BY REFERENCE ENTRIES BY VALUE RM-LEN RM-ROWS RM-COLUMNS BY REFERENCE RHS BY VALUE RM-B-LEN BY REFERENCE SOL-RATS BY VALUE NO-X-LEN PARAM BY REFERENCE OUT-RATS BY VALUE RM-OUT-LEN BY REFERENCE COUNTS ERR-DETAIL RETURNING STATUS-CODE`. The tests `cobol/test/spaces.cob` and `cobol/test/errors_spaces.cob` run it.
-
-### rmc_identity(data, len, rows, columns, b, b-len, x, x-len, param, out, out-len, counts, detail)
-
-**In plain words:** The identity matrix.
-
-**Inputs:** the matrix `data, len, rows, columns` as in every call. `b` is a table of `BINARY-DOUBLE` with `b-len` entries. `x` is a table of rational items (`RMRATIONAL`) with `x-len` entries. `param` is a `BINARY-DOUBLE` passed `BY VALUE`. `out` is a table of rational items with space for `out-len` fractions. `counts` is a table of two `BINARY-DOUBLE UNSIGNED` items. `detail` is as in the other calls. No physical units. Pass an unused table with its length 0. Meaning of this function: `n`: the size, a whole number.
-
-**Result:** `out` holds the identity matrix in row order. `COUNT-VALUE (1)` is the primary count and `COUNT-VALUE (2)` the number of fractions written. The call returns `RM-SUCCESS` or a status code in `RETURNING`.
-
-**Example:** `CALL "rmc_identity" USING BY REFERENCE ENTRIES BY VALUE RM-LEN RM-ROWS RM-COLUMNS BY REFERENCE RHS BY VALUE RM-B-LEN BY REFERENCE SOL-RATS BY VALUE NO-X-LEN PARAM BY REFERENCE OUT-RATS BY VALUE RM-OUT-LEN BY REFERENCE COUNTS ERR-DETAIL RETURNING STATUS-CODE`. The tests `cobol/test/spaces.cob` and `cobol/test/errors_spaces.cob` run it.
-
-### rmc_is_symmetric(data, len, rows, columns, b, b-len, x, x-len, param, out, out-len, counts, detail)
-
-**In plain words:** Whether a square matrix equals its transpose.
-
-**Inputs:** the matrix `data, len, rows, columns` as in every call. `b` is a table of `BINARY-DOUBLE` with `b-len` entries. `x` is a table of rational items (`RMRATIONAL`) with `x-len` entries. `param` is a `BINARY-DOUBLE` passed `BY VALUE`. `out` is a table of rational items with space for `out-len` fractions. `counts` is a table of two `BINARY-DOUBLE UNSIGNED` items. `detail` is as in the other calls. No physical units. Pass an unused table with its length 0. Meaning of this function: `a`: a square matrix of whole numbers.
-
-**Result:** `COUNT-VALUE (1)` is 1 if the matrix is symmetric, else 0. `COUNT-VALUE (1)` is the primary count and `COUNT-VALUE (2)` the number of fractions written. The call returns `RM-SUCCESS` or a status code in `RETURNING`.
-
-**Example:** `CALL "rmc_is_symmetric" USING BY REFERENCE ENTRIES BY VALUE RM-LEN RM-ROWS RM-COLUMNS BY REFERENCE RHS BY VALUE RM-B-LEN BY REFERENCE SOL-RATS BY VALUE NO-X-LEN PARAM BY REFERENCE OUT-RATS BY VALUE RM-OUT-LEN BY REFERENCE COUNTS ERR-DETAIL RETURNING STATUS-CODE`. The tests `cobol/test/spaces.cob` and `cobol/test/errors_spaces.cob` run it.
-
-### rmc_is_positive_definite_exact(data, len, rows, columns, b, b-len, x, x-len, param, out, out-len, counts, detail)
-
-**In plain words:** Whether a matrix is symmetric positive definite, with no tolerance.
-
-**Inputs:** the matrix `data, len, rows, columns` as in every call. `b` is a table of `BINARY-DOUBLE` with `b-len` entries. `x` is a table of rational items (`RMRATIONAL`) with `x-len` entries. `param` is a `BINARY-DOUBLE` passed `BY VALUE`. `out` is a table of rational items with space for `out-len` fractions. `counts` is a table of two `BINARY-DOUBLE UNSIGNED` items. `detail` is as in the other calls. No physical units. Pass an unused table with its length 0. Meaning of this function: `a`: a square matrix of whole numbers.
-
-**Result:** `COUNT-VALUE (1)` is 1 if the matrix is positive definite, else 0. `COUNT-VALUE (1)` is the primary count and `COUNT-VALUE (2)` the number of fractions written. The call returns `RM-SUCCESS` or a status code in `RETURNING`.
-
-**Example:** `CALL "rmc_is_positive_definite_exact" USING BY REFERENCE ENTRIES BY VALUE RM-LEN RM-ROWS RM-COLUMNS BY REFERENCE RHS BY VALUE RM-B-LEN BY REFERENCE SOL-RATS BY VALUE NO-X-LEN PARAM BY REFERENCE OUT-RATS BY VALUE RM-OUT-LEN BY REFERENCE COUNTS ERR-DETAIL RETURNING STATUS-CODE`. The tests `cobol/test/spaces.cob` and `cobol/test/errors_spaces.cob` run it.
-
-### rmc_nullspace(data, len, rows, columns, b, b-len, x, x-len, param, out, out-len, counts, detail)
-
-**In plain words:** A basis of the null space, as fractions. Gives the nullity.
-
-**Inputs:** the matrix `data, len, rows, columns` as in every call. `b` is a table of `BINARY-DOUBLE` with `b-len` entries. `x` is a table of rational items (`RMRATIONAL`) with `x-len` entries. `param` is a `BINARY-DOUBLE` passed `BY VALUE`. `out` is a table of rational items with space for `out-len` fractions. `counts` is a table of two `BINARY-DOUBLE UNSIGNED` items. `detail` is as in the other calls. No physical units. Pass an unused table with its length 0. Meaning of this function: `a`: a matrix of whole numbers.
-
-**Result:** `COUNT-VALUE (1)` is the nullity. `out` holds the basis fractions. `COUNT-VALUE (1)` is the primary count and `COUNT-VALUE (2)` the number of fractions written. The call returns `RM-SUCCESS` or a status code in `RETURNING`.
-
-**Example:** `CALL "rmc_nullspace" USING BY REFERENCE ENTRIES BY VALUE RM-LEN RM-ROWS RM-COLUMNS BY REFERENCE RHS BY VALUE RM-B-LEN BY REFERENCE SOL-RATS BY VALUE NO-X-LEN PARAM BY REFERENCE OUT-RATS BY VALUE RM-OUT-LEN BY REFERENCE COUNTS ERR-DETAIL RETURNING STATUS-CODE`. The tests `cobol/test/spaces.cob` and `cobol/test/errors_spaces.cob` run it.
-
-### rmc_nullspace_integer(data, len, rows, columns, b, b-len, x, x-len, param, out, out-len, counts, detail)
-
-**In plain words:** The null space basis with whole numbers.
-
-**Inputs:** the matrix `data, len, rows, columns` as in every call. `b` is a table of `BINARY-DOUBLE` with `b-len` entries. `x` is a table of rational items (`RMRATIONAL`) with `x-len` entries. `param` is a `BINARY-DOUBLE` passed `BY VALUE`. `out` is a table of rational items with space for `out-len` fractions. `counts` is a table of two `BINARY-DOUBLE UNSIGNED` items. `detail` is as in the other calls. No physical units. Pass an unused table with its length 0. Meaning of this function: `a`: a matrix of whole numbers.
-
-**Result:** `COUNT-VALUE (1)` is the nullity. `out` holds the whole-number basis. `COUNT-VALUE (1)` is the primary count and `COUNT-VALUE (2)` the number of fractions written. The call returns `RM-SUCCESS` or a status code in `RETURNING`.
-
-**Example:** `CALL "rmc_nullspace_integer" USING BY REFERENCE ENTRIES BY VALUE RM-LEN RM-ROWS RM-COLUMNS BY REFERENCE RHS BY VALUE RM-B-LEN BY REFERENCE SOL-RATS BY VALUE NO-X-LEN PARAM BY REFERENCE OUT-RATS BY VALUE RM-OUT-LEN BY REFERENCE COUNTS ERR-DETAIL RETURNING STATUS-CODE`. The tests `cobol/test/spaces.cob` and `cobol/test/errors_spaces.cob` run it.
-
-### rmc_column_space(data, len, rows, columns, b, b-len, x, x-len, param, out, out-len, counts, detail)
-
-**In plain words:** A basis of the column space: the pivot columns of `a`. Gives the rank.
-
-**Inputs:** the matrix `data, len, rows, columns` as in every call. `b` is a table of `BINARY-DOUBLE` with `b-len` entries. `x` is a table of rational items (`RMRATIONAL`) with `x-len` entries. `param` is a `BINARY-DOUBLE` passed `BY VALUE`. `out` is a table of rational items with space for `out-len` fractions. `counts` is a table of two `BINARY-DOUBLE UNSIGNED` items. `detail` is as in the other calls. No physical units. Pass an unused table with its length 0. Meaning of this function: `a`: a matrix of whole numbers.
-
-**Result:** `COUNT-VALUE (1)` is the rank. `out` holds the basis. `COUNT-VALUE (1)` is the primary count and `COUNT-VALUE (2)` the number of fractions written. The call returns `RM-SUCCESS` or a status code in `RETURNING`.
-
-**Example:** `CALL "rmc_column_space" USING BY REFERENCE ENTRIES BY VALUE RM-LEN RM-ROWS RM-COLUMNS BY REFERENCE RHS BY VALUE RM-B-LEN BY REFERENCE SOL-RATS BY VALUE NO-X-LEN PARAM BY REFERENCE OUT-RATS BY VALUE RM-OUT-LEN BY REFERENCE COUNTS ERR-DETAIL RETURNING STATUS-CODE`. The tests `cobol/test/spaces.cob` and `cobol/test/errors_spaces.cob` run it.
-
-### rmc_row_space(data, len, rows, columns, b, b-len, x, x-len, param, out, out-len, counts, detail)
-
-**In plain words:** A basis of the row space: the non-zero rows of the reduced form. Gives the rank.
-
-**Inputs:** the matrix `data, len, rows, columns` as in every call. `b` is a table of `BINARY-DOUBLE` with `b-len` entries. `x` is a table of rational items (`RMRATIONAL`) with `x-len` entries. `param` is a `BINARY-DOUBLE` passed `BY VALUE`. `out` is a table of rational items with space for `out-len` fractions. `counts` is a table of two `BINARY-DOUBLE UNSIGNED` items. `detail` is as in the other calls. No physical units. Pass an unused table with its length 0. Meaning of this function: `a`: a matrix of whole numbers.
-
-**Result:** `COUNT-VALUE (1)` is the rank. `out` holds the basis fractions. `COUNT-VALUE (1)` is the primary count and `COUNT-VALUE (2)` the number of fractions written. The call returns `RM-SUCCESS` or a status code in `RETURNING`.
-
-**Example:** `CALL "rmc_row_space" USING BY REFERENCE ENTRIES BY VALUE RM-LEN RM-ROWS RM-COLUMNS BY REFERENCE RHS BY VALUE RM-B-LEN BY REFERENCE SOL-RATS BY VALUE NO-X-LEN PARAM BY REFERENCE OUT-RATS BY VALUE RM-OUT-LEN BY REFERENCE COUNTS ERR-DETAIL RETURNING STATUS-CODE`. The tests `cobol/test/spaces.cob` and `cobol/test/errors_spaces.cob` run it.
-
-### rmc_rank_nullity(data, len, rows, columns, b, b-len, x, x-len, param, out, out-len, counts, detail)
-
-**In plain words:** The rank and the nullity.
-
-**Inputs:** the matrix `data, len, rows, columns` as in every call. `b` is a table of `BINARY-DOUBLE` with `b-len` entries. `x` is a table of rational items (`RMRATIONAL`) with `x-len` entries. `param` is a `BINARY-DOUBLE` passed `BY VALUE`. `out` is a table of rational items with space for `out-len` fractions. `counts` is a table of two `BINARY-DOUBLE UNSIGNED` items. `detail` is as in the other calls. No physical units. Pass an unused table with its length 0. Meaning of this function: `a`: a matrix of whole numbers.
-
-**Result:** `COUNT-VALUE (1)` is the rank. `out` holds the nullity. `COUNT-VALUE (1)` is the primary count and `COUNT-VALUE (2)` the number of fractions written. The call returns `RM-SUCCESS` or a status code in `RETURNING`.
-
-**Example:** `CALL "rmc_rank_nullity" USING BY REFERENCE ENTRIES BY VALUE RM-LEN RM-ROWS RM-COLUMNS BY REFERENCE RHS BY VALUE RM-B-LEN BY REFERENCE SOL-RATS BY VALUE NO-X-LEN PARAM BY REFERENCE OUT-RATS BY VALUE RM-OUT-LEN BY REFERENCE COUNTS ERR-DETAIL RETURNING STATUS-CODE`. The tests `cobol/test/spaces.cob` and `cobol/test/errors_spaces.cob` run it.
-
-### rmc_solve_general(data, len, rows, columns, b, b-len, x, x-len, param, out, out-len, counts, detail)
-
-**In plain words:** The general solution of `A x = b`: a particular solution (free unknowns 0) and a null space basis, or `Inconsistent`.
-
-**Inputs:** the matrix `data, len, rows, columns` as in every call. `b` is a table of `BINARY-DOUBLE` with `b-len` entries. `x` is a table of rational items (`RMRATIONAL`) with `x-len` entries. `param` is a `BINARY-DOUBLE` passed `BY VALUE`. `out` is a table of rational items with space for `out-len` fractions. `counts` is a table of two `BINARY-DOUBLE UNSIGNED` items. `detail` is as in the other calls. No physical units. Pass an unused table with its length 0. Meaning of this function: `a`: a matrix of whole numbers. `b`: a vector with one entry per row.
-
-**Result:** `COUNT-VALUE (1)` is the nullity plus 1, or 0 when there is no solution. `out` holds the particular solution, then the basis. `COUNT-VALUE (1)` is the primary count and `COUNT-VALUE (2)` the number of fractions written. The call returns `RM-SUCCESS` or a status code in `RETURNING`.
-
-**Example:** `CALL "rmc_solve_general" USING BY REFERENCE ENTRIES BY VALUE RM-LEN RM-ROWS RM-COLUMNS BY REFERENCE RHS BY VALUE RM-B-LEN BY REFERENCE SOL-RATS BY VALUE NO-X-LEN PARAM BY REFERENCE OUT-RATS BY VALUE RM-OUT-LEN BY REFERENCE COUNTS ERR-DETAIL RETURNING STATUS-CODE`. The tests `cobol/test/spaces.cob` and `cobol/test/errors_spaces.cob` run it.
-
-### rmc_least_squares_exact(data, len, rows, columns, b, b-len, x, x-len, param, out, out-len, counts, detail)
-
-**In plain words:** The exact least-squares solution from the normal equations `A'A x = A'b`.
-
-**Inputs:** the matrix `data, len, rows, columns` as in every call. `b` is a table of `BINARY-DOUBLE` with `b-len` entries. `x` is a table of rational items (`RMRATIONAL`) with `x-len` entries. `param` is a `BINARY-DOUBLE` passed `BY VALUE`. `out` is a table of rational items with space for `out-len` fractions. `counts` is a table of two `BINARY-DOUBLE UNSIGNED` items. `detail` is as in the other calls. No physical units. Pass an unused table with its length 0. Meaning of this function: `a`: a matrix of whole numbers. `b`: a vector with one entry per row.
-
-**Result:** `out` holds the fractions of the best fit x. `COUNT-VALUE (1)` is the primary count and `COUNT-VALUE (2)` the number of fractions written. The call returns `RM-SUCCESS` or a status code in `RETURNING`.
-
-**Example:** `CALL "rmc_least_squares_exact" USING BY REFERENCE ENTRIES BY VALUE RM-LEN RM-ROWS RM-COLUMNS BY REFERENCE RHS BY VALUE RM-B-LEN BY REFERENCE SOL-RATS BY VALUE NO-X-LEN PARAM BY REFERENCE OUT-RATS BY VALUE RM-OUT-LEN BY REFERENCE COUNTS ERR-DETAIL RETURNING STATUS-CODE`. The tests `cobol/test/spaces.cob` and `cobol/test/errors_spaces.cob` run it.
-
-### rmc_residual_exact(data, len, rows, columns, b, b-len, x, x-len, param, out, out-len, counts, detail)
-
-**In plain words:** The residual `b - A x` and its squared norm.
-
-**Inputs:** the matrix `data, len, rows, columns` as in every call. `b` is a table of `BINARY-DOUBLE` with `b-len` entries. `x` is a table of rational items (`RMRATIONAL`) with `x-len` entries. `param` is a `BINARY-DOUBLE` passed `BY VALUE`. `out` is a table of rational items with space for `out-len` fractions. `counts` is a table of two `BINARY-DOUBLE UNSIGNED` items. `detail` is as in the other calls. No physical units. Pass an unused table with its length 0. Meaning of this function: `a`: a matrix of whole numbers. `b`: a vector. `xn`, `xd`: numerators and positive denominators of x.
-
-**Result:** `out` holds b - A x, then its squared norm. `COUNT-VALUE (1)` is the primary count and `COUNT-VALUE (2)` the number of fractions written. The call returns `RM-SUCCESS` or a status code in `RETURNING`.
-
-**Example:** `CALL "rmc_residual_exact" USING BY REFERENCE ENTRIES BY VALUE RM-LEN RM-ROWS RM-COLUMNS BY REFERENCE RHS BY VALUE RM-B-LEN BY REFERENCE SOL-RATS BY VALUE NO-X-LEN PARAM BY REFERENCE OUT-RATS BY VALUE RM-OUT-LEN BY REFERENCE COUNTS ERR-DETAIL RETURNING STATUS-CODE`. The tests `cobol/test/spaces.cob` and `cobol/test/errors_spaces.cob` run it.
-
-### rmc_projection_matrix(data, len, rows, columns, b, b-len, x, x-len, param, out, out-len, counts, detail)
-
-**In plain words:** The projection matrix `A (A'A)^-1 A'`.
-
-**Inputs:** the matrix `data, len, rows, columns` as in every call. `b` is a table of `BINARY-DOUBLE` with `b-len` entries. `x` is a table of rational items (`RMRATIONAL`) with `x-len` entries. `param` is a `BINARY-DOUBLE` passed `BY VALUE`. `out` is a table of rational items with space for `out-len` fractions. `counts` is a table of two `BINARY-DOUBLE UNSIGNED` items. `detail` is as in the other calls. No physical units. Pass an unused table with its length 0. Meaning of this function: `a`: a matrix of whole numbers.
-
-**Result:** `out` holds the projection matrix in row order. `COUNT-VALUE (1)` is the primary count and `COUNT-VALUE (2)` the number of fractions written. The call returns `RM-SUCCESS` or a status code in `RETURNING`.
-
-**Example:** `CALL "rmc_projection_matrix" USING BY REFERENCE ENTRIES BY VALUE RM-LEN RM-ROWS RM-COLUMNS BY REFERENCE RHS BY VALUE RM-B-LEN BY REFERENCE SOL-RATS BY VALUE NO-X-LEN PARAM BY REFERENCE OUT-RATS BY VALUE RM-OUT-LEN BY REFERENCE COUNTS ERR-DETAIL RETURNING STATUS-CODE`. The tests `cobol/test/spaces.cob` and `cobol/test/errors_spaces.cob` run it.
-
-## Errors
-
-Every function returns a status. Check it before you use outputs.
-
-| Constant | Value | Meaning |
-|---|---|---|
-| `RM-SUCCESS` | 0 | Success |
-| `RM-INVALID-INPUT` | 1 | Invalid input, such as a singular solve |
-| `RM-LENGTH` | 2 | Wrong input length, short output or short work buffer |
-| `RM-OVERFLOW` | 3 | A value or size does not fit |
-| `RM-NULL-POINTER` | 4 | A required pointer is null |
-| `RM-INTERNAL` | 5 | Internal error |
-
-The detail item has the status in `-KIND`. `-ARGUMENT` and `-REASON` are C strings:
-read each one up to its first `X"00"`.
-For example, a short matrix input gives `a` and `wrong length`.
-A singular solve gives `a` and `the matrix is singular`.
-On success both text fields are empty.
-On error, result items and output tables stay unchanged. Work and detail can change.
-You can report the status and go on, as the example shows.
-
-## Release notes
-
-Version 0.1.0 adds the six C functions and the 18 exact-matrix functions for GnuCOBOL, the copybooks, the call layer,
-and tests that replay the fixtures.
-
-## Source and licence
-
-[Source folder](https://github.com/ricemath/ricemath-linalg-small/tree/main/cobol).
-MIT. Copyright (c) 2026 Kevin J. Rice.
-
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-APACHE), at your option.
-
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-APACHE), at your option.
-
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-APACHE), at your option.
-
-<!-- user-page -->
+**Example:** `CALL "rmc_matrix_powe
+KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed 24517 bytes)

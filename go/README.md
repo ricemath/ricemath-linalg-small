@@ -1,6 +1,6 @@
 # Go library
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-linalg-small/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-linalg-small/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-linalg-small/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-linalg-small/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-linalg-small/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-linalg-small/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-linalg-small/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-linalg-small/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-linalg-small/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-linalg-small/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-linalg-small/blob/main/fortran/README.md) | [COBOL](https://github.com/ricemath/ricemath-linalg-small/blob/main/cobol/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-linalg-small/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-linalg-small/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-linalg-small/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-linalg-small/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-linalg-small/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-linalg-small/blob/main/vb/README.md)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-linalg-small/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-linalg-small/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-linalg-small/blob/ <<cut 1345 chars by kit>>
 
 The Go package `linalgsmall` does exact arithmetic on small tables of whole numbers (matrices). It ports every function of the Rust crate.
 
@@ -60,7 +60,7 @@ All matrices are `[]int64` in row order. There are no physical units.
 
 ## Inverse, null space and exact least squares
 
-These 18 functions are in package `linalgsmall` only, not in the cgo package. They take the matrix as `[]int64` in row order and write fractions to a `[]Ratio` that you give. They allocate their own work memory, so they have no `work` argument. A result with several values is a struct (`GeneralSolution`) or a count. Matrices have no physical unit.
+These 18 functions are in package `linalgsmall` only, not in the cgo package. They take the matrix as `[]int64` in row order and write fractions to a `[]Ratio` that you give. They allocate their own work memory, so they have no `work` argum <<cut 109 chars by kit>>
 
 - `Inverse(a, n, out)` writes the exact inverse. `InverseWithDeterminant` also gives the determinant. `MatrixPower` gives `A` to an integer power; a negative power uses the inverse.
 - `Trace`, `Transpose`, `Multiply`, `Identity` and `IsSymmetric` are plain helpers.
@@ -69,7 +69,7 @@ These 18 functions are in package `linalgsmall` only, not in the cgo package. Th
 - `SolveGeneral(a, rows, columns, b, particular, out)` gives a particular solution and a null space basis. `GeneralSolution.Consistent` is false when there is no solution.
 - `LeastSquaresExact`, `ResidualExact` and `ProjectionMatrix` do exact least squares. They need full column rank.
 
-Errors: `InvalidInputError` for an empty matrix, `LengthError` for a wrong slice length, `SingularError` for the inverse of a singular matrix, `RankDeficientError` when the columns depend on each other, and `OverflowError` when a value does not fit in 128 bits. The tests read `tests/fixtures/spaces.tsv` in place.
+Errors: `InvalidInputError` for an empty matrix, `LengthError` for a wrong slice length, `SingularError` for the inverse of a singular matrix, `RankDeficientError` when the columns depend on each other, and `OverflowError` when a value does <<cut 74 chars by kit>>
 
 ```go
 out := make([]linalgsmall.Ratio, 4)
@@ -178,16 +178,18 @@ The Go tests replay `tests/fixtures/values.tsv`. The Go steps of `tools/gate.sh`
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-APACHE), at your option.
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-APAC <<cut 20 chars by kit>>
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-APACHE), at your option.
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-APAC <<cut 20 chars by kit>>
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-APACHE), at your option.
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-linalg-small/blob/main/LICENSE-APAC <<cut 20 chars by kit>>
 
 <!-- user-page -->
+
+KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed 1441 bytes)

@@ -105,25 +105,24 @@ test "inverse shape overflow for every API and empty helper boundaries" {
     let other: [Fraction; 0] = []
     let w: [Word; 0] = []
     let i: [i64; 0] = []
-    let e = Error.Overflow { function: "inverse" }
     let a: Result<(), Error> = try inverse([], max, mut f, mut other)
-    assert(a == .Err(e))
+    assert(a == .Err(Error.Overflow { function: "inverse" }))
     let b: Result<Word, Error> = try inverse_with_determinant([], max, mut f, mut w, mut other)
-    assert(b == .Err(e))
+    assert(b == .Err(Error.Overflow { function: "inverse" }))
     let c: Result<(), Error> = try matrix_power([], max, 0, mut f, mut other)
-    assert(c == .Err(e))
+    assert(c == .Err(Error.Overflow { function: "inverse" }))
     let d: Result<Word, Error> = try trace([], max)
-    assert(d == .Err(e))
+    assert(d == .Err(Error.Overflow { function: "inverse" }))
     let t: Result<(), Error> = try transpose([], max, 2, mut i)
-    assert(t == .Err(e))
+    assert(t == .Err(Error.Overflow { function: "inverse" }))
     let m: Result<(), Error> = try multiply([], [], (max, 2, 2), mut w)
-    assert(m == .Err(e))
+    assert(m == .Err(Error.Overflow { function: "inverse" }))
     let id: Result<(), Error> = try identity(max, mut i)
-    assert(id == .Err(e))
+    assert(id == .Err(Error.Overflow { function: "inverse" }))
     let s: Result<bool, Error> = try is_symmetric([], max)
-    assert(s == .Err(e))
+    assert(s == .Err(Error.Overflow { function: "inverse" }))
     let p: Result<bool, Error> = try is_positive_definite_exact([], max, mut f)
-    assert(p == .Err(e))
+    assert(p == .Err(Error.Overflow { function: "inverse" }))
     assert(is_symmetric([], 0)?)
     identity(0, mut i)?
     transpose([], max, 0, mut i)?
@@ -131,9 +130,9 @@ test "inverse shape overflow for every API and empty helper boundaries" {
     // n*n fits, but the inverse augmentation or power scratch count does not.
     let big: u64 = 3037000500
     let augmented: Result<(), Error> = try inverse([], big, mut f, mut other)
-    assert(augmented == .Err(e))
+    assert(augmented == .Err(Error.Overflow { function: "inverse" }))
     let scratch: Result<(), Error> = try matrix_power([], 2000000000, 0, mut f, mut other)
-    assert(scratch == .Err(e))
+    assert(scratch == .Err(Error.Overflow { function: "inverse" }))
 }
 
 test "inverse extreme integers power minimum and checked accumulation" {

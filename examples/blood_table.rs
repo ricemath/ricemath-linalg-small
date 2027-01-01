@@ -4,9 +4,12 @@
 //! An rref result is rank followed by numerator/denominator entries, separated by a semicolon.
 //! All ported functions use integers; none has a floating-point form.
 use ricemath_linalg_small::Error;
-use ricemath_linalg_small::inverse::*;
 use ricemath_linalg_small::determinant::determinant;
 use ricemath_linalg_small::echelon::{Fraction, rank, rref};
+use ricemath_linalg_small::inverse::{
+    identity, inverse, inverse_with_determinant, is_positive_definite_exact, is_symmetric,
+    matrix_power, multiply, trace, transpose,
+};
 use ricemath_linalg_small::polynomial::characteristic_polynomial;
 use ricemath_linalg_small::solve::{adjugate, solve};
 use std::io::{self, Write as _};
@@ -36,7 +39,11 @@ fn list<T: core::fmt::Display>(values: &[T]) -> String {
 }
 
 fn fractions(values: &[Fraction]) -> String {
-    values.iter().map(|x| format!("{}/{}", x.numer(), x.denom())).collect::<Vec<_>>().join(",")
+    values
+        .iter()
+        .map(|x| format!("{}/{}", x.numer(), x.denom()))
+        .collect::<Vec<_>>()
+        .join(",")
 }
 
 fn row(input: &str) -> Result<String, Box<dyn core::error::Error>> {
@@ -69,7 +76,9 @@ fn row(input: &str) -> Result<String, Box<dyn core::error::Error>> {
             inverse_with_determinant(&a, n, &mut fw, &mut dw, &mut fo)
                 .map(|v| format!("{v};{}", fractions(&fo)))
         }
-        "matrix_power" => matrix_power(&a, n, rhs.parse()?, &mut fw, &mut fo).map(|()| fractions(&fo)),
+        "matrix_power" => {
+            matrix_power(&a, n, rhs.parse()?, &mut fw, &mut fo).map(|()| fractions(&fo))
+        }
         "trace" => trace(&a, n).map(|v| v.to_string()),
         "transpose" => {
             let mut values = vec![0; out.len()];
@@ -85,7 +94,9 @@ fn row(input: &str) -> Result<String, Box<dyn core::error::Error>> {
             identity(n, &mut values).map(|()| list(&values))
         }
         "is_symmetric" => is_symmetric(&a, n).map(|v| v.to_string()),
-        "is_positive_definite_exact" => is_positive_definite_exact(&a, n, &mut fw).map(|v| v.to_string()),
+        "is_positive_definite_exact" => {
+            is_positive_definite_exact(&a, n, &mut fw).map(|v| v.to_string())
+        }
         "rank" => rank(&a, n, rhs.parse()?, &mut work).map(|v| v.to_string()),
         "rref" => {
             let mut fractions = vec![Fraction::ZERO; out.len()];
@@ -111,7 +122,10 @@ fn row(input: &str) -> Result<String, Box<dyn core::error::Error>> {
 
 fn main() -> Result<(), Box<dyn core::error::Error>> {
     let mut output = io::BufWriter::new(io::stdout().lock());
-    for input in blood_table::INPUTS.iter().chain(blood_table::INVERSE_INPUTS) {
+    for input in blood_table::INPUTS
+        .iter()
+        .chain(blood_table::INVERSE_INPUTS)
+    {
         writeln!(output, "{input}\t{}", row(input)?)?;
     }
     for error in [
