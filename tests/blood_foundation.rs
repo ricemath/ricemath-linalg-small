@@ -1,4 +1,5 @@
 //! Static acceptance checks. Native arithmetic tests run only in the Blood verification step.
+//! These checks read repository files and are excluded from the Rust crate archive.
 
 use std::fs;
 use std::path::Path;
@@ -105,4 +106,11 @@ fn verification_uses_fresh_offline_work_copy() {
         assert!(step.contains(part), "{part}");
     }
     assert!(!step.contains("cargo") && !step.contains("curl"));
+}
+
+#[test]
+fn repository_acceptance_checks_are_not_packaged() {
+    // Given the Rust package, when its file policy is read, then repository-only Blood checks are excluded.
+    let manifest = read("Cargo.toml");
+    assert!(manifest.contains("\"!/tests/blood_foundation.rs\""));
 }
