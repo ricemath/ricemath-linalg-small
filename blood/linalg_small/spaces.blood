@@ -118,3 +118,144 @@ pub fn row_space(a: [i64], rows: u64, columns: u64, mut work: [Fraction], mut ou
     for i in 0..need { out[i] = m[i] }
     count
 }
+
+/// Exact rank and nullity, including empty shapes. Errors follow rank.
+/// Example: [1,2,3,2,4,6], 2, 3 gives (1,2).
+pub fn rank_nullity(a: [i64], rows: u64, columns: u64, mut work: [Word]) -> (u64, u64) fails { Error } {
+    let count = rank(a, rows, columns, mut work)?
+    (count, columns - count)
+}
+
+/// Consistency and number of free unknowns of an exact general solution.
+@derive(Copy, Eq, Show)
+pub enum GeneralSolution { Inconsistent, Solution { nullity: u64 } }
+
+/// Reduce [A|b], then write the particular solution and null basis.
+/// Fails with InvalidInput, Length or Overflow, in Rust check order.
+/// Example: [1,2,3,2,4,6], b=[6,12] gives Solution with nullity 2.
+pub fn solve_general(a: [i64], rows: u64, columns: u64, b: [i64], mut work: [Fraction], mut particular: [Fraction], mut out: [Fraction]) -> GeneralSolution fails { Error } {
+    if rows == 0 || columns == 0 { fail .InvalidInput { name: "a", reason: "must not be empty" } }
+    let size = module_size_mul(rows, columns, "spaces")?
+    let width = module_size_add(columns, 1, "spaces")?
+    let total = module_size_mul(rows, width, "spaces")?
+    module_length("a", a.len() == size, size, a.len())?
+    module_length("b", b.len() == rows, rows, b.len())?
+    module_length("work", work.len() >= total, total, work.len())?
+    module_length("particular", particular.len() >= columns, columns, particular.len())?
+    for i in 0..rows { for j in 0..width {
+        let x = if j < columns { a[i * columns + j] } else { b[i] }
+        work[i * width + j] = fraction_int(signed_from(x))
+    } }
+    let count = reduce_in_place(mut work[0..total], rows, width)?
+    for i in 0..count {
+        if spaces_pivot_col(work[i * width..total], width) == .Some(columns) { return .Inconsistent }
+    }
+    for j in 0..columns {
+        particular[j] = match spaces_pivot_row(work[0..total], width, columns, count, j) {
+            .Some(i) => work[i * width + columns], .None => fraction_zero(),
+        }
+    }
+    let nullity = spaces_null_basis(work[0..total], width, columns, count, mut out)?
+    .Solution { nullity }
+}
+
+// Checked narrowing after signed accumulation, including the negative i64 limit.
+priv fn spaces_i64(value: Word) -> i64 fails { Error } {
+    let magnitude = signed_abs(value)
+    let limit: u64 = if signed_negative(value) { 9223372036854775808 } else { 9223372036854775807 }
+    if magnitude.high != 0 || magnitude.low > limit { fail .Overflow { function: "spaces" } }
+    if magnitude.low == 9223372036854775808 { return -9223372036854775807 - 1 }
+    if signed_negative(value) { -magnitude.low.to_i64() } else { magnitude.low.to_i64() }
+}
+
+/// Solve A'A x=A'b with checked signed accumulation and exact fractions.
+/// Fails with InvalidInput, Length, RankDeficient or Overflow.
+/// Example: [1,0,1,1,1,2], b=[1,2,4] gives [5/6,3/2].
+pub fn least_squares_exact(a: [i64], rows: u64, columns: u64, b: [i64], mut gram: [i64], mut work: [Word], mut out: [Fraction]) fails { Error } {
+    if rows == 0 || columns == 0 { fail .InvalidInput { name: "a", reason: "must not be empty" } }
+    let size = module_size_mul(rows, columns, "spaces")?
+    let c2 = module_size_mul(columns, columns, "spaces")?
+    let gram_need = module_size_add(c2, columns, "spaces")?
+    let width = module_size_add(columns, 2, "spaces")?
+    let work_need = module_size_mul(columns, width, "spaces")?
+    module_length("a", a.len() == size, size, a.len())?
+    module_length("b", b.len() == rows, rows, b.len())?
+    module_length("gram", gram.len() >= gram_need, gram_need, gram.len())?
+    module_length("work", work.len() >= work_need, work_need, work.len())?
+    module_length("out", out.len() >= columns, columns, out.len())?
+    if rows < columns { fail .RankDeficient }
+    for i in 0..columns { for j in 0..columns + 1 {
+        let acc = word_zero()
+        for r in 0..rows {
+            let y = if j < columns { a[r * columns + j] } else { b[r] }
+            let product = module_value(signed_mul(signed_from(a[r * columns + i]), signed_from(y)), "spaces")?
+            acc = module_value(signed_add(acc, product), "spaces")?
+        }
+        let slot = if j < columns { i * columns + j } else { c2 + i }
+        gram[slot] = spaces_i64(acc)?
+    } }
+    let split = columns * (columns + 1)
+    // Separate buffers avoid the compiler's overlapping mutable-view restriction.
+    let nums = work[split..work.len()].to_vec()
+    let result = try solve(gram[0..c2], columns, gram[c2..c2 + columns], mut work[0..split], mut nums)
+    for i in 0..nums.len() { work[split + i] = nums[i] }
+    let den = match result { .Ok(value) => value, .Err(.Singular) => { fail .RankDeficient }, .Err(e) => { fail e } }
+    for i in 0..columns { out[i] = fraction_ratio(work[split + i], den)? }
+}
+
+/// Residual b-Ax and its exact squared norm. Empty shapes are accepted.
+/// Fails with Length or Overflow. Example: [1], b=[3], x=[2] gives residual 1 and norm 1.
+pub fn residual_exact(a: [i64], rows: u64, columns: u64, b: [i64], x: [Fraction], mut out: [Fraction]) -> Fraction fails { Error } {
+    let size = module_size_mul(rows, columns, "spaces")?
+    module_length("a", a.len() == size, size, a.len())?
+    module_length("b", b.len() == rows, rows, b.len())?
+    module_length("x", x.len() == columns, columns, x.len())?
+    module_length("out", out.len() >= rows, rows, out.len())?
+    let norm = fraction_zero()
+    for i in 0..rows {
+        let r = fraction_int(signed_from(b[i]))
+        for j in 0..columns { r = fraction_difference(r, fraction_product(fraction_int(signed_from(a[i * columns + j])), x[j], false)?)? }
+        norm = fraction_sum(norm, fraction_product(r, r, false)?)?
+        out[i] = r
+    }
+    norm
+}
+
+/// Project onto the full-rank column space with A(A'A)^-1 A'.
+/// Fails with InvalidInput, Length, RankDeficient or Overflow.
+/// Example: [1,1], 2, 1 gives four entries of 1/2.
+pub fn projection_matrix(a: [i64], rows: u64, columns: u64, mut gram: [i64], mut work: [Fraction], mut out: [Fraction]) fails { Error } {
+    if rows == 0 || columns == 0 { fail .InvalidInput { name: "a", reason: "must not be empty" } }
+    let size = module_size_mul(rows, columns, "spaces")?
+    let c2 = module_size_mul(columns, columns, "spaces")?
+    let triple = module_size_mul(c2, 3, "spaces")?
+    let work_need = module_size_add(triple, size, "spaces")?
+    let out_need = module_size_mul(rows, rows, "spaces")?
+    module_length("a", a.len() == size, size, a.len())?
+    module_length("gram", gram.len() >= c2, c2, gram.len())?
+    module_length("work", work.len() >= work_need, work_need, work.len())?
+    module_length("out", out.len() >= out_need, out_need, out.len())?
+    if rows < columns { fail .RankDeficient }
+    for i in 0..columns { for j in 0..columns {
+        let acc = word_zero()
+        for r in 0..rows {
+            let product = module_value(signed_mul(signed_from(a[r * columns + i]), signed_from(a[r * columns + j])), "spaces")?
+            acc = module_value(signed_add(acc, product), "spaces")?
+        }
+        gram[i * columns + j] = spaces_i64(acc)?
+    } }
+    let ginv = work[2 * c2..triple].to_vec()
+    let result = try inverse(gram[0..c2], columns, mut work[0..2 * c2], mut ginv)
+    for i in 0..c2 { work[2 * c2 + i] = ginv[i] }
+    match result { .Ok(()) => (), .Err(.Singular) => { fail .RankDeficient }, .Err(e) => { fail e } }
+    for i in 0..rows { for k in 0..columns {
+        let acc = fraction_zero()
+        for s in 0..columns { acc = fraction_sum(acc, fraction_product(fraction_int(signed_from(a[i * columns + s])), work[2 * c2 + s * columns + k], false)?)? }
+        work[triple + i * columns + k] = acc
+    } }
+    for i in 0..rows { for j in 0..rows {
+        let acc = fraction_zero()
+        for k in 0..columns { acc = fraction_sum(acc, fraction_product(work[triple + i * columns + k], fraction_int(signed_from(a[j * columns + k])), false)?)? }
+        out[i * rows + j] = acc
+    } }
+}
