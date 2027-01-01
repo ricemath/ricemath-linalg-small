@@ -114,3 +114,38 @@ fn repository_acceptance_checks_are_not_packaged() {
     let manifest = read("Cargo.toml");
     assert!(manifest.contains("\"!/tests/blood_foundation.rs\""));
 }
+
+#[test]
+fn exact_modules_keep_integer_signatures_and_native_boundaries() {
+    // Given these integer Rust APIs, when inspected, then no floating twins or excluded forms exist.
+    let modules = [
+        ("determinant", "determinant"),
+        ("polynomial", "characteristic_polynomial"),
+        ("solve", "solve"),
+        ("solve", "adjugate"),
+    ];
+    for (module, name) in modules {
+        let source = read(&format!("blood/linalg_small/{module}.blood"));
+        assert!(source.contains(&format!("pub fn {name}(a: [i64], n: u64,")));
+        assert!(source.contains("mut work: [Word]"));
+        assert!(source.contains("fails { Error }"));
+        for suffix in ["_f32", "_ratio", "_i64", "_u", "_propagate"] {
+            assert!(!source.contains(&format!("fn {name}{suffix}(")));
+        }
+        assert!(!source.contains("struct Word"));
+        assert!(!source.contains("needs {"));
+        assert!(!source.contains("f64") && !source.contains("f32"));
+        let tests = read(&format!("blood/linalg_small/{module}_tests.blood"));
+        assert!(tests.contains("test \"") && tests.contains(".Err(Error."));
+        assert!(tests.contains("18446744073709551615"));
+    }
+    // Given the numerical modules, when their helpers are read, then they use the existing wide step.
+    assert!(read("blood/linalg_small/determinant.blood").contains("module_value(step("));
+    let solve = read("blood/linalg_small/solve.blood");
+    assert!(solve.contains("module_value(step("));
+    assert!(solve.contains("word_gcd("));
+    assert!(solve.contains("bareiss_in_place(mut work, last, function)?"));
+    let polynomial = read("blood/linalg_small/polynomial.blood");
+    assert!(polynomial.contains("signed_mul(aik,"));
+    assert!(polynomial.contains("signed_add("));
+}

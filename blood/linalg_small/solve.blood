@@ -1,0 +1,84 @@
+namespace ricemath_linalg_small
+
+/// Exact solution of A*x=b. Writes numerators and returns their positive common denominator.
+/// Fails with Length for a, b, work or out, Singular, or Overflow. Errors leave out unchanged.
+/// Example: [3, 8, 4, 6], b=[-14, 3] gives [108, -65] over 14.
+pub fn solve(a: [i64], n: u64, b: [i64], mut work: [Word], mut out: [Word]) -> Word fails { Error } {
+    let function = "solve"
+    let size = module_size_mul(n, n, function)?
+    let width = module_size_add(n, 1, function)?
+    let total = module_size_mul(n, width, function)?
+    module_length("a", a.len() == size, size, a.len())?
+    module_length("b", b.len() == n, n, b.len())?
+    module_length("work", work.len() >= total, total, work.len())?
+    module_length("out", out.len() >= n, n, out.len())?
+    if n == 0 { return word_one() }
+    for i in 0..n {
+        for j in 0..n { work[i * width + j] = signed_from(a[i * n + j]) }
+        work[i * width + n] = signed_from(b[i])
+    }
+    let previous = word_one()
+    for k in 0..n {
+        let row = k
+        while row < n && work[row * width + k] == word_zero() { row += 1 }
+        if row == n { fail .Singular }
+        if row > k {
+            for j in 0..width {
+                let temp = work[k * width + j]
+                work[k * width + j] = work[row * width + j]
+                work[row * width + j] = temp
+            }
+        }
+        let pivot = work[k * width + k]
+        for i in 0..n {
+            if i != k {
+                let factor = work[i * width + k]
+                for j in 0..width {
+                    work[i * width + j] = module_value(step(work[i * width + j], pivot, factor, work[k * width + j], previous), function)?
+                }
+            }
+        }
+        previous = pivot
+    }
+    let divisor = signed_abs(previous)
+    for i in 0..n { divisor = word_gcd(divisor, signed_abs(work[i * width + n])) }
+    if !word_less(divisor, signed_limit()) { fail .Overflow { function } }
+    let sign = if signed_negative(previous) { signed_from(-1) } else { word_one() }
+    for i in 0..n {
+        let quotient = module_value(signed_div(work[i * width + n], divisor), function)?
+        work[i * width + n] = module_value(signed_mul(quotient, sign), function)?
+    }
+    for i in 0..n { out[i] = work[i * width + n] }
+    let quotient = module_value(signed_div(previous, divisor), function)?
+    module_value(signed_mul(quotient, sign), function)?
+}
+
+/// Transposed cofactors, including singular matrices, in row order.
+/// Fails with Length for a, work or out, or Overflow. Output can change on error.
+/// Example: [3, 8, 4, 6] gives [6, -8, -4, 3].
+pub fn adjugate(a: [i64], n: u64, mut work: [Word], mut out: [Word]) fails { Error } {
+    let function = "adjugate"
+    let size = module_size_mul(n, n, function)?
+    module_length("a", a.len() == size, size, a.len())?
+    module_length("work", work.len() >= size, size, work.len())?
+    module_length("out", out.len() >= size, size, out.len())?
+    if n == 0 { return }
+    let last = n - 1
+    for index in 0..size {
+        let i = index / n
+        let j = index % n
+        let slot: u64 = 0
+        for r in 0..n {
+            if r != j {
+                for c in 0..n {
+                    if c != i {
+                        work[slot] = signed_from(a[r * n + c])
+                        slot += 1
+                    }
+                }
+            }
+        }
+        let d = bareiss_in_place(mut work, last, function)?
+        out[index] = if (i + j) % 2 == 1 { module_value(signed_neg(d), function)? } else { d }
+    }
+}

@@ -1,0 +1,149 @@
+namespace ricemath_linalg_small
+
+priv fn solve_result(a: [i64], n: u64, b: [i64], mut work: [Word], mut out: [Word]) -> Result<Word, Error> {
+    try solve(a, n, b, mut work, mut out)
+}
+priv fn adj_result(a: [i64], n: u64, mut work: [Word], mut out: [Word]) -> Result<(), Error> {
+    try adjugate(a, n, mut work, mut out)
+}
+
+test "solve normal reduced negative determinant and empty" {
+    let work = [word_zero(); 6]
+    let out = [signed_from(7); 2]
+    assert(solve_result([3, 8, 4, 6], 2, [-14, 3], mut work, mut out) == .Ok(signed_from(14)))
+    assert(out == [signed_from(108), signed_from(-65)])
+    assert(solve_result([2, 0, 0, 2], 2, [2, 4], mut work, mut out) == .Ok(word_one()))
+    assert(out == [word_one(), signed_from(2)])
+    assert(solve_result([], 0, [], mut work, mut out) == .Ok(word_one()))
+    assert(solve_result([1, 2, 2, 4], 2, [1, 1], mut work, mut out) == .Err(Error.Singular))
+    assert(out == [word_one(), signed_from(2)])
+}
+
+test "adjugate normal singular singleton and empty" {
+    let work = [word_zero(); 4]
+    let out = [word_zero(); 4]
+    assert(adj_result([3, 8, 4, 6], 2, mut work, mut out) == .Ok(()))
+    assert(out == [signed_from(6), signed_from(-8), signed_from(-4), signed_from(3)])
+    assert(adj_result([1, 2, 2, 4], 2, mut work, mut out) == .Ok(()))
+    assert(out == [signed_from(4), signed_from(-2), signed_from(-2), word_one()])
+    assert(adj_result([0], 1, mut work, mut out) == .Ok(()))
+    assert(out[0] == word_one())
+    assert(adj_result([], 0, mut work, mut out) == .Ok(()))
+}
+
+test "solve and adjugate ordered checks" {
+    let work = [word_zero(); 6]
+    let out = [signed_from(7); 4]
+    let empty: [Word; 0] = []
+    assert(solve_result([], 2, [], mut work, mut out) == .Err(Error.Length { name: "a", expected: 4, found: 0 }))
+    assert(solve_result([1, 0, 0, 1], 2, [], mut empty, mut out) == .Err(Error.Length { name: "b", expected: 2, found: 0 }))
+    assert(solve_result([1, 0, 0, 1], 2, [1, 1], mut empty, mut out) == .Err(Error.Length { name: "work", expected: 6, found: 0 }))
+    assert(solve_result([1, 0, 0, 1], 2, [1, 1], mut work, mut empty) == .Err(Error.Length { name: "out", expected: 2, found: 0 }))
+    assert(solve_result([], 18446744073709551615, [], mut work, mut out) == .Err(Error.Overflow { function: "solve" }))
+    assert(adj_result([], 2, mut empty, mut out) == .Err(Error.Length { name: "a", expected: 4, found: 0 }))
+    assert(adj_result([1, 2, 3, 4], 2, mut empty, mut out) == .Err(Error.Length { name: "work", expected: 4, found: 0 }))
+    assert(adj_result([1, 2, 3, 4], 2, mut work, mut empty) == .Err(Error.Length { name: "out", expected: 4, found: 0 }))
+    assert(adj_result([], 18446744073709551615, mut work, mut out) == .Err(Error.Overflow { function: "adjugate" }))
+    assert(out == [signed_from(7); 4])
+}
+
+test "solve row swap and zero right side" {
+    let work = [word_zero(); 6]
+    let out = [word_zero(); 2]
+    assert(solve_result([0, 2, 3, 4], 2, [2, 7], mut work, mut out) == .Ok(word_one()))
+    assert(out == [word_one(), word_one()])
+    assert(solve_result([-2], 1, [0], mut work, mut out) == .Ok(word_one()))
+    assert(out[0] == word_zero())
+}
+
+test "solve and adjugate Rust huge edge inputs" {
+    let top: i64 = 9223372036854775807
+    let bottom: i64 = -9223372036854775807 - 1
+    let work = [word_zero(); 25]
+    let out = [signed_from(7); 16]
+    let big = [top, bottom, bottom, top, 1, 1, 1, 1, 1]
+    let big_result = solve_result(big, 3, [bottom; 3], mut work, mut out)
+    assert(big_result == .Err(Error.Overflow { function: "solve" }))
+    assert(out == [signed_from(7); 16])
+    assert(adj_result(big, 3, mut work, mut out) == .Ok(()))
+    let wide = [top, 1, 2, 3, 1, top - 1, 5, 7, 2, 3, top - 2, 11, 4, 6, 8, top - 3]
+    assert(solve_result(wide, 4, [1; 4], mut work, mut out) == .Err(Error.Overflow { function: "solve" }))
+    let diagonal = [top, 0, 0, 0, 0, top, 0, 0, 0, 0, top, 0, 0, 0, 0, top]
+    assert(adj_result(diagonal, 4, mut work, mut out) == .Err(Error.Overflow { function: "adjugate" }))
+    assert(solve_result([bottom], 1, [1], mut work, mut out) == .Ok(Word { high: 0, low: 9223372036854775808 }))
+    assert(out[0] == signed_from(-1))
+}
+
+// Same generator and wrapping operations as the Rust solve property test.
+@overflow(wrap)
+priv fn module_next(mut state: u64) -> i64 {
+    state = state * 6364136223846793005 + 1442695040888963407
+    ((state >> 33) % 17).to_i64() - 8
+}
+
+test "solve and adjugate exact identities for sizes one through seven" {
+    let state: u64 = 99
+    let a = [0i64; 49]
+    let b = [0i64; 7]
+    let work = [word_zero(); 56]
+    let adj = [word_zero(); 49]
+    let out = [word_zero(); 7]
+    for n in 1u64..=7u64 {
+        for trial in 0..60u64 {
+            for i in 0..n * n { a[i] = module_next(mut state) }
+            for i in 0..n { b[i] = module_next(mut state) }
+            let matrix = a[0..n * n]
+            assert(adj_result(matrix, n, mut work, mut adj) == .Ok(()))
+            let d = determinant(matrix, n, mut work)?
+            for i in 0..n {
+                for j in 0..n {
+                    let sum = word_zero()
+                    for k in 0..n {
+                        let product = module_value(signed_mul(signed_from(a[i * n + k]), adj[k * n + j]), "test")?
+                        sum = module_value(signed_add(sum, product), "test")?
+                    }
+                    assert(sum == if i == j { d } else { word_zero() })
+                }
+            }
+            let result = solve_result(matrix, n, b[0..n], mut work, mut out)
+            match result {
+                .Err(e) => {
+                    assert(e == Error.Singular)
+                    assert(d == word_zero())
+                },
+                .Ok(den) => {
+                    assert(!signed_negative(den) && den != word_zero())
+                    let g = den
+                    for i in 0..n {
+                        let sum = word_zero()
+                        for k in 0..n {
+                            let product = module_value(signed_mul(signed_from(a[i * n + k]), out[k]), "test")?
+                            sum = module_value(signed_add(sum, product), "test")?
+                        }
+                        assert(sum == module_value(signed_mul(signed_from(b[i]), den), "test")?)
+                        g = word_gcd(g, signed_abs(out[i]))
+                    }
+                    assert(g == word_one())
+                },
+            }
+        }
+    }
+}
+
+test "solve and adjugate short buffers and unused tails" {
+    let work = [signed_from(7); 7]
+    let out = [signed_from(7); 5]
+    let a = [1i64, 0, 0, 1]
+    assert(solve_result([1, 2, 3], 2, [1, 1], mut work, mut out) == .Err(Error.Length { name: "a", expected: 4, found: 3 }))
+    assert(solve_result(a, 2, [1], mut work, mut out) == .Err(Error.Length { name: "b", expected: 2, found: 1 }))
+    assert(solve_result(a, 2, [1, 1], mut work[0..5], mut out) == .Err(Error.Length { name: "work", expected: 6, found: 5 }))
+    assert(solve_result(a, 2, [1, 1], mut work, mut out[0..1]) == .Err(Error.Length { name: "out", expected: 2, found: 1 }))
+    assert(adj_result([1, 2, 3], 2, mut work, mut out) == .Err(Error.Length { name: "a", expected: 4, found: 3 }))
+    assert(adj_result(a, 2, mut work[0..3], mut out) == .Err(Error.Length { name: "work", expected: 4, found: 3 }))
+    assert(adj_result(a, 2, mut work, mut out[0..3]) == .Err(Error.Length { name: "out", expected: 4, found: 3 }))
+    assert(work == [signed_from(7); 7] && out == [signed_from(7); 5])
+    assert(solve_result(a, 2, [1, 1], mut work, mut out) == .Ok(word_one()))
+    assert(work[6] == signed_from(7) && out[2] == signed_from(7))
+    adjugate(a, 2, mut work, mut out)?
+    assert(out[4] == signed_from(7))
+}

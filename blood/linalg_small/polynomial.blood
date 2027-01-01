@@ -1,0 +1,41 @@
+namespace ricemath_linalg_small
+
+/// Coefficients of det(x I - A), highest power first, by Faddeev-LeVerrier.
+/// Fails with Length for a, work or out, or Overflow for dimensions or arithmetic.
+/// Output after an error has no meaning. Example: [3, 8, 4, 6] gives [1, -9, -14].
+pub fn characteristic_polynomial(a: [i64], n: u64, mut work: [Word], mut out: [Word]) fails { Error } {
+    let function = "characteristic_polynomial"
+    let size = module_size_mul(n, n, function)?
+    let double = module_size_mul(size, 2, function)?
+    module_length("a", a.len() == size, size, a.len())?
+    module_length("work", work.len() >= double, double, work.len())?
+    // n*n and twice that size fit, so n+1 cannot overflow here.
+    let count = n + 1
+    module_length("out", out.len() >= count, count, out.len())?
+    for i in 0..count { out[i] = word_zero() }
+    out[0] = word_one()
+    if n == 0 { return }
+    for i in 0..size { work[i] = word_zero() }
+    for i in 0..n { work[i * n + i] = word_one() }
+    for k in 1..=n {
+        for i in 0..n {
+            for j in 0..n { work[size + i * n + j] = word_zero() }
+            for t in 0..n {
+                let aik = signed_from(a[i * n + t])
+                for j in 0..n {
+                    let product = module_value(signed_mul(aik, work[t * n + j]), function)?
+                    work[size + i * n + j] = module_value(signed_add(work[size + i * n + j], product), function)?
+                }
+            }
+        }
+        let trace = word_zero()
+        for i in 0..n { trace = module_value(signed_add(trace, work[size + i * n + i]), function)? }
+        let neg = module_value(signed_neg(trace), function)?
+        let c = module_value(signed_div(neg, Word { high: 0, low: k }), function)?
+        out[k] = c
+        if k < n {
+            for i in 0..size { work[i] = work[size + i] }
+            for i in 0..n { work[i * n + i] = module_value(signed_add(work[i * n + i], c), function)? }
+        }
+    }
+}

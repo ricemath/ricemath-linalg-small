@@ -1,0 +1,57 @@
+namespace ricemath_linalg_small
+
+priv fn module_size_mul(a: u64, b: u64, function: str) -> u64 fails { Error } {
+    if b != 0 && a > 18446744073709551615 / b { fail .Overflow { function: function.clone() } }
+    a * b
+}
+priv fn module_size_add(a: u64, b: u64, function: str) -> u64 fails { Error } {
+    if a > 18446744073709551615 - b { fail .Overflow { function: function.clone() } }
+    a + b
+}
+priv fn module_length(name: str, good: bool, expected: u64, found: u64) fails { Error } {
+    if !good { fail .Length { name: name.clone(), expected, found } }
+}
+priv fn module_value(value: Option<Word>, function: str) -> Word fails { Error } {
+    let .Some(v) = value else { fail .Overflow { function: function.clone() } }
+    v
+}
+
+/// Exact Bareiss determinant, with the Rust argument and arithmetic order.
+/// Fails with Length for a or work, or Overflow for dimensions or signed results.
+/// The empty matrix gives 1. Example: [3, 8, 4, 6] gives -14 (native test).
+pub fn determinant(a: [i64], n: u64, mut work: [Word]) -> Word fails { Error } {
+    let size = module_size_mul(n, n, "determinant")?
+    module_length("a", a.len() == size, size, a.len())?
+    module_length("work", work.len() >= size, size, work.len())?
+    for i in 0..size { work[i] = signed_from(a[i]) }
+    bareiss_in_place(mut work, n, "determinant")?
+}
+
+// Only the first n*n slots are used; the caller has checked their length.
+priv fn bareiss_in_place(mut m: [Word], n: u64, function: str) -> Word fails { Error } {
+    if n == 0 { return word_one() }
+    let negative = false
+    let previous = word_one()
+    for k in 0..n {
+        let row = k
+        while row < n && m[row * n + k] == word_zero() { row += 1 }
+        if row == n { return word_zero() }
+        if row > k {
+            for j in 0..n {
+                let temp = m[k * n + j]
+                m[k * n + j] = m[row * n + j]
+                m[row * n + j] = temp
+            }
+            negative = !negative
+        }
+        let pivot = m[k * n + k]
+        for i in k + 1..n {
+            let factor = m[i * n + k]
+            for j in k + 1..n {
+                m[i * n + j] = module_value(step(m[i * n + j], pivot, factor, m[k * n + j], previous), function)?
+            }
+        }
+        previous = pivot
+    }
+    if negative { module_value(signed_neg(previous), function)? } else { previous }
+}
