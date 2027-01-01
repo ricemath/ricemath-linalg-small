@@ -1,1 +1,1 @@
-Workspace { members: ["linalg_small", "check", "example"], toolchain: "0.0.25" }
+Workspace { members: ["linalg_small", "check", "example", "bench"], toolchain: "0.0.25" }
